@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Test utilities for FLEXT ecosystem tests.
 
 Provides essential test utilities extending u with test-specific

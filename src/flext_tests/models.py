@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Models for FLEXT tests.
 
 Provides FlextTestsModels, extending m with test-specific model definitions
