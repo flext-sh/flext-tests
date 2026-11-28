@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Protocols for FLEXT tests.
 
 Provides FlextTestsProtocols, extending p and FlextCoreProtocols
