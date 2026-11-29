@@ -61,6 +61,30 @@ class TestsFlextTestsDockerBuilders:
         tm.that(output.outcome.timed_out, eq=False, msg=diagnostic)
         tm.that(output.outcome.forwarded_signal, eq=None, msg=diagnostic)
         tm.that(output.outcome.raw_return_code, eq=expected, msg=diagnostic)
+        tm.that(output.stderr, lacks="Traceback", msg=diagnostic)
+
+    @staticmethod
+    @c.Tests.MARK.slow
+    def test_spec_cli_accepts_yaml_paths_before_teardown(tmp_path: Path) -> None:
+        """A valid spec reaches teardown even when the Compose file is absent."""
+        spec_path = tmp_path / "containers.yaml"
+        _ = tm.ok(
+            u.Cli.files_write_text(
+                spec_path,
+                "containers:\n"
+                "  spec-target:\n"
+                "    compose_file: missing-compose.yml\n"
+                "    fingerprint_inputs: [fingerprint.txt]\n",
+            )
+        )
+        output = tm.ok(
+            u.Cli.run_raw(
+                ["flext-tests", "docker", "down", "--spec", str(spec_path)],
+                cwd=tmp_path,
+            )
+        )
+        tm.that(output.outcome.raw_return_code, eq=c.Cli.EXIT_CODE_FAILURE)
+        tm.that(output.stderr, eq="")
 
     @staticmethod
     @c.Tests.MARK.parametrize("container_name", sorted(c.Tests.SHARED_CONTAINERS))
