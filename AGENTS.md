@@ -63,7 +63,7 @@ is test tooling, not a runtime dependency.
   enforcement adapter. Disabling static enforcement must not make those options
   unknown or require a consumer-side warning filter.
 - `project.runtime_dependency_overlay` in `config/workspace.yaml` owns the additional
-  pytest plugins shipped to installed consumers. `make gen` projects those requirements
+  pytest plugins shipped to installed consumers. `make check` projects those requirements
   into package metadata.
 
 ## Commands
