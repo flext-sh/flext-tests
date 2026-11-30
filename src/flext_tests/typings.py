@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Type system foundation for FLEXT tests.
 
 Provides FlextTestsTypes, extending t with test-specific type definitions
