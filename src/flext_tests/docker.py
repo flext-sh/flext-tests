@@ -117,6 +117,11 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             The resulting ``p.Result[str]``.
 
         """
+        if not compose_path.is_file():
+            return r[str].fail(
+                f"Compose file does not exist: {compose_path}",
+                error_code=c.ErrorCode.NOT_FOUND,
+            )
         client = u.Tests.docker_compose_client(compose_path, project)
         try:
             client.compose.down(volumes=True, remove_orphans=True)

@@ -20,7 +20,7 @@ class TestsFlextTestsDockerOperations:
     ) -> None:
         """Test compose_down failure behavior for missing compose file."""
         result = docker_manager.compose_down("missing-compose.yml")
-        _ = u.Tests.assert_failure(result)
+        tm.fail(result, has="Compose file does not exist")
 
     @staticmethod
     def test_fetch_container_info_not_found(

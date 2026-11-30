@@ -15,7 +15,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from flext_tests import FlextTestsDocker, m, p, t, u
+from flext_tests import FlextTestsDocker, m, p, u
 
 
 class FlextTestsCliDocker:
@@ -33,16 +33,17 @@ class FlextTestsCliDocker:
                 ``model_validate`` rejects the document.
 
         """
-        read = u.Cli.files_read_text(path)
-        if read.failure:
-            raise SystemExit(1)
-        parsed = u.Cli.yaml_parse(read.value)
-        if parsed.failure:
-            raise SystemExit(1)
+        encoded = (
+            u.Cli.files_read_text(path)
+            .flat_map(u.Cli.yaml_parse)
+            .flat_map(lambda data: u.Cli.json_dumps(dict(data)))
+        )
+        if encoded.failure:
+            raise SystemExit(encoded.error or "Could not read the Docker spec.")
         try:
-            return m.Tests.ContainerSpec.model_validate(parsed.value)
-        except t.ValidationError as exc:
-            raise SystemExit(1) from exc
+            return m.Tests.ContainerSpec.model_validate_json(encoded.value)
+        except m.ValidationError as exc:
+            raise SystemExit(str(exc)) from exc
 
     @staticmethod
     def resolve_targets(
