@@ -47,8 +47,15 @@ class FlextTestsServiceBase[TDomainResult: p.Base = p.Base](
 
     @classmethod
     def fetch_logger(cls) -> p.Logger:
-        """Return the canonical logger bound to the shared test service singleton."""
-        return cls.fetch_global().logger
+        """Return the canonical logger the shared test service's runtime elected.
+
+        Reads the runtime instead of the deprecated ``logger`` property, whose
+        replacement for emitting is the Law 8 facade ``u.trace``/``u.debug``/
+        ``u.info``/``u.warning``/``u.error``/``u.fatal`` (operator order
+        2026-12-08). A helper that kept the property made every fleet suite
+        using it raise ``DeprecationWarning``.
+        """
+        return cls.fetch_global().runtime.logger
 
     @classmethod
     def fetch_settings(cls) -> FlextTestsSettings:
