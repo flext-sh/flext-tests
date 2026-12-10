@@ -83,13 +83,13 @@ class TestsFlextTestsCapabilityCollection:
     @staticmethod
     @c.Tests.MARK.slow
     @c.Tests.MARK.parametrize("in_ci", [False, True])
-    def test_docker_markers_skip_without_configured_env(
+    def test_docker_markers_skip_without_resolvable_daemon(
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
         *,
         in_ci: bool,
     ) -> None:
-        """Without an untracked .env naming DOCKER_HOST, Docker markers skip."""
+        """Without DOCKER_HOST and with no usable Docker context, markers skip."""
         tree = fixture_tree(
             "capability_markers", destination=consumer.path / "capability_markers"
         )
@@ -98,7 +98,9 @@ class TestsFlextTestsCapabilityCollection:
                 config.Infra.codegen.make.ci.variable: (
                     config.Infra.codegen.make.ci.value if in_ci else "local"
                 ),
+                "DOCKER_CONTEXT": "flext-tests-absent-context",
             },
+            vars_to_clear=("DOCKER_HOST",),
         ):
             result = TestsFlextTestsCapabilityCollection._run(
                 consumer, str(tree / "test_docker_markers.py")
@@ -113,19 +115,15 @@ class TestsFlextTestsCapabilityCollection:
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
     ) -> None:
-        """A .env naming an unreachable daemon skips as an unmet prerequisite."""
+        """A DOCKER_HOST naming an unreachable daemon skips as unmet."""
         tree = fixture_tree(
             "capability_markers", destination=consumer.path / "capability_markers"
         )
         with socket.socket() as closed_endpoint:
             closed_endpoint.bind(("127.0.0.1", 0))
             port = closed_endpoint.getsockname()[1]
-            _ = (consumer.path / c.Tests.DOCKER_LOCAL_ENV_FILE).write_text(
-                f"{c.Tests.DOCKER_HOST_VARIABLE}"
-                f"{c.Tests.DOCKER_ENV_SEPARATOR}tcp://127.0.0.1:{port}\n",
-                encoding="utf-8",
-            )
             with u.Tests.env_vars_context(
+                {c.Tests.DOCKER_HOST_VARIABLE: f"tcp://127.0.0.1:{port}"},
                 vars_to_clear=("DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"),
             ):
                 result = TestsFlextTestsCapabilityCollection._run(
@@ -141,19 +139,15 @@ class TestsFlextTestsCapabilityCollection:
     def test_docker_marker_runs_with_isolated_environment(
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
-        pytestconfig: t.Tests.Config,
+        docker_host: str,
     ) -> None:
-        """With Docker configured and up, the test runs on an isolated .env."""
-        endpoint = tm.ok(u.Tests.docker_endpoint(pytestconfig.rootpath))
-        _ = (consumer.path / c.Tests.DOCKER_LOCAL_ENV_FILE).write_text(
-            f"{c.Tests.DOCKER_HOST_VARIABLE}{c.Tests.DOCKER_ENV_SEPARATOR}{endpoint}\n",
-            encoding="utf-8",
-        )
+        """With the real daemon named, the test runs on an isolated .env."""
         tree = fixture_tree(
             "capability_docker_isolated_env",
             destination=consumer.path / "capability_docker_isolated_env",
         )
-        result = TestsFlextTestsCapabilityCollection._run(consumer, str(tree))
+        with u.Tests.env_vars_context({c.Tests.DOCKER_HOST_VARIABLE: docker_host}):
+            result = TestsFlextTestsCapabilityCollection._run(consumer, str(tree))
         result.assert_outcomes(passed=1)
         tm.that(result.ret, eq=0)
 

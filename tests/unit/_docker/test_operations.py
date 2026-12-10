@@ -6,13 +6,60 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 
-from tests import FlextTestsDocker, c, tm, u
+from docker import DockerClient
+
+from tests import FlextTestsDocker, c, m, tm, u
 
 
 class TestsFlextTestsDockerOperations:
     """Docker operation tests."""
+
+    @staticmethod
+    @c.Tests.MARK.docker
+    @c.Tests.MARK.parametrize("via_host", [False, True])
+    def test_gate_endpoint_and_sdk_client_reach_the_same_daemon(
+        docker_host: str, *, via_host: bool
+    ) -> None:
+        """The gate's endpoint and ``DockerClient.from_env`` agree on the daemon."""
+        overrides = {c.Tests.DOCKER_HOST_VARIABLE: docker_host} if via_host else {}
+        cleared = () if via_host else (c.Tests.DOCKER_HOST_VARIABLE,)
+        with u.Tests.env_vars_context(overrides, vars_to_clear=cleared):
+            endpoint = tm.ok(u.Tests.docker_endpoint())
+            client = tm.ok(u.Tests.docker_sdk_client())
+        direct = DockerClient(base_url=endpoint)
+        try:
+            tm.that(client.info()["ID"], eq=direct.info()["ID"])
+        finally:
+            client.close()
+            direct.close()
+
+    @staticmethod
+    def test_claim_fails_loud_when_the_daemon_cannot_inspect(tmp_path: Path) -> None:
+        """A claim that cannot inspect never guesses, and writes no marker."""
+        name = "flext-claim-unreachable"
+        docker = FlextTestsDocker.compose(
+            "docker-compose.yml",
+            target=m.Tests.ContainerConfig(container_name=name, service="web"),
+            repository_root=tmp_path,
+            state_dir=tmp_path / "state",
+        )
+        with socket.socket() as closed_endpoint:
+            closed_endpoint.bind((c.LOOPBACK_IP, 0))
+            port = closed_endpoint.getsockname()[1]
+            with (
+                u.Tests.env_vars_context(
+                    {c.Tests.DOCKER_HOST_VARIABLE: f"tcp://{c.LOOPBACK_IP}:{port}"},
+                    vars_to_clear=("DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"),
+                ),
+                u.Tests.raises(ValueError, match="Ping Docker"),
+                docker.claim(),
+            ):
+                pass
+        marker = u.Tests.docker_owned_marker_file(tmp_path / "state", name)
+        tm.that(marker.exists(), eq=False)
 
     @staticmethod
     def test_compose_down_returns_flext_result(

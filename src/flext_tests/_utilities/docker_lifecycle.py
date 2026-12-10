@@ -7,8 +7,10 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+import re
 import secrets
-from collections.abc import Generator, Mapping, Sequence
+import time
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -20,20 +22,57 @@ class FlextTestsUtilitiesDockerLifecycle:
     """Pure lifecycle rules over what Docker reports and what the host recorded."""
 
     @staticmethod
-    def docker_compose_project(compose_file: Path) -> str:
-        """Derive one compose project per compose file.
+    def docker_compose_project(target: p.Tests.ContainerConfig) -> str:
+        """Derive the compose project of one declared target.
 
-        Compose derives the project from the directory when none is given, so
-        every file under a shared ``docker/`` directory would land in one
-        project, and ``remove_orphans`` would delete a sibling suite's
-        containers. Binding each file to its own project keeps
-        ``remove_orphans`` scoped to the services that file declares.
+        An explicit ``project_name`` wins; otherwise the declared container,
+        then service, names it, and only a target declaring none falls back to
+        its file name. Every source is normalized to Compose's project characters.
+        Compose itself names a project after the directory, and a file-name
+        project puts every consumer's ``docker-compose.yml``
+        in one project, where one consumer's ``up`` removes another's
+        container. A project per declared name keeps each consumer apart.
 
         Returns:
-            The resulting ``str``.
+            A valid compose project name.
+
+        Raises:
+            ValueError: If the target declares no name and no compose file.
 
         """
-        return compose_file.stem.replace(".", "-").replace("_", "-")
+        declared = target.project_name or target.container_name or target.service
+        if not declared:
+            if target.compose_file is None:
+                raise ValueError(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+            declared = target.compose_file.stem
+        # Compose accepts only [a-z0-9_-], starting with a letter or digit.
+        normalized = re.sub(r"[^a-z0-9_-]", "-", declared.lower()).lstrip("_-")
+        if not normalized:
+            raise ValueError(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+        return normalized
+
+    @staticmethod
+    def docker_inspect_with_retry(
+        inspect: Callable[[], p.Result[p.Tests.ContainerInfo]],
+        retries: int = c.Tests.DOCKER_CREATION_INSPECT_RETRIES,
+        delay_seconds: float = c.Tests.DOCKER_CREATION_INSPECT_DELAY_SECONDS,
+    ) -> p.Result[p.Tests.ContainerInfo]:
+        """Call ``inspect`` until it succeeds, at most ``retries`` extra times.
+
+        A container Compose just created can miss one inspection while the
+        daemon settles; the creation record needs its identity anyway.
+
+        Returns:
+            The first successful inspection, or the last failure.
+
+        """
+        inspected = inspect()
+        for _ in range(retries):
+            if inspected.success:
+                break
+            time.sleep(delay_seconds)
+            inspected = inspect()
+        return inspected
 
     @staticmethod
     def resolve_host_port(
@@ -161,10 +200,11 @@ class FlextTestsUtilitiesDockerLifecycle:
         files to pass to compose: none when there is nothing to expose.
 
         Yields:
-            Each ``tuple[Path, ...]``.
+            The env files to pass to compose; empty when nothing is exposed.
 
         Raises:
-            OSError: If ``failure is None``.
+            OSError: If a leftover env file from an interrupted run exists, the
+                file cannot be written, or its removal fails after a clean exit.
 
         """
         if not environment:

@@ -34,7 +34,8 @@ class FlextTestsCliDocker:
 
         """
         encoded = (
-            u.Cli.files_read_text(path)
+            u.Cli
+            .files_read_text(path)
             .flat_map(u.Cli.yaml_parse)
             .flat_map(lambda data: u.Cli.json_dumps(dict(data)))
         )

@@ -29,7 +29,7 @@ class TestsFlextTestsDockerTargets:
     @staticmethod
     def test_execute_rejects_stack_only_target(tmp_path: Path) -> None:
         """Test execute rejects stack targets without inspection container."""
-        manager = FlextTestsDocker.stack(
+        manager = FlextTestsDocker.compose(
             "docker-compose.stack.yml",
             target=m.Tests.ContainerConfig(host=c.LOOPBACK_IP, port=25432),
             repository_root=tmp_path,
@@ -66,7 +66,7 @@ class TestsFlextTestsDockerTargets:
     @staticmethod
     def test_ready_uses_target_config_port(tmp_path: Path) -> None:
         """Test ready uses the configured target host and port."""
-        manager = FlextTestsDocker.stack(
+        manager = FlextTestsDocker.compose(
             "docker-compose.stack.yml",
             target=m.Tests.ContainerConfig(
                 container_name="stack-main",

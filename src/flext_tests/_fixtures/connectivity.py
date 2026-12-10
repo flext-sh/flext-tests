@@ -12,12 +12,13 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import shutil
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
 
-from flext_tests import FlextTestsDocker, c, m, t, u
+from flext_tests import FlextTestsDocker, c, m, p, r, t, u
 
 
 class FlextTestsCapabilityPlugin:
@@ -29,6 +30,9 @@ class FlextTestsCapabilityPlugin:
             tuple[BaseException, pytest.Mark, str]
         ]()
         self._prerequisite_report_key = pytest.StashKey[bool]()
+        self._claimed: dict[str, FlextTestsDocker] = {}
+        self._provisioned: dict[str, p.Tests.ContainerInfo] = {}
+        self._session_cleanup = ExitStack()
 
     @staticmethod
     def pytest_addoption(parser: pytest.Parser) -> None:
@@ -151,8 +155,8 @@ class FlextTestsCapabilityPlugin:
             )
         )
 
-    @staticmethod
     def _resolve_marker_reason(
+        self,
         root: Path,
         marker: pytest.Mark,
         required: tuple[str, ...],
@@ -164,15 +168,15 @@ class FlextTestsCapabilityPlugin:
             reason = FlextTestsCapabilityPlugin._docker_reason(root)
             if reason is not None or marker.name == c.Tests.DOCKER_CONNECTIVITY_MARKER:
                 return reason
-            return FlextTestsCapabilityPlugin._provisioned_reason(marker)
+            return self._provisioned_reason(marker)
         return FlextTestsCapabilityPlugin._container_reason(marker, required, url_var)
 
     @staticmethod
     def _docker_reason(root: Path) -> str | None:
-        """Require the untracked ``.env`` to name the daemon, then probe it.
+        """Resolve the daemon natively (DOCKER_HOST or Docker context), then probe it.
 
         Returns:
-            The unmet prerequisite, or ``None`` when the named daemon answers.
+            The unmet prerequisite, or ``None`` when the resolved daemon answers.
 
         """
         client = FlextTestsDocker(repository_root=root).client
@@ -183,8 +187,7 @@ class FlextTestsCapabilityPlugin:
         client.value.close()
         return None
 
-    @staticmethod
-    def _provisioned_reason(marker: pytest.Mark) -> str | None:
+    def _provisioned_reason(self, marker: pytest.Mark) -> str | None:
         """Resolve a shared container's published endpoint and probe it.
 
         Returns:
@@ -201,11 +204,124 @@ class FlextTestsCapabilityPlugin:
             raise ValueError(msg)
         # A selected capability invokes its provisioning owner explicitly.
         # That owner creates an absent service and preserves existing data.
-        info = FlextTestsDocker.shared(container).execute().unwrap()
-        port = u.Tests.resolve_host_port(info, declared.port)
-        if port.failure:
-            return "External test service port is unavailable"
-        return u.Tests.endpoint_reason((declared.host, port.value))
+        # A cached identity whose endpoint stopped answering (the container
+        # died mid-session) is provisioned again once before the test skips.
+        reason: str | None = None
+        was_cached = container in self._provisioned
+        for refresh in (False, True):
+            if refresh and not was_cached:
+                break
+            info = self._provision(container, refresh=refresh)
+            port = u.Tests.resolve_host_port(info, declared.port)
+            if port.failure:
+                return "External test service port is unavailable"
+            reason = u.Tests.endpoint_reason((declared.host, port.value))
+            if reason is None:
+                return None
+        return reason
+
+    def _provision(
+        self, container: str, *, refresh: bool = False
+    ) -> p.Tests.ContainerInfo:
+        """Provision a shared container for the session and claim it to the end.
+
+        The claim precedes creation and lasts until the session finishes, so
+        no other session removes the project meanwhile and a provisioning that
+        fails after Compose started it is still cleaned up. The claim never
+        contends with the exclusive lock ``execute`` takes. Teardown is
+        ``pytest_sessionfinish``: the last session out removes a project that a
+        session created, and never one it found running.
+
+        Returns:
+            The container's inspected identity.
+
+        """
+        known = self._provisioned.get(container)
+        if known is not None and not refresh:
+            return known
+        docker = self._claimed.get(container) or FlextTestsDocker.shared(container)
+        info = self.provision(docker).unwrap()
+        self._provisioned[container] = info
+        return info
+
+    def provision(self, docker: FlextTestsDocker) -> p.Result[p.Tests.ContainerInfo]:
+        """Claim ``docker`` for the rest of the session, then ensure it runs.
+
+        The session's teardown (``pytest_sessionfinish``) owns the release, on
+        pass, failure and interrupt. Consumers with their own compose target
+        reach this through ``config.pluginmanager`` under
+        ``c.Tests.CAPABILITY_PLUGIN_MODULE``.
+
+        Returns:
+            The container's inspected identity, or the lifecycle failure.
+
+        Raises:
+            ValueError: If the target cannot run the lifecycle.
+
+        """
+        target = docker.target_config
+        name = target.container_name if target is not None else None
+        if not name:
+            raise ValueError(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+        if name not in self._claimed:
+            self._session_cleanup.enter_context(docker.claim())
+            self._claimed[name] = docker
+        return self._claimed[name].execute()
+
+    @pytest.hookimpl(trylast=True)
+    def pytest_sessionfinish(self, session: pytest.Session) -> None:
+        """Drop the session's claims, then remove the projects it was last out of.
+
+        Pytest runs this on success, failure and interrupt alike. A removal
+        failure is reported as a warning line and never crashes the finished
+        session; a project orphaned this way (or by a killed session) keeps its
+        creation marker and is removed by the next session that is last out.
+        """
+        warnings: list[str] = []
+        try:
+            self._session_cleanup.close()
+        finally:
+            # A claim that fails to drop must not skip the removals.
+            for name, docker in self._claimed.items():
+                try:
+                    released = docker.release()
+                except (OSError, ValueError) as exc:
+                    # Lock or marker I/O, or an unnameable project: one
+                    # project's failure must not skip the others.
+                    released = r[str].fail(f"{type(exc).__name__}: {exc}")
+                if released.failure:
+                    warnings.append(
+                        f"flext-tests: could not remove compose project {name}: "
+                        f"{released.error}"
+                    )
+            self._claimed.clear()
+        # An xdist worker's terminal is not shown: hand the lines to the
+        # controller, which prints them when the worker goes down.
+        workeroutput = getattr(session.config, "workeroutput", None)
+        if isinstance(workeroutput, dict):
+            workeroutput[c.Tests.DOCKER_TEARDOWN_WARNINGS_KEY] = warnings
+            return
+        FlextTestsCapabilityPlugin._warn(session.config, warnings)
+
+    @staticmethod
+    @pytest.hookimpl(optionalhook=True)
+    def pytest_testnodedown(node: t.Tests.WorkerController, error: object) -> None:
+        """Print the teardown warnings an xdist worker handed back."""
+        del error
+        output = getattr(node, "workeroutput", None) or {}
+        FlextTestsCapabilityPlugin._warn(
+            node.config, output.get(c.Tests.DOCKER_TEARDOWN_WARNINGS_KEY, ())
+        )
+
+    @staticmethod
+    def _warn(config: t.Tests.Config, warnings: Sequence[str]) -> None:
+        # The reporter starts each warning on its own line, after any progress.
+        reporter = config.pluginmanager.get_plugin("terminalreporter")
+        if reporter is None:
+            # ``-p no:terminal``: the run chose to have no terminal output.
+            return
+        for line in warnings:
+            reporter.write_line(line, yellow=True)
 
     @staticmethod
     def _container_reason(
@@ -350,7 +466,6 @@ class FlextTestsCapabilityPlugin:
         factory: pytest.TempPathFactory = request.getfixturevalue("tmp_path_factory")
         env_file = u.Tests.docker_environment_file(
             factory.mktemp(c.Tests.DOCKER_TEST_ENVIRONMENT_DIR),
-            request.config.rootpath,
         ).unwrap()
         with u.Tests.env_vars_context(u.Tests.external_environment_values(env_file)):
             yield env_file

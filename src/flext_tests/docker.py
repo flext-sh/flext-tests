@@ -88,7 +88,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         if self.docker_client is None:
-            connected = u.Tests.docker_sdk_client(self.repository_root)
+            connected = u.Tests.docker_sdk_client()
             if connected.failure:
                 return connected
             self.docker_client = connected.value
@@ -128,36 +128,6 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         except c.Tests.DOCKER_COMPOSE_ERRORS as exc:
             return r[str].fail_op("Compose down", exc)
         return r[str].ok("Compose down successful")
-
-    def _compose_up(
-        self,
-        compose_path: Path,
-        project: str,
-        service: str | None,
-    ) -> p.Result[str]:
-        """Start one compose project and wait for its health.
-
-        Returns:
-            The resulting ``p.Result[str]``.
-
-        """
-        client = u.Tests.docker_compose_client(compose_path, project)
-        try:
-            # An EMPTY service list is a python-on-whales no-op; None is every
-            # service. `wait` returns only once started services are healthy
-            # (or running without a healthcheck); `quiet` keeps compose output
-            # in the raised exception.
-            client.compose.up(
-                services=[service] if service else None,
-                detach=True,
-                recreate=False,
-                wait=True,
-                quiet=True,
-            )
-        except c.Tests.DOCKER_COMPOSE_ERRORS as exc:
-            self.logger.exception("Compose up failed")
-            return r[str].fail_op("Compose up", exc)
-        return r[str].ok("Compose up successful")
 
     @override
     def _inspect(self, container_name: str) -> p.Result[p.Tests.ContainerInspect]:
@@ -252,68 +222,180 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             target_config=base_target.model_copy(update={"compose_file": compose_path}),
         )
 
-    @classmethod
-    def stack(
-        cls,
-        compose_file: str | Path,
-        *,
-        target: p.Tests.ContainerConfig | None = None,
-        repository_root: Path | None = None,
-        state_dir: Path | None = None,
-    ) -> Self:
-        """Build a DSL-configured service for a compose stack target.
+    def _compose_target(self) -> p.Result[p.Tests.ContainerConfig]:
+        """Return the configured target when it declares a compose file.
 
         Returns:
-            The resulting ``Self``.
-
-        """
-        return cls.compose(
-            compose_file,
-            target=target,
-            repository_root=repository_root,
-            state_dir=state_dir,
-        )
-
-    def _compose(self, *, up: bool) -> p.Result[str]:
-        """Run the configured compose target in the requested direction.
-
-        Returns:
-            The resulting ``p.Result[str]``.
+            The target, or why it cannot run Compose.
 
         """
         target = self.target_config
         if target is None:
-            return r[str].fail(c.Tests.ERR_DOCKER_TARGET_MISSING)
+            return r[p.Tests.ContainerConfig].fail(c.Tests.ERR_DOCKER_TARGET_MISSING)
         if target.compose_file is None:
-            return r[str].fail("Docker target has no compose file configured.")
-        project = target.project_name or u.Tests.docker_compose_project(
-            target.compose_file
-        )
-        if up:
-            return self._compose_up(
-                target.compose_file,
-                project,
-                target.service or None,
+            return r[p.Tests.ContainerConfig].fail(
+                "Docker target has no compose file configured."
             )
-        return self._compose_down(target.compose_file, project)
+        return r[p.Tests.ContainerConfig].ok(target)
 
     def up(self) -> p.Result[str]:
-        """Start the configured compose target using the DSL state.
+        """Start the configured target through the one compose-up owner.
+
+        Runs under the target's exclusive lease, like ``execute``, so it never
+        races a recreation another session holds.
 
         Returns:
-            The resulting ``p.Result[str]``.
+            Success, or the lease or Compose failure.
 
         """
-        return self._compose(up=True)
+        resolved = self._compose_target()
+        if resolved.failure:
+            return r[str].from_failure(resolved)
+        target = resolved.value
+        try:
+            with u.Tests.FileLock(
+                u.Tests.docker_lease_lock_file(
+                    self.state_dir,
+                    target.container_name or u.Tests.docker_compose_project(target),
+                ),
+                timeout_seconds=target.lock_timeout_seconds,
+            ):
+                return u.Tests.docker_compose_up(target, ()).map(
+                    lambda _: "Compose up successful"
+                )
+        except TimeoutError as exc:
+            return r[str].fail(
+                str(exc),
+                error_code=c.Tests.DockerErrorCode.LOCK_TIMEOUT,
+                exception=exc,
+            )
 
     def down(self) -> p.Result[str]:
-        """Stop the configured compose target using the DSL state.
+        """Remove the configured target's compose project with its volumes.
 
         Returns:
-            The resulting ``p.Result[str]``.
+            The compose-down result.
 
         """
-        return self._compose(up=False)
+        resolved = self._compose_target()
+        if resolved.failure:
+            return r[str].from_failure(resolved)
+        target = resolved.value
+        compose_file = target.compose_file
+        if compose_file is None:
+            return r[str].fail(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+        return self._compose_down(compose_file, u.Tests.docker_compose_project(target))
+
+    @contextmanager
+    def claim(self) -> Generator[None]:
+        """Hold the session claim of the configured container until exit.
+
+        Every session using a shared container claims it before ``execute``
+        and keeps the claim to the end, so ``release`` of another session never
+        removes a project a live session still needs. The claim is its own
+        shared lock: it never contends with the exclusive lock ``execute``
+        takes on the lease file. A container absent at claim time gets a
+        creation marker (an existing one is kept, never truncated). Whenever
+        ``execute`` creates the container, it marks the creation pending
+        before ``compose up`` and then records the created container's ID,
+        whatever the claim saw. A container nobody creates in this session
+        (operator-started, or another session's) keeps the marker it has.
+
+        Raises:
+            ValueError: If the target cannot run the lifecycle, or the daemon
+                cannot say whether the container exists.
+
+        """
+        validated = self._validated_container()
+        if validated.failure:
+            raise ValueError(validated.error)
+        target, container_name = validated.value
+        with u.Tests.FileLock(
+            u.Tests.docker_claim_lock_file(self.state_dir, container_name),
+            shared=True,
+            timeout_seconds=target.lock_timeout_seconds,
+        ):
+            absent = self.fetch_container_info(container_name)
+            if absent.failure:
+                if absent.error_code != c.Tests.DockerErrorCode.NOT_PROVISIONED:
+                    # Without knowing whether it exists, the claim cannot say
+                    # who created it: fail loud instead of guessing.
+                    raise ValueError(absent.error)
+                marker = u.Tests.docker_owned_marker_file(
+                    self.state_dir, container_name
+                )
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                # Never truncate: another session may have recorded its
+                # creation in this marker already.
+                marker.touch(exist_ok=True)
+            yield
+
+    def release(self) -> p.Result[str]:
+        """Remove a session-created compose project once no session claims it.
+
+        The last session out takes the claim lock exclusively. Only the
+        container whose ID a session recorded at creation is removed; a project
+        no session created (operator-started, present before any session, or
+        replaced since the marker was written) is left running and its stale
+        marker dropped. The caller must have dropped its own claim first. A
+        project orphaned by a killed session keeps its marker and is removed
+        by the next session that is last out.
+
+        Returns:
+            The compose-down result, or success naming why nothing was removed.
+
+        """
+        validated = self._validated_container()
+        if validated.failure:
+            return r[str].fail(validated.error)
+        _, container_name = validated.value
+        try:
+            with u.Tests.FileLock(
+                u.Tests.docker_claim_lock_file(self.state_dir, container_name),
+                timeout_seconds=0,
+            ):
+                return self._remove_if_created(container_name)
+        except TimeoutError:
+            return r[str].ok(c.Tests.MSG_DOCKER_STILL_CLAIMED)
+
+    def _remove_if_created(self, container_name: str) -> p.Result[str]:
+        """Remove the project a session created, and nothing else.
+
+        A pending marker (creation interrupted before its ID was recorded)
+        removes the project by name; a recorded ID removes the container only
+        while it is still the one running. Called under the exclusive claim
+        lock, so no live session claims it.
+
+        Returns:
+            The compose-down result, or success naming why nothing was removed.
+
+        """
+        marker = u.Tests.docker_owned_marker_file(self.state_dir, container_name)
+        recorded = (
+            marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+        )
+        if recorded == c.Tests.DOCKER_CREATION_PENDING:
+            # A creation was interrupted before its ID was recorded: remove
+            # the project it started, by name.
+            pending = self.down()
+            if pending.success:
+                marker.unlink(missing_ok=True)
+            return pending
+        current = self.fetch_container_info(container_name)
+        if (
+            current.failure
+            and current.error_code != c.Tests.DockerErrorCode.NOT_PROVISIONED
+        ):
+            return r[str].from_failure(current)
+        if not recorded or current.failure or current.value.container_id != recorded:
+            # No creation recorded, or the container running now is not the
+            # one a session created: never remove it, drop the stale marker.
+            marker.unlink(missing_ok=True)
+            return r[str].ok(c.Tests.MSG_DOCKER_NOT_SESSION_CREATED)
+        removed = self.down()
+        if removed.success:
+            marker.unlink(missing_ok=True)
+        return removed
 
     def ready(
         self,
@@ -386,8 +468,8 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         lease: ensure first, then lease.
 
         Raises:
-            ValueError: If ``target is None or target.container_name is None or error is
-                not None``.
+            ValueError: If no target is configured, it names no container, or
+                its declaration is invalid.
 
         """
         target = self.target_config
@@ -494,15 +576,29 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         name = target.container_name or ""
+        marker = u.Tests.docker_owned_marker_file(self.state_dir, name)
+        # This session creates the container under the exclusive lease, so
+        # it owns the creation even if its claim saw an earlier container
+        # (since removed). Mark it pending before Compose starts: an
+        # interrupt or timeout inside ``up`` leaves this, and ``release``
+        # removes the project by name.
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        _ = marker.write_text(c.Tests.DOCKER_CREATION_PENDING, encoding="utf-8")
         with u.Tests.creation_env_file(
             self.state_dir,
             name,
             {**environment, **u.Tests.generate_creation_secrets(target.secret_keys)},
         ) as env_files:
             created = u.Tests.docker_compose_up(target, env_files)
+        fetched = u.Tests.docker_inspect_with_retry(
+            lambda: self.fetch_container_info(name)
+        )
+        if fetched.success:
+            # Bind the marker to the exact container this session created,
+            # whether or not ``up`` reported success (``release`` checks it).
+            _ = marker.write_text(fetched.value.container_id, encoding="utf-8")
         if created.failure:
             return r[p.Tests.ContainerInfo].from_failure(created)
-        fetched = self.fetch_container_info(name)
         if fetched.failure or initializer is None:
             return fetched
         return initializer(fetched.value).map(lambda _: fetched.value)
@@ -557,7 +653,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         with u.Tests.env_vars_context(environment):
             client = u.Tests.docker_compose_client(
                 compose_file,
-                target.project_name or u.Tests.docker_compose_project(compose_file),
+                u.Tests.docker_compose_project(target),
             )
             try:
                 declared = client.compose.config()

@@ -71,10 +71,7 @@ class TestsFlextTestsDockerBuilders:
         _ = tm.ok(
             u.Cli.files_write_text(
                 spec_path,
-                "containers:\n"
-                "  spec-target:\n"
-                "    compose_file: missing-compose.yml\n"
-                "    fingerprint_inputs: [fingerprint.txt]\n",
+                "containers:\n  spec-target:\n    compose_file: missing-compose.yml\n",
             )
         )
         output = tm.ok(
@@ -122,27 +119,9 @@ class TestsFlextTestsDockerBuilders:
         tm.that(target.port, eq=5432)
 
     @staticmethod
-    def test_stack_builder_resolves_target_config(tmp_path: Path) -> None:
-        """Test stack() builds a resolved explicit compose-stack target."""
-        manager = FlextTestsDocker.stack(
-            "docker-compose.stack.yml",
-            target=m.Tests.ContainerConfig(
-                container_name="stack-main",
-                service="stack-main",
-                port=3389,
-            ),
-            repository_root=tmp_path,
-        )
-        target = tm.not_none(manager.target_config)
-        tm.that(target.container_name, eq="stack-main")
-        tm.that(target.compose_file, eq=tmp_path / "docker-compose.stack.yml")
-        tm.that(target.service, eq="stack-main")
-        tm.that(target.port, eq=3389)
-
-    @staticmethod
-    def test_stack_builder_allows_stack_only_target(tmp_path: Path) -> None:
-        """Test stack() supports lifecycle-only stacks without inspection target."""
-        manager = FlextTestsDocker.stack(
+    def test_compose_builder_allows_lifecycle_only_target(tmp_path: Path) -> None:
+        """compose() supports lifecycle-only targets without an inspection container."""
+        manager = FlextTestsDocker.compose(
             "docker-compose.stack.yml",
             target=m.Tests.ContainerConfig(host=c.LOOPBACK_IP, port=25432),
             repository_root=tmp_path,

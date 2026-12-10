@@ -10,9 +10,9 @@ from pathlib import Path
 
 from docker import DockerClient
 from docker.constants import DEFAULT_DOCKER_API_VERSION
+from docker.context import ContextAPI
 from docker.errors import DockerException, NotFound
 from docker.utils import kwargs_from_env
-from dotenv import dotenv_values
 from flext_cli import u
 from python_on_whales import DockerClient as ComposeDockerClient
 from python_on_whales.components.compose.models import ComposeConfigService
@@ -66,34 +66,33 @@ class FlextTestsUtilitiesDockerClient:
         return r[bool].ok(value=True)
 
     @staticmethod
-    def docker_endpoint(root: Path) -> p.Result[str]:
-        """Resolve the daemon the untracked test-environment file names.
+    def docker_endpoint() -> p.Result[str]:
+        """Resolve the daemon endpoint the way ``DockerClient.from_env`` does.
 
-        The project's untracked ``.env`` is the single endpoint owner: the
-        applicability probe, every SDK client and the generated isolated
-        environment read the ``DOCKER_HOST`` it declares, never the process
-        environment or a discovered socket.
+        ``DOCKER_HOST`` wins; without it the active Docker context
+        (``DOCKER_CONTEXT``, then ``currentContext`` in the CLI config, then
+        ``default``) names the endpoint. The applicability gate and the
+        generated environment file read this; the SDK client itself connects
+        through ``DockerClient.from_env``, and a test proves both agree.
 
         Returns:
-            The configured endpoint URL, or the unmet-prerequisite failure.
+            The endpoint URL, or the unmet-prerequisite failure.
 
         """
-        env_file = root / c.Tests.DOCKER_LOCAL_ENV_FILE
-        configured = (
-            dotenv_values(env_file, interpolate=False).get(c.Tests.DOCKER_HOST_VARIABLE)
-            if env_file.is_file()
-            else None
-        )
-        if not configured:
+        params = kwargs_from_env()
+        if "base_url" not in params:
+            params = ContextAPI.kwargs_from_context()
+        endpoint = params.get("base_url")
+        if not isinstance(endpoint, str) or not endpoint:
             return r[str].fail(c.Tests.DOCKER_NOT_CONFIGURED_REASON)
-        return r[str].ok(configured)
+        return r[str].ok(endpoint)
 
     @staticmethod
-    def docker_environment_file(directory: Path, root: Path) -> p.Result[Path]:
+    def docker_environment_file(directory: Path) -> p.Result[Path]:
         """Write the isolated test environment of Docker-provisioned tests.
 
-        The file is generated per test, never the developer's untracked
-        ``.env``: it declares the configured daemon endpoint so every client
+        The file is generated per test inside its temporary directory: it
+        declares the resolved daemon endpoint so every client
         the test starts talks to the same Docker.
 
         Returns:
@@ -102,7 +101,7 @@ class FlextTestsUtilitiesDockerClient:
 
         """
         env_file = directory / c.Tests.DOCKER_LOCAL_ENV_FILE
-        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint(root)
+        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint()
         if endpoint.failure:
             return r[Path].from_failure(endpoint)
         _ = env_file.write_text(
@@ -114,22 +113,19 @@ class FlextTestsUtilitiesDockerClient:
         return r[Path].ok(env_file)
 
     @staticmethod
-    def docker_sdk_client(root: Path) -> p.Result[t.Tests.DockerSdkClient]:
-        """Connect to the configured endpoint and prove the daemon answers a ping.
+    def docker_sdk_client() -> p.Result[t.Tests.DockerSdkClient]:
+        """Connect to the resolved endpoint and prove the daemon answers a ping.
 
         Returns:
             The connected client, or a failure carrying the daemon error.
 
         """
-        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint(root)
+        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint()
         if endpoint.failure:
             return r[t.Tests.DockerSdkClient].from_failure(endpoint)
         try:
-            client = DockerClient(
-                base_url=endpoint.value,
-                tls=kwargs_from_env().get("tls", False),
-                version=DEFAULT_DOCKER_API_VERSION,
-            )
+            # The SDK's own resolution carries the endpoint and its TLS.
+            client = DockerClient.from_env(version=DEFAULT_DOCKER_API_VERSION)
         except DockerException as exc:
             return r[t.Tests.DockerSdkClient].fail_op("Connect Docker", exc)
         try:
@@ -201,10 +197,7 @@ class FlextTestsUtilitiesDockerClient:
             return r[bool].fail(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
         client = FlextTestsUtilitiesDockerClient.docker_compose_client(
             compose_file,
-            target.project_name
-            or FlextTestsUtilitiesDockerLifecycle.docker_compose_project(
-                compose_file,
-            ),
+            FlextTestsUtilitiesDockerLifecycle.docker_compose_project(target),
             env_files,
         )
         try:
