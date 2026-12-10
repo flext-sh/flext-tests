@@ -104,6 +104,14 @@ class FlextTestsConftestPlugin:
                 capability.FlextTestsCapabilityPlugin(),
                 c.Tests.CAPABILITY_PLUGIN_MODULE,
             )
+        # Generated lazy-import contract (ADR-018 blockers 3 and 4): authors
+        # write no lazy/import-weight check; the plugin derives it per project.
+        if not config.pluginmanager.hasplugin(c.Tests.LAZY_CONTRACT_PLUGIN_MODULE):
+            contract = import_module(c.Tests.LAZY_CONTRACT_PLUGIN_MODULE)
+            config.pluginmanager.register(
+                contract.FlextTestsLazyContractPlugin(),
+                c.Tests.LAZY_CONTRACT_PLUGIN_MODULE,
+            )
 
 
 # The optional static-enforcement adapter owns its own hooks and options;
