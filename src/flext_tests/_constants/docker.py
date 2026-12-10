@@ -25,10 +25,10 @@ class FlextTestsConstantsDocker:
     DOCKER_HOST_VARIABLE: ClassVar[str] = "DOCKER_HOST"
     """Docker's own endpoint variable (external protocol)."""
     DOCKER_LOCAL_ENV_FILE: ClassVar[str] = ".env"
-    """Untracked test-environment file that must name ``DOCKER_HOST``."""
+    """Generated per-test environment file that carries the resolved ``DOCKER_HOST``."""
     DOCKER_NOT_CONFIGURED_REASON: ClassVar[str] = (
-        "Docker test environment is not configured: the untracked .env "
-        "does not name DOCKER_HOST"
+        "Docker test environment is not configured: neither DOCKER_HOST nor "
+        "the active Docker context names a daemon"
     )
     DOCKER_CI_VARIABLE_INI: ClassVar[str] = "flext_make_ci_variable"
     DOCKER_CI_VALUE_INI: ClassVar[str] = "flext_make_ci_value"
@@ -48,6 +48,8 @@ class FlextTestsConstantsDocker:
     # marking a container dirty never waits on the sessions that use it.
     DOCKER_STATE_DIR_PARTS: ClassVar[tuple[str, ...]] = (".flext", "docker")
     DOCKER_LEASE_LOCK_SUFFIX: ClassVar[str] = ".lease.lock"
+    DOCKER_CLAIM_LOCK_SUFFIX: ClassVar[str] = ".claim.lock"
+    DOCKER_OWNED_MARKER_SUFFIX: ClassVar[str] = ".owned"
     # Scratch root for relocated caches (hypothesis, benchmarks): never
     # inside the checkout; keyed per checkout identity under this root.
     SCRATCH_DIR_PARTS: ClassVar[tuple[str, ...]] = (".flext", "scratch")
@@ -94,6 +96,14 @@ class FlextTestsConstantsDocker:
     ERR_DOCKER_ENVIRONMENT_MISSING: ClassVar[str] = (
         "Container {name} environment lacks {keys}"
     )
+    MSG_DOCKER_STILL_CLAIMED: ClassVar[str] = (
+        "Compose project is claimed by another session; its last session removes it"
+    )
+    MSG_DOCKER_NOT_SESSION_CREATED: ClassVar[str] = (
+        "Compose project was not created by a test session; left running"
+    )
+    DOCKER_TEARDOWN_WARNINGS_KEY: ClassVar[str] = "flext_tests_docker_teardown"
+    """xdist ``workeroutput`` key carrying a worker's teardown warning lines."""
     ERR_DOCKER_GENERATED_KEYS: ClassVar[str] = (
         "Container {name} generates {keys} itself; a caller cannot supply them"
     )

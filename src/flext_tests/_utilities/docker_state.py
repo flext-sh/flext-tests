@@ -29,5 +29,15 @@ class FlextTestsUtilitiesDockerState:
         """Return the lock shared by the sessions that use one container."""
         return state_dir / f"{container_name}{c.Tests.DOCKER_LEASE_LOCK_SUFFIX}"
 
+    @staticmethod
+    def docker_claim_lock_file(state_dir: Path, container_name: str) -> Path:
+        """Return the lock every session using one container holds shared."""
+        return state_dir / f"{container_name}{c.Tests.DOCKER_CLAIM_LOCK_SUFFIX}"
+
+    @staticmethod
+    def docker_owned_marker_file(state_dir: Path, container_name: str) -> Path:
+        """Return the marker naming a container a session created."""
+        return state_dir / f"{container_name}{c.Tests.DOCKER_OWNED_MARKER_SUFFIX}"
+
 
 __all__: list[str] = ["FlextTestsUtilitiesDockerState"]

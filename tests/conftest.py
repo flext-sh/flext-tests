@@ -32,6 +32,22 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         u.Tests.build_canonical_catalog(Path(__file__).resolve().parents[1])
 
 
+@pytest.fixture(scope="session")
+def docker_host() -> str:
+    """Resolve the daemon from the real environment, before ``pytester`` runs.
+
+    Pytester points ``HOME`` at its sandbox, where the Docker CLI config and
+    its contexts are absent, so a context lookup there falls back to the
+    ``default`` context. Sandboxed docker tests carry this value in
+    ``DOCKER_HOST``, which every Docker client honors first.
+
+    Returns:
+        The endpoint the real environment resolves.
+
+    """
+    return u.Tests.docker_endpoint().unwrap()
+
+
 @pytest.fixture
 def docker_manager(tmp_path: Path) -> FlextTestsDocker:
     """Docker manager over the suite fixtures with a per-test state directory.

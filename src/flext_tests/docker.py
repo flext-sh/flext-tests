@@ -88,7 +88,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         if self.docker_client is None:
-            connected = u.Tests.docker_sdk_client(self.repository_root)
+            connected = u.Tests.docker_sdk_client()
             if connected.failure:
                 return connected
             self.docker_client = connected.value
@@ -286,9 +286,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             return r[str].fail(c.Tests.ERR_DOCKER_TARGET_MISSING)
         if target.compose_file is None:
             return r[str].fail("Docker target has no compose file configured.")
-        project = target.project_name or u.Tests.docker_compose_project(
-            target.compose_file
-        )
+        project = u.Tests.docker_compose_project(target)
         if up:
             return self._compose_up(
                 target.compose_file,
@@ -314,6 +312,101 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         return self._compose(up=False)
+
+    @contextmanager
+    def claim(self) -> Generator[None]:
+        """Hold the session claim of the configured container until exit.
+
+        Every session using a shared container claims it before ``execute``
+        and keeps the claim to the end, so ``release`` of another session never
+        removes a project a live session still needs. The claim is its own
+        shared lock: it never contends with the exclusive lock ``execute``
+        takes on the lease file. A container absent at claim time gets an
+        empty creation marker; ``execute`` records in it the ID of the
+        container it then creates. A present one (operator-started, or created
+        by another session) keeps whatever marker it already has.
+
+        Raises:
+            ValueError: If the target cannot run the lifecycle.
+
+        """
+        validated = self._validated_container()
+        if validated.failure:
+            raise ValueError(validated.error)
+        target, container_name = validated.value
+        with u.Tests.FileLock(
+            u.Tests.docker_claim_lock_file(self.state_dir, container_name),
+            shared=True,
+            timeout_seconds=target.lock_timeout_seconds,
+        ):
+            absent = self.fetch_container_info(container_name)
+            if (
+                absent.failure
+                and absent.error_code == c.Tests.DockerErrorCode.NOT_PROVISIONED
+            ):
+                marker = u.Tests.docker_owned_marker_file(
+                    self.state_dir, container_name
+                )
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                _ = marker.write_text("", encoding="utf-8")
+            yield
+
+    def release(self) -> p.Result[str]:
+        """Remove a session-created compose project once no session claims it.
+
+        The last session out takes the claim lock exclusively. Only the
+        container whose ID a session recorded at creation is removed; a project
+        no session created (operator-started, present before any session, or
+        replaced since the marker was written) is left running and its stale
+        marker dropped. The caller must have dropped its own claim first. A
+        project orphaned by a killed session keeps its marker and is removed
+        by the next session that is last out.
+
+        Returns:
+            The compose-down result, or success naming why nothing was removed.
+
+        """
+        validated = self._validated_container()
+        if validated.failure:
+            return r[str].fail(validated.error)
+        _, container_name = validated.value
+        try:
+            with u.Tests.FileLock(
+                u.Tests.docker_claim_lock_file(self.state_dir, container_name),
+                timeout_seconds=0,
+            ):
+                return self._remove_if_created(container_name)
+        except TimeoutError:
+            return r[str].ok(c.Tests.MSG_DOCKER_STILL_CLAIMED)
+
+    def _remove_if_created(self, container_name: str) -> p.Result[str]:
+        """Remove the container only when it is the one a session recorded.
+
+        Called under the exclusive claim lock, so no live session claims it.
+
+        Returns:
+            The compose-down result, or success naming why nothing was removed.
+
+        """
+        marker = u.Tests.docker_owned_marker_file(self.state_dir, container_name)
+        recorded = (
+            marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+        )
+        current = self.fetch_container_info(container_name)
+        if (
+            current.failure
+            and current.error_code != c.Tests.DockerErrorCode.NOT_PROVISIONED
+        ):
+            return r[str].from_failure(current)
+        if not recorded or current.failure or current.value.container_id != recorded:
+            # No creation recorded, or the container running now is not the
+            # one a session created: never remove it, drop the stale marker.
+            marker.unlink(missing_ok=True)
+            return r[str].ok(c.Tests.MSG_DOCKER_NOT_SESSION_CREATED)
+        removed = self.down()
+        if removed.success:
+            marker.unlink(missing_ok=True)
+        return removed
 
     def ready(
         self,
@@ -503,6 +596,11 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         if created.failure:
             return r[p.Tests.ContainerInfo].from_failure(created)
         fetched = self.fetch_container_info(name)
+        marker = u.Tests.docker_owned_marker_file(self.state_dir, name)
+        if fetched.success and marker.is_file():
+            # The claim found the container absent; bind its marker to the
+            # exact container this session created (``release`` checks it).
+            _ = marker.write_text(fetched.value.container_id, encoding="utf-8")
         if fetched.failure or initializer is None:
             return fetched
         return initializer(fetched.value).map(lambda _: fetched.value)
@@ -557,7 +655,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         with u.Tests.env_vars_context(environment):
             client = u.Tests.docker_compose_client(
                 compose_file,
-                target.project_name or u.Tests.docker_compose_project(compose_file),
+                u.Tests.docker_compose_project(target),
             )
             try:
                 declared = client.compose.config()

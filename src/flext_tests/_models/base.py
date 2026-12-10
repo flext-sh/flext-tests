@@ -143,4 +143,15 @@ class FlextTestsModelsFlextBase:
         count: Annotated[int, m.Field(description="Occurrence counter.")] = 0
 
 
+# The nested models name their outer class, which exists only now: complete
+# them while this module is the namespace. Deferred, pydantic resolves them on
+# first use through ``sys.modules``, which fails once a caller (pytester's
+# module snapshot) has dropped this module.
+for _model in (
+    FlextTestsModelsFlextBase.Payload,
+    FlextTestsModelsFlextBase.Entity,
+    FlextTestsModelsFlextBase.Value,
+):
+    _ = _model.model_rebuild()
+
 __all__: list[str] = ["FlextTestsModelsFlextBase"]

@@ -122,34 +122,35 @@ class TestsFlextTestsDockerIntegration:
 
     @staticmethod
     def test_sibling_compose_files_use_distinct_projects(tmp_path: Path) -> None:
-        """Each compose file binds to its own project name.
+        """Each declared target binds to its own project name.
 
-        Compose derives the project from the parent directory when none is set,
-        so sibling stacks in ``docker/`` would share one project and
-        ``remove_orphans`` would delete another suite's container.
+        Two consumers' ``docker-compose.yml`` share a file name; their declared
+        container names keep them in distinct projects, so one consumer's
+        ``up`` never removes the other's container. A target declaring no name
+        falls back to its file name.
         """
-        root = tmp_path / "flext-docker-contract" / "docker"
-        oracle_file = tm.not_none(
+        projects = [
+            u.Tests.docker_compose_project(
+                tm.not_none(
+                    FlextTestsDocker.compose(
+                        tmp_path / consumer / "docker-compose.yml",
+                        target=m.Tests.ContainerConfig(
+                            container_name=f"{consumer}_DB.test"
+                        ),
+                        repository_root=tmp_path,
+                    ).target_config,
+                ),
+            )
+            for consumer in ("first", "second")
+        ]
+        tm.that(projects, eq=["first-db-test", "second-db-test"])
+        unnamed = tm.not_none(
             FlextTestsDocker.compose(
-                root / "docker-compose.oracle-db.yml",
-                repository_root=root,
+                tmp_path / "docker" / "docker-compose.openldap.yml",
+                repository_root=tmp_path,
             ).target_config,
-        ).compose_file
-        openldap_file = tm.not_none(
-            FlextTestsDocker.compose(
-                root / "docker-compose.openldap.yml",
-                repository_root=root,
-            ).target_config,
-        ).compose_file
-
-        tm.that(
-            u.Tests.docker_compose_project(tm.not_none(oracle_file)),
-            eq="docker-compose-oracle-db",
         )
-        tm.that(
-            u.Tests.docker_compose_project(tm.not_none(openldap_file)),
-            eq="docker-compose-openldap",
-        )
+        tm.that(u.Tests.docker_compose_project(unnamed), eq="docker-compose-openldap")
 
     @staticmethod
     def test_compose_preserves_absolute_file_unchanged(tmp_path: Path) -> None:

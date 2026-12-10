@@ -20,20 +20,31 @@ class FlextTestsUtilitiesDockerLifecycle:
     """Pure lifecycle rules over what Docker reports and what the host recorded."""
 
     @staticmethod
-    def docker_compose_project(compose_file: Path) -> str:
-        """Derive one compose project per compose file.
+    def docker_compose_project(target: p.Tests.ContainerConfig) -> str:
+        """Derive the compose project of one declared target.
 
-        Compose derives the project from the directory when none is given, so
-        every file under a shared ``docker/`` directory would land in one
-        project, and ``remove_orphans`` would delete a sibling suite's
-        containers. Binding each file to its own project keeps
-        ``remove_orphans`` scoped to the services that file declares.
+        An explicit ``project_name`` wins; otherwise the declared container,
+        then service, names it, and only a target declaring neither falls back
+        to its file name. Compose itself names a project after the directory,
+        and a file-name project puts every consumer's ``docker-compose.yml``
+        in one project, where one consumer's ``up`` removes another's
+        container. A project per declared name keeps each consumer apart.
 
         Returns:
-            The resulting ``str``.
+            A valid compose project name.
+
+        Raises:
+            ValueError: If the target declares no name and no compose file.
 
         """
-        return compose_file.stem.replace(".", "-").replace("_", "-")
+        if target.project_name:
+            return target.project_name
+        declared = target.container_name or target.service
+        if not declared:
+            if target.compose_file is None:
+                raise ValueError(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+            declared = target.compose_file.stem
+        return declared.lower().replace(".", "-").replace("_", "-")
 
     @staticmethod
     def resolve_host_port(
