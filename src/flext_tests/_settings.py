@@ -6,11 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from pydantic_settings import SettingsConfigDict
-
 from typing import ClassVar
 
-from flext_core import u, FlextSettings, m, t
+from flext_core import FlextSettings, m, t
+from pydantic_settings import SettingsConfigDict
 
 
 class FlextTestsSettings(FlextSettings):
