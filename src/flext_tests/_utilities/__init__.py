@@ -36,29 +36,7 @@ if TYPE_CHECKING:
     from flext_tests._utilities.testcontext import FlextTestsUtilitiesTestContext
 
 
-_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsUtilitiesBase": ".base",
-    "FlextTestsUtilitiesConfigHelpers": ".settings",
-    "FlextTestsUtilitiesContainerHelpers": ".container",
-    "FlextTestsUtilitiesDockerClient": ".docker_client",
-    "FlextTestsUtilitiesDockerLifecycle": ".docker_lifecycle",
-    "FlextTestsUtilitiesDockerState": ".docker_state",
-    "FlextTestsUtilitiesEnforcement": ".enforcement",
-    "FlextTestsUtilitiesEnvironment": ".environment",
-    "FlextTestsUtilitiesFiles": ".files",
-    "FlextTestsUtilitiesFixturesDSL": ".fixtures_dsl",
-    "FlextTestsUtilitiesFlextGovernance": ".governance",
-    "FlextTestsUtilitiesFlextHandler": ".handler",
-    "FlextTestsUtilitiesHttp": ".http",
-    "FlextTestsUtilitiesMatchers": ".matchers",
-    "FlextTestsUtilitiesNamespace": ".namespace",
-    "FlextTestsUtilitiesPayload": ".payload",
-    "FlextTestsUtilitiesPytest": ".pytest_surface",
-    "FlextTestsUtilitiesResult": ".result",
-    "FlextTestsUtilitiesScratchStorage": ".scratch_storage",
-    "FlextTestsUtilitiesTestContext": ".testcontext",
-}
-__all__ = (
+__all__: tuple[str, ...] = (
     "FlextTestsUtilitiesBase",
     "FlextTestsUtilitiesConfigHelpers",
     "FlextTestsUtilitiesContainerHelpers",
@@ -81,4 +59,51 @@ __all__ = (
     "FlextTestsUtilitiesTestContext",
 )
 
-install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
+install_lazy_exports(
+    __name__,
+    globals(),
+    {
+        "FlextTestsUtilitiesBase": ".base",
+        "FlextTestsUtilitiesConfigHelpers": ".settings",
+        "FlextTestsUtilitiesContainerHelpers": ".container",
+        "FlextTestsUtilitiesDockerClient": ".docker_client",
+        "FlextTestsUtilitiesDockerLifecycle": ".docker_lifecycle",
+        "FlextTestsUtilitiesDockerState": ".docker_state",
+        "FlextTestsUtilitiesEnforcement": ".enforcement",
+        "FlextTestsUtilitiesEnvironment": ".environment",
+        "FlextTestsUtilitiesFiles": ".files",
+        "FlextTestsUtilitiesFixturesDSL": ".fixtures_dsl",
+        "FlextTestsUtilitiesFlextGovernance": ".governance",
+        "FlextTestsUtilitiesFlextHandler": ".handler",
+        "FlextTestsUtilitiesHttp": ".http",
+        "FlextTestsUtilitiesMatchers": ".matchers",
+        "FlextTestsUtilitiesNamespace": ".namespace",
+        "FlextTestsUtilitiesPayload": ".payload",
+        "FlextTestsUtilitiesPytest": ".pytest_surface",
+        "FlextTestsUtilitiesResult": ".result",
+        "FlextTestsUtilitiesScratchStorage": ".scratch_storage",
+        "FlextTestsUtilitiesTestContext": ".testcontext",
+    },
+    public_exports=__all__,
+    deferred_members=(
+        "FlextTestsUtilitiesConfigHelpers",
+        "FlextTestsUtilitiesContainerHelpers",
+        "FlextTestsUtilitiesDockerClient",
+        "FlextTestsUtilitiesDockerLifecycle",
+        "FlextTestsUtilitiesDockerState",
+        "FlextTestsUtilitiesEnforcement",
+        "FlextTestsUtilitiesEnvironment",
+        "FlextTestsUtilitiesFiles",
+        "FlextTestsUtilitiesFixturesDSL",
+        "FlextTestsUtilitiesFlextGovernance",
+        "FlextTestsUtilitiesFlextHandler",
+        "FlextTestsUtilitiesHttp",
+        "FlextTestsUtilitiesMatchers",
+        "FlextTestsUtilitiesNamespace",
+        "FlextTestsUtilitiesPayload",
+        "FlextTestsUtilitiesPytest",
+        "FlextTestsUtilitiesResult",
+        "FlextTestsUtilitiesScratchStorage",
+        "FlextTestsUtilitiesTestContext",
+    ),
+)

@@ -17,9 +17,11 @@ if TYPE_CHECKING:
     )
 
 
-_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsUtilitiesFilesComparisonParsing": ".parsing",
-}
-__all__ = ("FlextTestsUtilitiesFilesComparisonParsing",)
+__all__: tuple[str, ...] = ("FlextTestsUtilitiesFilesComparisonParsing",)
 
-install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
+install_lazy_exports(
+    __name__,
+    globals(),
+    {"FlextTestsUtilitiesFilesComparisonParsing": ".parsing"},
+    public_exports=__all__,
+)

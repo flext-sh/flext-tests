@@ -20,15 +20,7 @@ if TYPE_CHECKING:
     from flext_tests._typings.pytest_surface import FlextTestsTypesPytest
 
 
-_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsTypesBase": ".base",
-    "FlextTestsTypesDocker": ".docker",
-    "FlextTestsTypesFiles": ".files",
-    "FlextTestsTypesHttp": ".http",
-    "FlextTestsTypesMatchers": ".matchers",
-    "FlextTestsTypesPytest": ".pytest_surface",
-}
-__all__ = (
+__all__: tuple[str, ...] = (
     "FlextTestsTypesBase",
     "FlextTestsTypesDocker",
     "FlextTestsTypesFiles",
@@ -37,4 +29,24 @@ __all__ = (
     "FlextTestsTypesPytest",
 )
 
-install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
+install_lazy_exports(
+    __name__,
+    globals(),
+    {
+        "FlextTestsTypesBase": ".base",
+        "FlextTestsTypesDocker": ".docker",
+        "FlextTestsTypesFiles": ".files",
+        "FlextTestsTypesHttp": ".http",
+        "FlextTestsTypesMatchers": ".matchers",
+        "FlextTestsTypesPytest": ".pytest_surface",
+    },
+    public_exports=__all__,
+    deferred_members=(
+        "FlextTestsTypesBase",
+        "FlextTestsTypesDocker",
+        "FlextTestsTypesFiles",
+        "FlextTestsTypesHttp",
+        "FlextTestsTypesMatchers",
+        "FlextTestsTypesPytest",
+    ),
+)

@@ -22,17 +22,7 @@ if TYPE_CHECKING:
     from flext_tests._models.validator import FlextTestsModelsValidator
 
 
-_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsModelsDocker": ".docker",
-    "FlextTestsModelsFilesystem": ".filesystem",
-    "FlextTestsModelsFlextBase": ".base",
-    "FlextTestsModelsHttp": ".http",
-    "FlextTestsModelsMatchers": ".matchers",
-    "FlextTestsModelsNamespace": ".namespace",
-    "FlextTestsModelsSpec": ".spec",
-    "FlextTestsModelsValidator": ".validator",
-}
-__all__ = (
+__all__: tuple[str, ...] = (
     "FlextTestsModelsDocker",
     "FlextTestsModelsFilesystem",
     "FlextTestsModelsFlextBase",
@@ -43,4 +33,28 @@ __all__ = (
     "FlextTestsModelsValidator",
 )
 
-install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
+install_lazy_exports(
+    __name__,
+    globals(),
+    {
+        "FlextTestsModelsDocker": ".docker",
+        "FlextTestsModelsFilesystem": ".filesystem",
+        "FlextTestsModelsFlextBase": ".base",
+        "FlextTestsModelsHttp": ".http",
+        "FlextTestsModelsMatchers": ".matchers",
+        "FlextTestsModelsNamespace": ".namespace",
+        "FlextTestsModelsSpec": ".spec",
+        "FlextTestsModelsValidator": ".validator",
+    },
+    public_exports=__all__,
+    deferred_members=(
+        "FlextTestsModelsDocker",
+        "FlextTestsModelsFilesystem",
+        "FlextTestsModelsFlextBase",
+        "FlextTestsModelsHttp",
+        "FlextTestsModelsMatchers",
+        "FlextTestsModelsNamespace",
+        "FlextTestsModelsSpec",
+        "FlextTestsModelsValidator",
+    ),
+)

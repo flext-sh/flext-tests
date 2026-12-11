@@ -28,15 +28,7 @@ if TYPE_CHECKING:
     )
 
 
-_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsEnforcementBuilder": ".build",
-    "FlextTestsEnforcementDispatcher": ".dispatcher",
-    "FlextTestsEnforcementItem": ".items",
-    "FlextTestsEnforcementValidators": ".validators",
-    "FlextTestsFixturesEnforcementCollector": ".collector",
-    "FlextTestsFixturesEnforcementError": ".error",
-}
-__all__ = (
+__all__: tuple[str, ...] = (
     "FlextTestsEnforcementBuilder",
     "FlextTestsEnforcementDispatcher",
     "FlextTestsEnforcementItem",
@@ -45,4 +37,16 @@ __all__ = (
     "FlextTestsFixturesEnforcementError",
 )
 
-install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
+install_lazy_exports(
+    __name__,
+    globals(),
+    {
+        "FlextTestsEnforcementBuilder": ".build",
+        "FlextTestsEnforcementDispatcher": ".dispatcher",
+        "FlextTestsEnforcementItem": ".items",
+        "FlextTestsEnforcementValidators": ".validators",
+        "FlextTestsFixturesEnforcementCollector": ".collector",
+        "FlextTestsFixturesEnforcementError": ".error",
+    },
+    public_exports=__all__,
+)
