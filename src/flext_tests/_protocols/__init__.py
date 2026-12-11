@@ -26,7 +26,21 @@ if TYPE_CHECKING:
     from flext_tests._protocols.valuefactory import FlextTestsProtocolsValueFactory
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTestsProtocolsBase": ".base",
+    "FlextTestsProtocolsDocker": ".docker",
+    "FlextTestsProtocolsEnforcement": ".enforcement",
+    "FlextTestsProtocolsFilesystem": ".filesystem",
+    "FlextTestsProtocolsFixtureTrees": ".fixture_trees",
+    "FlextTestsProtocolsHttp": ".http",
+    "FlextTestsProtocolsMatchers": ".matchers",
+    "FlextTestsProtocolsNamespace": ".namespace",
+    "FlextTestsProtocolsPayload": ".payload",
+    "FlextTestsProtocolsSpec": ".spec",
+    "FlextTestsProtocolsValidator": ".validator",
+    "FlextTestsProtocolsValueFactory": ".valuefactory",
+}
+__all__ = (
     "FlextTestsProtocolsBase",
     "FlextTestsProtocolsDocker",
     "FlextTestsProtocolsEnforcement",
@@ -41,36 +55,4 @@ __all__: tuple[str, ...] = (
     "FlextTestsProtocolsValueFactory",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTestsProtocolsBase": ".base",
-        "FlextTestsProtocolsDocker": ".docker",
-        "FlextTestsProtocolsEnforcement": ".enforcement",
-        "FlextTestsProtocolsFilesystem": ".filesystem",
-        "FlextTestsProtocolsFixtureTrees": ".fixture_trees",
-        "FlextTestsProtocolsHttp": ".http",
-        "FlextTestsProtocolsMatchers": ".matchers",
-        "FlextTestsProtocolsNamespace": ".namespace",
-        "FlextTestsProtocolsPayload": ".payload",
-        "FlextTestsProtocolsSpec": ".spec",
-        "FlextTestsProtocolsValidator": ".validator",
-        "FlextTestsProtocolsValueFactory": ".valuefactory",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTestsProtocolsBase",
-        "FlextTestsProtocolsDocker",
-        "FlextTestsProtocolsEnforcement",
-        "FlextTestsProtocolsFilesystem",
-        "FlextTestsProtocolsFixtureTrees",
-        "FlextTestsProtocolsHttp",
-        "FlextTestsProtocolsMatchers",
-        "FlextTestsProtocolsNamespace",
-        "FlextTestsProtocolsPayload",
-        "FlextTestsProtocolsSpec",
-        "FlextTestsProtocolsValidator",
-        "FlextTestsProtocolsValueFactory",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
