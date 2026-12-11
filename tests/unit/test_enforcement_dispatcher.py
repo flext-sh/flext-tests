@@ -93,7 +93,7 @@ class TestsFlextTestsEnforcementDispatcher:
             f"dependencies = [\n{declared}]\n",
             encoding="utf-8",
         )
-        u.Cli.run_checked([*c.Cli.GIT_INIT_COMMAND, str(project)]).unwrap()
+        u.Cli.run([*c.Cli.GIT_INIT_COMMAND, str(project)]).unwrap()
         (project / ".venv").symlink_to(Path(sys.prefix), target_is_directory=True)
         (project / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
         (project / "test_probe.py").write_text(

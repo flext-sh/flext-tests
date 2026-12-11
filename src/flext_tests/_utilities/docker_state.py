@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from flext_tests import c
@@ -15,9 +16,14 @@ class FlextTestsUtilitiesDockerState:
     """Resolve the native assets and host service lease paths."""
 
     @staticmethod
+    def host_state_root() -> Path:
+        """Return the host temporary root every checkout of the host shares."""
+        return Path(tempfile.gettempdir()).joinpath(*c.Tests.HOST_STATE_DIR_PARTS)
+
+    @staticmethod
     def docker_state_dir() -> Path:
         """Return the host directory for leases and private creation artifacts."""
-        return Path.home().joinpath(*c.Tests.DOCKER_STATE_DIR_PARTS)
+        return Path(tempfile.gettempdir()).joinpath(*c.Tests.DOCKER_STATE_DIR_PARTS)
 
     @staticmethod
     def docker_shared_assets_dir() -> Path:

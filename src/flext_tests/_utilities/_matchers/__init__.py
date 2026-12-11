@@ -31,7 +31,16 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTestsUtilitiesMatchersAssertions": ".assertions",
+    "FlextTestsUtilitiesMatchersContainment": ".containment",
+    "FlextTestsUtilitiesMatchersImmutability": ".immutability",
+    "FlextTestsUtilitiesMatchersResult": ".result",
+    "FlextTestsUtilitiesMatchersScope": ".scope",
+    "FlextTestsUtilitiesMatchersThat": ".that",
+    "FlextTestsUtilitiesMatchersTypeguards": ".typeguards",
+}
+__all__ = (
     "FlextTestsUtilitiesMatchersAssertions",
     "FlextTestsUtilitiesMatchersContainment",
     "FlextTestsUtilitiesMatchersImmutability",
@@ -41,26 +50,4 @@ __all__: tuple[str, ...] = (
     "FlextTestsUtilitiesMatchersTypeguards",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTestsUtilitiesMatchersAssertions": ".assertions",
-        "FlextTestsUtilitiesMatchersContainment": ".containment",
-        "FlextTestsUtilitiesMatchersImmutability": ".immutability",
-        "FlextTestsUtilitiesMatchersResult": ".result",
-        "FlextTestsUtilitiesMatchersScope": ".scope",
-        "FlextTestsUtilitiesMatchersThat": ".that",
-        "FlextTestsUtilitiesMatchersTypeguards": ".typeguards",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTestsUtilitiesMatchersAssertions",
-        "FlextTestsUtilitiesMatchersContainment",
-        "FlextTestsUtilitiesMatchersImmutability",
-        "FlextTestsUtilitiesMatchersResult",
-        "FlextTestsUtilitiesMatchersScope",
-        "FlextTestsUtilitiesMatchersThat",
-        "FlextTestsUtilitiesMatchersTypeguards",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
