@@ -21,7 +21,11 @@ class TestsFlextTestsDockerBuilders:
         target = m.Tests.ContainerConfig(container_name=target_name)
         spec = m.Tests.ContainerSpec(containers={target_name: target})
         restored = m.Tests.ContainerSpec.model_validate_json(spec.model_dump_json())
-        manager = FlextTestsDocker(target_config=restored.containers[target_name])
+        manager = FlextTestsDocker(
+            target_config=FlextTestsDocker.canonical_target_config(
+                restored.containers[target_name]
+            )
+        )
         resolved = tm.not_none(manager.target_config)
         tm.that(resolved.model_dump(), eq=target.model_dump())
 
@@ -53,7 +57,7 @@ class TestsFlextTestsDockerBuilders:
         if target is not None:
             arguments.extend(("--target", target))
         output = tm.ok(
-            u.Cli.run(arguments, m.Cli.RunRequest(cwd=tmp_path, check=False))
+            u.Cli.run(arguments, m.Cli.RunRequest(check=False, cwd=tmp_path))
         )
         expected = c.Cli.EXIT_CODE_SUCCESS if succeeds else c.Cli.EXIT_CODE_FAILURE
         diagnostic = (
@@ -82,7 +86,7 @@ class TestsFlextTestsDockerBuilders:
         output = tm.ok(
             u.Cli.run(
                 ["flext-tests", "docker", "down", "--spec", str(spec_path)],
-                m.Cli.RunRequest(cwd=tmp_path, check=False),
+                m.Cli.RunRequest(check=False, cwd=tmp_path),
             )
         )
         tm.that(output.outcome.raw_return_code, eq=c.Cli.EXIT_CODE_FAILURE)

@@ -85,7 +85,10 @@ class FlextTestsCliDocker:
         exit_code = 0
         for name in FlextTestsCliDocker.resolve_targets(spec, target):
             config = spec.containers[name].model_copy(update={"container_name": name})
-            manager = FlextTestsDocker(target_config=config, repository_root=Path.cwd())
+            manager = FlextTestsDocker(
+                target_config=FlextTestsDocker.canonical_target_config(config),
+                repository_root=Path.cwd(),
+            )
             if operation(manager).failure:
                 exit_code = 1
         return exit_code
@@ -125,7 +128,10 @@ class FlextTestsCliDocker:
             if config.compose_file is None:
                 exit_code = 1
                 continue
-            manager = FlextTestsDocker(target_config=config, repository_root=Path.cwd())
+            manager = FlextTestsDocker(
+                target_config=FlextTestsDocker.canonical_target_config(config),
+                repository_root=Path.cwd(),
+            )
             stopped = manager.compose_down(str(config.compose_file))
             if stopped.failure:
                 exit_code = 1

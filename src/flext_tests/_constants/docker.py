@@ -46,11 +46,12 @@ class FlextTestsConstantsDocker:
     # host: ``<home>/<parts>/<name>.json``, rewritten atomically under
     # ``<name>.state.lock``. The session lease owns ``<name>.lease.lock`` so
     # marking a container dirty never waits on the sessions that use it.
-    DOCKER_STATE_DIR_PARTS: ClassVar[tuple[str, ...]] = (".flext", "docker")
+    HOST_STATE_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext",)
+    DOCKER_STATE_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext", "docker")
     DOCKER_LEASE_LOCK_SUFFIX: ClassVar[str] = ".lease.lock"
     # Scratch root for relocated caches (hypothesis, benchmarks): never
     # inside the checkout; keyed per checkout identity under this root.
-    SCRATCH_DIR_PARTS: ClassVar[tuple[str, ...]] = (".flext", "scratch")
+    SCRATCH_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext", "scratch")
     SCRATCH_ROOT_INI: ClassVar[str] = "flext_scratch_root"
     # The xdist controller resolves the scratch root before any worker
     # isolates its environment and hands it to each worker under this key.

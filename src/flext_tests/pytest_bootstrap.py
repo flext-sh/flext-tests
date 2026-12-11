@@ -64,9 +64,11 @@ def install_local_packages(
 
         init_file = package_dir / "__init__.py"
         existing_package = sys.modules.get(package_name)
+        existing_file = getattr(existing_package, "__file__", None)
         if (
             existing_package is not None
-            and Path(getattr(existing_package, "__file__", "")).resolve() == init_file
+            and isinstance(existing_file, str)
+            and Path(existing_file).resolve() == init_file
         ):
             continue
 

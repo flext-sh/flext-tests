@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from tests import FlextTestsDocker, c, tm, u
@@ -43,7 +44,7 @@ class TestsFlextTestsDockerOperations:
     @staticmethod
     def test_default_state_dir_is_host_scoped() -> None:
         """Without an explicit directory the records live in the host directory."""
-        host_dir = Path.home().joinpath(*c.Tests.DOCKER_STATE_DIR_PARTS)
+        host_dir = Path(tempfile.gettempdir()).joinpath(*c.Tests.DOCKER_STATE_DIR_PARTS)
         tm.that(u.Tests.docker_state_dir(), eq=host_dir)
         tm.that(FlextTestsDocker().state_dir, eq=host_dir)
 
