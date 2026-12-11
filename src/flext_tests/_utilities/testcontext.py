@@ -21,7 +21,7 @@ from threading import current_thread, get_ident, main_thread
 from typing import BinaryIO
 
 import pytest
-from flext_cli import u as flext_cli_u
+from flext_cli import c as flext_cli_c, u as flext_cli_u
 
 from flext_tests import c, m, p
 from flext_tests._utilities import FlextTestsUtilitiesConfigHelpers
@@ -64,7 +64,7 @@ class FlextTestsUtilitiesTestContext:
         stdout = pytester.path / "stdout"
         stderr = pytester.path / "stderr"
         started = time.monotonic()
-        outcome = flext_cli_u.Cli.run_to_file(
+        outcome = flext_cli_u.Cli.run(
             (
                 sys.executable,
                 "-mpytest",
@@ -72,19 +72,20 @@ class FlextTestsUtilitiesTestContext:
                 f"--basetemp={basetemp}",
                 *(str(argument) for argument in args),
             ),
-            stdout,
-            cwd=pytester.path,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
+                cwd=pytester.path,
+                output=flext_cli_c.Cli.ProcessOutputMode.FILE,
+                output_file=stdout,
+                stderr_file=stderr,
                 env={
                     "PYTHONPATH": os.pathsep.join(
                         filter(None, (str(pytester.path), os.environ.get("PYTHONPATH")))
                     ),
                 },
-                stderr_file=stderr,
             ),
         ).unwrap()
         return pytest.RunResult(
-            outcome.raw_return_code,
+            outcome.exit_code,
             stdout.read_text(encoding="utf-8").splitlines(),
             stderr.read_text(encoding="utf-8").splitlines(),
             time.monotonic() - started,

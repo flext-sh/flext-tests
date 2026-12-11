@@ -52,7 +52,9 @@ class TestsFlextTestsDockerBuilders:
         arguments = ["flext-tests", "docker", verb, "--spec", str(spec_path)]
         if target is not None:
             arguments.extend(("--target", target))
-        output = tm.ok(u.Cli.run_raw(arguments, cwd=tmp_path))
+        output = tm.ok(
+            u.Cli.run(arguments, m.Cli.RunRequest(cwd=tmp_path, check=False))
+        )
         expected = c.Cli.EXIT_CODE_SUCCESS if succeeds else c.Cli.EXIT_CODE_FAILURE
         diagnostic = (
             f"{arguments!r}: outcome={output.outcome!r}; "
@@ -78,9 +80,9 @@ class TestsFlextTestsDockerBuilders:
             )
         )
         output = tm.ok(
-            u.Cli.run_raw(
+            u.Cli.run(
                 ["flext-tests", "docker", "down", "--spec", str(spec_path)],
-                cwd=tmp_path,
+                m.Cli.RunRequest(cwd=tmp_path, check=False),
             )
         )
         tm.that(output.outcome.raw_return_code, eq=c.Cli.EXIT_CODE_FAILURE)
