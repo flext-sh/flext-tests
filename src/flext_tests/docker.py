@@ -47,6 +47,20 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
     ] = None
 
     @staticmethod
+    def canonical_target_config(
+        target: p.Tests.ContainerConfig | None,
+    ) -> m.Tests.ContainerConfig | None:
+        """Parse the accepted interface into the canonical model exactly once.
+
+        Returns:
+            The canonical target configuration, or ``None``.
+
+        """
+        if target is None:
+            return None
+        return m.Tests.ContainerConfig.model_validate(target)
+
+    @staticmethod
     def shared_target_config(
         container_name: str,
     ) -> p.Tests.ContainerConfig:
@@ -223,7 +237,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         return cls(
             repository_root=repository_root or Path.cwd(),
             state_dir=state_dir or u.Tests.docker_state_dir(),
-            target_config=cls.shared_target_config(container_name),
+            target_config=cls.canonical_target_config(
+                cls.shared_target_config(container_name)
+            ),
         )
 
     @classmethod
@@ -249,7 +265,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         return cls(
             repository_root=resolved_root,
             state_dir=state_dir or u.Tests.docker_state_dir(),
-            target_config=base_target.model_copy(update={"compose_file": compose_path}),
+            target_config=cls.canonical_target_config(
+                base_target.model_copy(update={"compose_file": compose_path})
+            ),
         )
 
     @classmethod

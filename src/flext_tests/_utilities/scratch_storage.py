@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from flext_tests import c
@@ -26,7 +27,7 @@ class FlextTestsUtilitiesScratchStorage:
         scratch = (
             Path(override)
             if override
-            else Path.home().joinpath(*c.Tests.SCRATCH_DIR_PARTS)
+            else Path(tempfile.gettempdir()).joinpath(*c.Tests.SCRATCH_DIR_PARTS)
         )
         scratch.mkdir(parents=True, exist_ok=True)
         return scratch
