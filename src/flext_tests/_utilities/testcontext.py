@@ -76,13 +76,13 @@ class FlextTestsUtilitiesTestContext:
                 check=False,
                 output=c.Cli.ProcessOutputMode.FILE,
                 output_file=stdout,
+                stderr_file=stderr,
                 cwd=pytester.path,
                 env={
                     "PYTHONPATH": os.pathsep.join(
                         filter(None, (str(pytester.path), os.environ.get("PYTHONPATH")))
                     ),
                 },
-                stderr_file=stderr,
             ),
         ).unwrap()
         return pytest.RunResult(
