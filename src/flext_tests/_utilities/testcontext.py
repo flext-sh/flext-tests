@@ -61,10 +61,8 @@ class FlextTestsUtilitiesTestContext:
                 raise TypeError(msg)
             plugins.extend(("-p", plugin))
         basetemp = tempfile.mkdtemp(prefix="runpytest-", dir=pytester.path)
-        stdout = pytester.path / "stdout"
-        stderr = pytester.path / "stderr"
         started = time.monotonic()
-        output = flext_cli_u.Cli.run(
+        output = flext_cli_u.Cli.run_raw(
             (
                 sys.executable,
                 "-mpytest",
@@ -72,23 +70,19 @@ class FlextTestsUtilitiesTestContext:
                 f"--basetemp={basetemp}",
                 *(str(argument) for argument in args),
             ),
-            m.Cli.RunRequest(
-                check=False,
-                output=c.Cli.ProcessOutputMode.FILE,
-                output_file=stdout,
-                cwd=pytester.path,
+            cwd=pytester.path,
+            options=m.Cli.ProcessOptions(
                 env={
                     "PYTHONPATH": os.pathsep.join(
                         filter(None, (str(pytester.path), os.environ.get("PYTHONPATH")))
                     ),
                 },
-                stderr_file=stderr,
             ),
         ).unwrap()
         return pytest.RunResult(
             output.outcome.raw_return_code,
-            stdout.read_text(encoding="utf-8").splitlines(),
-            stderr.read_text(encoding="utf-8").splitlines(),
+            output.stdout.splitlines(),
+            output.stderr.splitlines(),
             time.monotonic() - started,
         )
 
