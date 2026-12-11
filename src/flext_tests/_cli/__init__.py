@@ -15,11 +15,7 @@ if TYPE_CHECKING:
     from flext_tests._cli.docker import FlextTestsCliDocker
 
 
-__all__: tuple[str, ...] = ("FlextTestsCliDocker",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {"FlextTestsCliDocker": ".docker"}
+__all__ = ("FlextTestsCliDocker",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextTestsCliDocker": ".docker"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -30,7 +30,7 @@ class TestsFlextTestsCapabilityCollection:
 
         """
         pytester.makepyprojecttoml("[tool.pytest.ini_options]\n")
-        u.Cli.run_checked(
+        u.Cli.run(
             [*c.Cli.GIT_INIT_COMMAND, str(pytester.path)],
         ).unwrap()
         pytester.makeconftest(
