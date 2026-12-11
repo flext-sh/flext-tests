@@ -21,7 +21,7 @@ from threading import current_thread, get_ident, main_thread
 from typing import BinaryIO
 
 import pytest
-from flext_cli import c as flext_cli_c, u as flext_cli_u
+from flext_cli import u as flext_cli_u
 
 from flext_tests import c, m, p
 from flext_tests._utilities import FlextTestsUtilitiesConfigHelpers
