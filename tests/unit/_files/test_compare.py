@@ -43,7 +43,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(mode=c.Tests.CompareMode.SIZE),
+            options=m.Tests.CompareOptions(mode=c.Tests.CompareMode.SIZE),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is True)
@@ -57,7 +57,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(mode=c.Tests.CompareMode.SIZE),
+            options=m.Tests.CompareOptions(mode=c.Tests.CompareMode.SIZE),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is False)
@@ -71,7 +71,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(mode=c.Tests.CompareMode.HASH),
+            options=m.Tests.CompareOptions(mode=c.Tests.CompareMode.HASH),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is True)
@@ -85,7 +85,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(mode=c.Tests.CompareMode.LINES),
+            options=m.Tests.CompareOptions(mode=c.Tests.CompareMode.LINES),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is True)
@@ -99,7 +99,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(mode=c.Tests.CompareMode.LINES),
+            options=m.Tests.CompareOptions(mode=c.Tests.CompareMode.LINES),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is False)
@@ -113,7 +113,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(ignore_ws=True),
+            options=m.Tests.CompareOptions(ignore_ws=True),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is True)
@@ -127,7 +127,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(ignore_case=True),
+            options=m.Tests.CompareOptions(ignore_case=True),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is True)
@@ -141,7 +141,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(pattern="ERROR"),
+            options=m.Tests.CompareOptions(pattern="ERROR"),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is True)
@@ -155,7 +155,7 @@ class TestsFlextTestsFilesCompare:
         result = manager.compare(
             path1,
             path2,
-            options=tf.CompareOptions(pattern="ERROR"),
+            options=m.Tests.CompareOptions(pattern="ERROR"),
         )
         _ = u.Tests.assert_success(result)
         tm.ok(result.value is False)
