@@ -28,17 +28,7 @@ if TYPE_CHECKING:
     from flext_tests._utilities._files.size import FlextTestsUtilitiesFilesSize
 
 
-_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsUtilitiesFilesAssertions": ".assertions",
-    "FlextTestsUtilitiesFilesComparison": ".comparison",
-    "FlextTestsUtilitiesFilesContexts": ".contexts",
-    "FlextTestsUtilitiesFilesCreation": ".creation",
-    "FlextTestsUtilitiesFilesInfo": ".info",
-    "FlextTestsUtilitiesFilesLifecycle": ".lifecycle",
-    "FlextTestsUtilitiesFilesReading": ".reading",
-    "FlextTestsUtilitiesFilesSize": ".size",
-}
-__all__ = (
+__all__: tuple[str, ...] = (
     "FlextTestsUtilitiesFilesAssertions",
     "FlextTestsUtilitiesFilesComparison",
     "FlextTestsUtilitiesFilesContexts",
@@ -49,4 +39,27 @@ __all__ = (
     "FlextTestsUtilitiesFilesSize",
 )
 
-install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
+install_lazy_exports(
+    __name__,
+    globals(),
+    {
+        "FlextTestsUtilitiesFilesAssertions": ".assertions",
+        "FlextTestsUtilitiesFilesComparison": ".comparison",
+        "FlextTestsUtilitiesFilesContexts": ".contexts",
+        "FlextTestsUtilitiesFilesCreation": ".creation",
+        "FlextTestsUtilitiesFilesInfo": ".info",
+        "FlextTestsUtilitiesFilesLifecycle": ".lifecycle",
+        "FlextTestsUtilitiesFilesReading": ".reading",
+        "FlextTestsUtilitiesFilesSize": ".size",
+    },
+    public_exports=__all__,
+    deferred_members=(
+        "FlextTestsUtilitiesFilesAssertions",
+        "FlextTestsUtilitiesFilesContexts",
+        "FlextTestsUtilitiesFilesCreation",
+        "FlextTestsUtilitiesFilesInfo",
+        "FlextTestsUtilitiesFilesLifecycle",
+        "FlextTestsUtilitiesFilesReading",
+        "FlextTestsUtilitiesFilesSize",
+    ),
+)
