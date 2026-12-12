@@ -22,7 +22,17 @@ if TYPE_CHECKING:
     from flext_tests._constants.validator import FlextTestsConstantsValidator
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTestsConstantsBase": ".base",
+    "FlextTestsConstantsDataCases": ".data_cases",
+    "FlextTestsConstantsDocker": ".docker",
+    "FlextTestsConstantsFiles": ".files",
+    "FlextTestsConstantsMatcher": ".matcher",
+    "FlextTestsConstantsNamespace": ".namespace",
+    "FlextTestsConstantsPytest": ".pytest_surface",
+    "FlextTestsConstantsValidator": ".validator",
+}
+__all__ = (
     "FlextTestsConstantsBase",
     "FlextTestsConstantsDataCases",
     "FlextTestsConstantsDocker",
@@ -33,27 +43,4 @@ __all__: tuple[str, ...] = (
     "FlextTestsConstantsValidator",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTestsConstantsBase": ".base",
-        "FlextTestsConstantsDataCases": ".data_cases",
-        "FlextTestsConstantsDocker": ".docker",
-        "FlextTestsConstantsFiles": ".files",
-        "FlextTestsConstantsMatcher": ".matcher",
-        "FlextTestsConstantsNamespace": ".namespace",
-        "FlextTestsConstantsPytest": ".pytest_surface",
-        "FlextTestsConstantsValidator": ".validator",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTestsConstantsDataCases",
-        "FlextTestsConstantsDocker",
-        "FlextTestsConstantsFiles",
-        "FlextTestsConstantsMatcher",
-        "FlextTestsConstantsNamespace",
-        "FlextTestsConstantsPytest",
-        "FlextTestsConstantsValidator",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
