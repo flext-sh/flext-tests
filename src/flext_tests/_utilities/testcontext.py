@@ -61,6 +61,8 @@ class FlextTestsUtilitiesTestContext:
                 raise TypeError(msg)
             plugins.extend(("-p", plugin))
         basetemp = tempfile.mkdtemp(prefix="runpytest-", dir=pytester.path)
+        stdout = pytester.path / "stdout"
+        stderr = pytester.path / "stderr"
         started = time.monotonic()
         output = flext_cli_u.Cli.run(
             (
@@ -71,8 +73,11 @@ class FlextTestsUtilitiesTestContext:
                 *(str(argument) for argument in args),
             ),
             m.Cli.RunRequest(
-                cwd=pytester.path,
                 check=False,
+                output=c.Cli.ProcessOutputMode.FILE,
+                output_file=stdout,
+                stderr_file=stderr,
+                cwd=pytester.path,
                 env={
                     "PYTHONPATH": os.pathsep.join(
                         filter(None, (str(pytester.path), os.environ.get("PYTHONPATH")))
@@ -82,8 +87,8 @@ class FlextTestsUtilitiesTestContext:
         ).unwrap()
         return pytest.RunResult(
             output.outcome.raw_return_code,
-            output.stdout.splitlines(),
-            output.stderr.splitlines(),
+            stdout.read_text(encoding="utf-8").splitlines(),
+            stderr.read_text(encoding="utf-8").splitlines(),
             time.monotonic() - started,
         )
 
