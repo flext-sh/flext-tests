@@ -8,16 +8,17 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from flext_core import FlextSettings, m, t
-from pydantic_settings import SettingsConfigDict
+from flext_core import FlextSettings, FlextSettingsConfig, m, t
 
 
 class FlextTestsSettings(FlextSettings):
     """FLEXT settings extended with the test runtime namespace."""
 
-    model_config: ClassVar[t.SettingsConfigDict] = SettingsConfigDict(
-        env_prefix="FLEXT_TESTS_",
-        extra="ignore",
+    model_config: ClassVar[t.SettingsConfigDict] = (
+        FlextSettingsConfig.SettingsConfigDict(
+            env_prefix="FLEXT_TESTS_",
+            extra="ignore",
+        )
     )
 
     class TestsSettings(m.BaseModel):
