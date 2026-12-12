@@ -62,7 +62,7 @@ class FlextTestsUtilitiesTestContext:
             plugins.extend(("-p", plugin))
         basetemp = tempfile.mkdtemp(prefix="runpytest-", dir=pytester.path)
         started = time.monotonic()
-        output = flext_cli_u.Cli.run_raw(
+        output = flext_cli_u.Cli.run(
             (
                 sys.executable,
                 "-mpytest",
@@ -70,8 +70,9 @@ class FlextTestsUtilitiesTestContext:
                 f"--basetemp={basetemp}",
                 *(str(argument) for argument in args),
             ),
-            cwd=pytester.path,
-            options=m.Cli.ProcessOptions(
+            m.Cli.RunRequest(
+                cwd=pytester.path,
+                check=False,
                 env={
                     "PYTHONPATH": os.pathsep.join(
                         filter(None, (str(pytester.path), os.environ.get("PYTHONPATH")))
