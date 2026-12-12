@@ -236,21 +236,11 @@ class FlextTestsProtocolsFilesystem:
         """Structural data contract projected from the owning model."""
 
     @runtime_checkable
-    class CompareParams(PathCoercingParams, Protocol):
+    class CompareOptions(FlextCliProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
         @property
-        def file1(self) -> Path:
-            """First file to compare."""
-            ...
-
-        @property
-        def file2(self) -> Path:
-            """Second file to compare."""
-            ...
-
-        @property
-        def mode(self) -> str:
+        def mode(self) -> c.Tests.CompareMode:
             """Comparison mode."""
             ...
 
@@ -282,6 +272,20 @@ class FlextTestsProtocolsFilesystem:
         @property
         def exclude_keys(self) -> Sequence[str] | None:
             """Exclude these keys from comparison."""
+            ...
+
+    @runtime_checkable
+    class CompareParams(PathCoercingParams, CompareOptions, Protocol):
+        """Structural data contract projected from the owning model."""
+
+        @property
+        def file1(self) -> Path:
+            """First file to compare."""
+            ...
+
+        @property
+        def file2(self) -> Path:
+            """Second file to compare."""
             ...
 
     @runtime_checkable
