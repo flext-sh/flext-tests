@@ -39,7 +39,6 @@ dependencies = [
   "pytest-xdist",
   "python-dotenv>=1.2.4",
   "python-on-whales>=0.81.0",
-  "starlette",
 ]
 description = "FLEXT Test Infrastructure - Shared test utilities, builders, factories, and validation for the FLEXT ecosystem"
 keywords = ["builders", "factories", "flext", "test-infrastructure", "testing"]
@@ -91,6 +90,7 @@ dev = [
   "pymdown-extensions",
   "pyrefly>=1.5.0,<1.6",
   "pytest>=9.1.1",
+  "starlette",
   "hypothesis",
   "pytest-asyncio",
   "pytest-benchmark",
@@ -98,7 +98,6 @@ dev = [
   "pytest-markdown-docs",
   "pytest-randomly>=4.1.0",
   "pytest-reportlog",
-  "pytest-testmon>=2.2.0",
   "pytest-timeout",
   "pytest-xdist",
   "platformdirs>=4.12.0",
@@ -120,6 +119,7 @@ dev = [
   "vulture>=2.16",
   "yamlfix>=1.19.1",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
+  "pytest-testmon>=2.2.0",
   "types-cachetools>=7.0.0.20260713",
   "types-cffi>=2.1.0.20260827",
   "types-click>=7.1.8",
