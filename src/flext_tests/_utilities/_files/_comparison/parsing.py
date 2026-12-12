@@ -7,50 +7,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Annotated
 
 from flext_cli import u
 from flext_core import r
 
-from flext_tests import c, m, p, t
+from flext_tests import c, p, t
 from flext_tests._utilities import FlextTestsUtilitiesPayload
 from flext_tests._utilities._files import FlextTestsUtilitiesFilesCreation
 
 
 class FlextTestsUtilitiesFilesComparisonParsing:
     """Compare two files by content, lines, size, hash, or deep structure."""
-
-    class CompareOptions(m.Value):
-        """Grouped comparison knobs for ``compare``."""
-
-        mode: Annotated[
-            c.Tests.CompareMode,
-            m.Field(description="Comparison mode."),
-        ] = c.Tests.CompareMode.CONTENT
-        ignore_ws: Annotated[
-            bool,
-            m.Field(description="Ignore whitespace in comparison."),
-        ] = False
-        ignore_case: Annotated[
-            bool,
-            m.Field(description="Case-insensitive comparison."),
-        ] = False
-        pattern: Annotated[
-            str | None,
-            m.Field(description="Pattern to check if both files contain."),
-        ] = None
-        deep: Annotated[
-            bool,
-            m.Field(description="Use deep comparison for nested structures."),
-        ] = True
-        keys: Annotated[
-            Sequence[str] | None,
-            m.Field(description="Only compare these keys."),
-        ] = None
-        exclude_keys: Annotated[
-            Sequence[str] | None,
-            m.Field(description="Exclude these keys from comparison."),
-        ] = None
 
     @staticmethod
     def _read_both(params: p.Tests.CompareParams) -> tuple[str, str]:

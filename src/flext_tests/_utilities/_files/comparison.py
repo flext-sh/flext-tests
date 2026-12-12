@@ -33,7 +33,7 @@ class FlextTestsUtilitiesFilesComparison(
         file1: Path,
         file2: Path,
         *,
-        options: FlextTestsUtilitiesFilesComparison.CompareOptions | None = None,
+        options: p.Tests.CompareOptions | None = None,
     ) -> p.Result[bool]:
         """Compare two files under the configured comparison options.
 
@@ -46,22 +46,12 @@ class FlextTestsUtilitiesFilesComparison(
             The resulting ``p.Result[bool]``.
 
         """
-        compare_options = (
-            options
-            if options is not None
-            else FlextTestsUtilitiesFilesComparison.CompareOptions()
-        )
+        compare_options = options if options is not None else m.Tests.CompareOptions()
         try:
             params = m.Tests.CompareParams.model_validate({
+                **compare_options.model_dump(),
                 "file1": file1,
                 "file2": file2,
-                "mode": compare_options.mode,
-                "ignore_ws": compare_options.ignore_ws,
-                "ignore_case": compare_options.ignore_case,
-                "pattern": compare_options.pattern,
-                c.MergeStrategy.DEEP: compare_options.deep,
-                "keys": compare_options.keys,
-                "exclude_keys": compare_options.exclude_keys,
             })
         except c.EXC_BASIC_TYPE as exc:
             return r[bool].fail(

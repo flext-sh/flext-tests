@@ -215,14 +215,13 @@ class FlextTestsModelsFilesystem:
             """
             return Path(value)
 
-    class CompareParams(PathCoercingParams):
-        """Parameters for file comparison operations."""
+    class CompareOptions(m.Value):
+        """Comparison knobs shared by ``compare`` and its parameters."""
 
-        file1: Annotated[Path, m.Field(description="First file to compare.")]
-        file2: Annotated[Path, m.Field(description="Second file to compare.")]
-        mode: Annotated[str, m.Field(description="Comparison mode.")] = (
-            c.Tests.CompareMode.CONTENT.value
-        )
+        mode: Annotated[
+            c.Tests.CompareMode,
+            m.Field(description="Comparison mode."),
+        ] = c.Tests.CompareMode.CONTENT
         ignore_ws: Annotated[
             bool,
             m.Field(description="Ignore whitespace in comparison."),
@@ -247,6 +246,12 @@ class FlextTestsModelsFilesystem:
             Sequence[str] | None,
             m.Field(description="Exclude these keys from comparison."),
         ] = None
+
+    class CompareParams(PathCoercingParams, CompareOptions):
+        """Parameters for file comparison operations."""
+
+        file1: Annotated[Path, m.Field(description="First file to compare.")]
+        file2: Annotated[Path, m.Field(description="Second file to compare.")]
 
     class InfoParams(PathCoercingParams):
         """Parameters for file info operations."""
