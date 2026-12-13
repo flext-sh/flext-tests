@@ -1,4 +1,4 @@
-"""Private matcher fail constraint test mixins.
+"""Declarative public failure-matcher contracts.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,74 +6,97 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import m, p, r, tm
+from collections.abc import Mapping
+
+from tests import c, m, p, r, tm, u
 
 
 class TestsFlextTestsMatchersFailConstraints:
-    """Matcher fail constraint tests."""
+    """Text criteria preserve the original error and reject mismatches."""
 
     @staticmethod
-    def test_fail_with_has_parameter() -> None:
-        """Test tm.fail() with has parameter."""
-        result: p.Result[str] = r[str].fail("Database connection failed")
-        error = tm.fail(result, has="connection")
-        tm.that(error, eq="Database connection failed")
+    @c.Tests.MARK.parametrize(
+        ("message", "criteria", "rejected"),
+        [
+            u.Tests.param(
+                "Database connection failed",
+                {"has": "connection"},
+                {"has": "unrelated"},
+                id="has",
+            ),
+            u.Tests.param(
+                "Database connection failed",
+                {"has": ["Database", "connection"]},
+                {"has": ["Database", "unrelated"]},
+                id="has-sequence",
+            ),
+            u.Tests.param(
+                "Database error", {"lacks": "internal"}, {"lacks": "error"}, id="lacks"
+            ),
+            u.Tests.param(
+                "Error: connection failed",
+                {"starts": "Error:"},
+                {"starts": "Warning:"},
+                id="starts",
+            ),
+            u.Tests.param(
+                "connection failed",
+                {"ends": "failed"},
+                {"ends": "succeeded"},
+                id="ends",
+            ),
+            u.Tests.param(
+                "Error: 404",
+                {"match": r"Error: \d+"},
+                {"match": r"Error: [a-z]+"},
+                id="match",
+            ),
+        ],
+    )
+    def test_fail_text_criteria(
+        message: str,
+        criteria: Mapping[str, p.Tests.MatcherOption],
+        rejected: Mapping[str, p.Tests.MatcherOption],
+    ) -> None:
+        """Accept matching text constraints and reject mismatches on the same error."""
+        result = r[str].fail(message)
+        tm.that(tm.fail(result, **criteria), eq=message)
+        with u.Tests.raises(AssertionError):
+            tm.fail(result, **rejected)
 
     @staticmethod
-    def test_fail_with_has_sequence_parameter() -> None:
-        """Test tm.fail() with has sequence parameter."""
-        result: p.Result[str] = r[str].fail("Database connection failed")
-        error = tm.fail(result, has=["Database", "connection"])
-        tm.that(error, eq="Database connection failed")
+    @c.Tests.MARK.parametrize(
+        ("code", "criteria", "rejected"),
+        [
+            u.Tests.param(
+                "VALIDATION", {"code": "VALIDATION"}, {"code": "IO"}, id="code"
+            ),
+            u.Tests.param(
+                "VALIDATION_ERROR",
+                {"code_has": "VALIDATION"},
+                {"code_has": "IO"},
+                id="code-has",
+            ),
+        ],
+    )
+    def test_fail_code_criteria(
+        code: str,
+        criteria: Mapping[str, p.Tests.MatcherOption],
+        rejected: Mapping[str, p.Tests.MatcherOption],
+    ) -> None:
+        """Check the result's public error code against matching and wrong criteria."""
+        result = r[str].fail("error", error_code=code)
+        tm.that(tm.fail(result, **criteria), eq="error")
+        with u.Tests.raises(AssertionError):
+            tm.fail(result, **rejected)
 
     @staticmethod
-    def test_fail_with_lacks_parameter() -> None:
-        """Test tm.fail() with lacks parameter."""
-        result: p.Result[str] = r[str].fail("Database error")
-        error = tm.fail(result, lacks="internal")
-        tm.that(error, eq="Database error")
-
-    @staticmethod
-    def test_fail_with_starts_parameter() -> None:
-        """Test tm.fail() with starts parameter."""
-        result: p.Result[str] = r[str].fail("Error: connection failed")
-        error = tm.fail(result, starts="Error:")
-        tm.that(error, eq="Error: connection failed")
-
-    @staticmethod
-    def test_fail_with_ends_parameter() -> None:
-        """Test tm.fail() with ends parameter."""
-        result: p.Result[str] = r[str].fail("connection failed")
-        error = tm.fail(result, ends="failed")
-        tm.that(error, eq="connection failed")
-
-    @staticmethod
-    def test_fail_with_match_parameter() -> None:
-        """Test tm.fail() with match parameter."""
-        result: p.Result[str] = r[str].fail("Error: 404")
-        error = tm.fail(result, match="Error: \\d+")
-        tm.that(error, eq="Error: 404")
-
-    @staticmethod
-    def test_fail_with_code_parameter() -> None:
-        """Test tm.fail() with code parameter."""
-        result: p.Result[str] = r[str].fail("error", error_code="VALIDATION")
-        error = tm.fail(result, code="VALIDATION")
-        tm.that(error, eq="error")
-
-    @staticmethod
-    def test_fail_with_code_has_parameter() -> None:
-        """Test tm.fail() with code_has parameter."""
-        result: p.Result[str] = r[str].fail("error", error_code="VALIDATION_ERROR")
-        error = tm.fail(result, code_has="VALIDATION")
-        tm.that(error, eq="error")
-
-    @staticmethod
-    def test_fail_with_data_parameter() -> None:
-        """Test tm.fail() with data parameter."""
-        result: p.Result[str] = r[str].fail(
-            "error",
-            error_data=m.ConfigMap(root={"field": "email"}),
-        )
-        error = tm.fail(result, data={"field": "email"})
-        tm.that(error, eq="error")
+    @c.Tests.MARK.parametrize(
+        "expected", ["email", "", False, 0], ids=["text", "empty", "false", "zero"]
+    )
+    def test_fail_data_criteria(*, expected: str | bool | int) -> None:
+        """Accept falsy error data and reject a missing field."""
+        result = r[str].fail("error", error_data=m.ConfigMap(root={"field": expected}))
+        tm.that(tm.fail(result, data={"field": expected}), eq="error")
+        with u.Tests.raises(AssertionError):
+            tm.fail(result, data={"missing": expected})
