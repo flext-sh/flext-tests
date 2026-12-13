@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_tests._docker.surface import FlextTestsDockerSurface
 
 
-__all__: tuple[str, ...] = ("FlextTestsDockerSurface",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTestsDockerSurface": ".surface",
+}
+__all__ = ("FlextTestsDockerSurface",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextTestsDockerSurface": ".surface"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -24,7 +24,17 @@ if TYPE_CHECKING:
     from flext_tests._fixtures.settings import FlextTestsSettingsFixtures
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTestsCapabilityPlugin": ".connectivity",
+    "FlextTestsFixtureTreesFixtures": ".fixture_trees",
+    "FlextTestsFixturesEnforcement": ".enforcement",
+    "FlextTestsNamespaceFixtures": ".namespace",
+    "FlextTestsScratchStoragePlugin": ".scratch_storage",
+    "FlextTestsSettingsFixtures": ".settings",
+    "project_metadata": ".project_metadata",
+    "project_tool_flext": ".project_metadata",
+}
+__all__ = (
     "FlextTestsCapabilityPlugin",
     "FlextTestsFixtureTreesFixtures",
     "FlextTestsFixturesEnforcement",
@@ -35,18 +45,4 @@ __all__: tuple[str, ...] = (
     "project_tool_flext",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTestsCapabilityPlugin": ".connectivity",
-        "FlextTestsFixtureTreesFixtures": ".fixture_trees",
-        "FlextTestsFixturesEnforcement": ".enforcement",
-        "FlextTestsNamespaceFixtures": ".namespace",
-        "FlextTestsScratchStoragePlugin": ".scratch_storage",
-        "FlextTestsSettingsFixtures": ".settings",
-        "project_metadata": ".project_metadata",
-        "project_tool_flext": ".project_metadata",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
