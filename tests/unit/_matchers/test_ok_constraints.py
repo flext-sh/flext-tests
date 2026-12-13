@@ -123,9 +123,7 @@ class TestsFlextTestsMatchersOkConstraints:
     @staticmethod
     def test_ok_with_missing_deep_predicate_path_fails_cleanly() -> None:
         """Preserve a matching deep value and report a missing predicate path."""
-        payload: t.JsonMapping = {
-            c.ContextScope.USER: {"email": "test@example.com"}
-        }
+        payload: t.JsonMapping = {c.ContextScope.USER: {"email": "test@example.com"}}
         expected = deepcopy(payload)
         result = r[t.JsonMapping].ok(payload)
         actual = tm.ok(

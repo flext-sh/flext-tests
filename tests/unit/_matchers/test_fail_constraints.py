@@ -74,7 +74,7 @@ class TestsFlextTestsMatchersFailConstraints:
             u.Tests.param(
                 "VALIDATION_ERROR",
                 {"code_has": "VALIDATION"},
-                {"code_has": "IO"},
+                {"code_has": "NETWORK"},
                 id="code-has",
             ),
         ],
