@@ -65,6 +65,31 @@ class TestsFlextTestsEnforcementPlugin:
         )
 
     @staticmethod
+    def _run_declared_plugins(
+        pytester: t.Tests.Pytester,
+        *args: str,
+        autoload: bool,
+    ) -> t.Tests.RunResult:
+        """Run the sandbox with every declared plugin named, autoload on or off.
+
+        Returns:
+            The subprocess run result.
+
+        """
+        entries = TestsFlextTestsEnforcementPlugin._declared_pytest_entries()
+        with u.Tests.env_vars_context(
+            {}
+            if autoload
+            else {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
+            vars_to_clear=("PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"),
+        ):
+            return u.Tests.pytest_subprocess(
+                pytester,
+                *(argument for entry in entries for argument in ("-p", entry.name)),
+                *args,
+            )
+
+    @staticmethod
     def _declared_pytest_entries() -> tuple[EntryPoint, ...]:
         """Round-trip CUSTOM declarations through their installed distribution.
 
@@ -185,19 +210,13 @@ class TestsFlextTestsEnforcementPlugin:
             "plugin_consumer.py.j2",
             {"selected": repr(selected)},
         )
-        with u.Tests.env_vars_context(
-            {}
-            if autoload
-            else {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
-            vars_to_clear=("PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"),
-        ):
-            result = u.Tests.pytest_subprocess(
-                pytester,
-                *(argument for entry in entries for argument in ("-p", entry.name)),
-                "--no-flext-enforce",
-                "--flext-enforce-strict",
-                "--flext-enforce-rules=probe",
-            )
+        result = TestsFlextTestsEnforcementPlugin._run_declared_plugins(
+            pytester,
+            "--no-flext-enforce",
+            "--flext-enforce-strict",
+            "--flext-enforce-rules=probe",
+            autoload=autoload,
+        )
         result.assert_outcomes(passed=1)
         tm.that(result.ret, eq=c.Tests.ExitCode.OK)
 
@@ -214,25 +233,18 @@ class TestsFlextTestsEnforcementPlugin:
         Settings roots keep one published identity and reload their sources in
         place per item; the DI container is rebuilt per item.
         """
-        entries = TestsFlextTestsEnforcementPlugin._declared_pytest_entries()
         TestsFlextTestsEnforcementPlugin._write_pytest_ini(pytester)
         TestsFlextTestsEnforcementPlugin._render(
             pytester.path / "test_lifecycle.py",
             "lifecycle_consumer.py.j2",
         )
-        with u.Tests.env_vars_context(
-            {}
-            if autoload
-            else {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
-            vars_to_clear=("PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"),
-        ):
-            result = u.Tests.pytest_subprocess(
-                pytester,
-                *(argument for entry in entries for argument in ("-p", entry.name)),
-                "-p",
-                "no:randomly",
-                "--no-flext-enforce",
-            )
+        result = TestsFlextTestsEnforcementPlugin._run_declared_plugins(
+            pytester,
+            "-p",
+            "no:randomly",
+            "--no-flext-enforce",
+            autoload=autoload,
+        )
         result.assert_outcomes(passed=3, failed=1)
         tm.that(result.ret, eq=c.Tests.ExitCode.TESTS_FAILED)
         records = sorted(pytester.path.glob("runtime-*"))
