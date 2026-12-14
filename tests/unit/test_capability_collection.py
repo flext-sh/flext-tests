@@ -22,7 +22,7 @@ pytest_plugins = ["pytester"]
 class TestsFlextTestsCapabilityCollection:
     """Exercise the installed plugin, without replacing any service or probe."""
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def consumer(pytester: t.Tests.Pytester) -> Generator[t.Tests.Pytester]:
         """Provide ``consumer``.
@@ -63,7 +63,7 @@ class TestsFlextTestsCapabilityCollection:
         )
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_undeclared_connectivity_skips_and_remote_gate_runs(
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
@@ -83,8 +83,8 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=0)
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("in_ci", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("in_ci", [False, True])
     def test_docker_markers_skip_without_configured_env(
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
@@ -110,7 +110,7 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=0)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_docker_markers_skip_when_configured_daemon_unreachable(
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
@@ -138,8 +138,8 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=0)
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     def test_docker_marker_runs_with_isolated_environment(
         consumer: t.Tests.Pytester,
         fixture_tree: p.Tests.FixtureTree,
@@ -160,7 +160,7 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=0)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_process_inputs_reach_fixtures_without_an_environment_file(
         consumer: t.Tests.Pytester,
     ) -> None:
@@ -191,7 +191,7 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that((consumer.path / ".env").exists(), eq=False)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_changed_process_inputs_are_revalidated(
         consumer: t.Tests.Pytester,
     ) -> None:
@@ -229,7 +229,7 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=1)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_host_executables_gate_without_endpoint(
         consumer: t.Tests.Pytester,
     ) -> None:
@@ -248,7 +248,7 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=0)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_invalid_declarations_error_without_environment(
         consumer: t.Tests.Pytester,
     ) -> None:
@@ -320,8 +320,8 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(result.ret, eq=1)
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("in_ci", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("in_ci", [False, True])
     def test_explicit_service_endpoints_are_not_docker_dependent(
         consumer: t.Tests.Pytester,
         *,
@@ -365,7 +365,7 @@ class TestsFlextTestsCapabilityCollection:
             tests.tm.that(result.ret, eq=1)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_unreachable_env_skips(
         consumer: t.Tests.Pytester,
     ) -> None:
@@ -386,7 +386,7 @@ class TestsFlextTestsCapabilityCollection:
         result.assert_outcomes(skipped=1)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "endpoint",
         [
             "http://user:secret@[invalid",
@@ -404,7 +404,9 @@ class TestsFlextTestsCapabilityCollection:
         """Malformed configured URLs fail before transport and hide credentials."""
         with (
             u.Tests.env_vars_context({"TEST_ENDPOINT": endpoint}),
-            u.Tests.raises(c.Tests.UsageError) as error,
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                flext_infra.FlextInfraTestRunner.nodes.UsageError
+            ) as error,
         ):
             u.Tests.external_environment_reason(url_var="TEST_ENDPOINT")
         tests.tm.that(
@@ -414,7 +416,9 @@ class TestsFlextTestsCapabilityCollection:
         tests.tm.that(str(error.value), lacks="secret")
 
     @staticmethod
-    @c.Tests.MARK.parametrize("scheme", ["http", "https", "ldap", "ldaps", "custom"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "scheme", ["http", "https", "ldap", "ldaps", "custom"]
+    )
     def test_explicit_endpoint_ports_use_the_real_transport(
         scheme: str,
     ) -> None:
@@ -432,7 +436,7 @@ class TestsFlextTestsCapabilityCollection:
                 )
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_ready_endpoint_executes_and_real_failures_stay_failures(
         consumer: t.Tests.Pytester,
     ) -> None:

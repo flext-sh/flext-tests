@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 
+import flext_infra
 from flext_infra import config
 
 import tests
@@ -75,7 +76,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
             else:
                 os.environ[variable] = previous
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_configured_budget_applies_only_to_explicit_slow_items(
         self,
         pytester: t.Tests.Pytester,
@@ -108,7 +109,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
             "no test near the ordinary or slow limit",
         ])
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_heavy_tier_items_share_the_slow_budget(
         self,
         pytester: t.Tests.Pytester,
@@ -155,7 +156,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result.assert_outcomes(passed=3)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_unbounded_run_disables_regular_and_slow_item_timers(
         self,
         pytester: t.Tests.Pytester,
@@ -178,7 +179,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         self._run_pytest(pytester, unbounded=True).assert_outcomes(passed=2)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_absent_slow_budget_requires_no_timeout_plugin(
         self,
         pytester: t.Tests.Pytester,
@@ -204,11 +205,11 @@ class TestsFlextTestsSlowTimeoutPolicy:
             passed=2
         )
 
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "invalid_timeout", [c.ParserBooleanToken.ZERO, "nan", "not-a-number"]
     )
-    @c.Tests.MARK.parametrize("unbounded", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("unbounded", [False, True])
     def test_invalid_slow_budget_fails_closed(
         self,
         pytester: t.Tests.Pytester,
@@ -222,13 +223,13 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result = self._run_pytest(pytester, unbounded=unbounded)
 
-        tests.tm.that(result.ret, ne=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, ne=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stderr.fnmatch_lines([
             "*FLEXT slow timeout policy:*must be a positive finite number*",
         ])
 
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("unbounded", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("unbounded", [False, True])
     def test_explicit_slow_timeout_marker_fails_closed(
         self,
         pytester: t.Tests.Pytester,
@@ -249,12 +250,12 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result = self._run_pytest(pytester, unbounded=unbounded)
 
-        tests.tm.that(result.ret, ne=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, ne=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stderr.fnmatch_lines([
             "*FLEXT slow timeout policy:*explicit pytest.mark.timeout is forbidden*",
         ])
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_configured_policy_requires_pytest_timeout(
         self,
         pytester: t.Tests.Pytester,
@@ -265,12 +266,12 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result = self._run_pytest(pytester, include_timeout_plugin=False)
 
-        tests.tm.that(result.ret, ne=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, ne=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stderr.fnmatch_lines([
             "*FLEXT slow timeout policy requires the pytest-timeout plugin*",
         ])
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_report_lists_passed_items_near_their_limit_by_share(
         self,
         pytester: t.Tests.Pytester,

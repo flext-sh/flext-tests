@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
+import flext_infra
+
 import tests
 from tests import c
 
@@ -60,7 +62,7 @@ class TestsFlextTestsFilesContexts:
             tests.tm.that(paths["file1"].suffix, eq=".md")
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "relative", [".", "nested/subdir"], ids=["base", "nested"]
     )
     def test_files_context_manager_custom_directory(
@@ -75,7 +77,7 @@ class TestsFlextTestsFilesContexts:
             tests.tm.that(directory.is_dir(), eq=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("option", "value"),
         [
             ("indent", -1),
@@ -86,7 +88,9 @@ class TestsFlextTestsFilesContexts:
         ],
         ids=["indent", "delimiter", "encoding", "format", "unknown-option"],
     )
-    @c.Tests.MARK.parametrize("has_content", [True, False], ids=["populated", "empty"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "has_content", [True, False], ids=["populated", "empty"]
+    )
     def test_files_rejects_invalid_options_before_effects(
         tmp_path: Path, option: str, value: str | int, *, has_content: bool
     ) -> None:
@@ -94,7 +98,7 @@ class TestsFlextTestsFilesContexts:
         directory = tmp_path / "not-created"
         content = {"artifact": "content"} if has_content else {}
         with (
-            tests.u.Tests.raises(tests.m.ValidationError),
+            flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError),
             tests.FlextTestsFiles.files(
                 content,
                 directory=directory,
@@ -111,7 +115,7 @@ class TestsFlextTestsFilesContexts:
         """Preserve a consumer exception while removing owned artifacts."""
         failure = ValueError("consumer failed")
         with (
-            tests.u.Tests.raises(ValueError) as raised,
+            flext_infra.FlextInfraTestRunner.nodes.raises(ValueError) as raised,
             tests.FlextTestsFiles.files(
                 {"artifact.txt": "content"}, directory=tmp_path
             ) as paths,

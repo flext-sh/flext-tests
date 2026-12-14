@@ -11,6 +11,8 @@ import signal
 import sys
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 
 if TYPE_CHECKING:
@@ -86,7 +88,7 @@ class TestsFlextTestsInProcess:
         """An unexpected failure escapes unchanged and leaves no owned variable."""
         os.environ.pop(PROBE_ENV, None)
 
-        with tests.u.Tests.raises(RuntimeError, match="boom"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError, match="boom"):
             tests.u.Tests.cli_in_process(
                 TestsFlextTestsInProcess._fails,
                 [],

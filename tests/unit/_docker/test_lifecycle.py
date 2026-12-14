@@ -10,6 +10,8 @@ import stat
 from collections.abc import Mapping, MutableMapping
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 from tests import c
 
@@ -177,7 +179,7 @@ class TestsFlextTestsDockerLifecycle:
         _ = leftover.write_text("LEFT=over\n", encoding="utf-8")
         environment = {"FLEXT_TESTS_SECRET": tests.t.SecretStr("value")}
         with (
-            tests.u.Tests.raises(FileExistsError),
+            flext_infra.FlextInfraTestRunner.nodes.raises(FileExistsError),
             tests.u.Tests.creation_env_file(tmp_path, "env-owner", environment),
         ):
             tests.tm.ok(leftover.exists())

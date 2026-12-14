@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import flext_infra
+
 import tests
 from flext_tests import FlextTestsDocker
 from tests import c, tm
@@ -35,7 +37,9 @@ class TestsFlextTestsDockerIntegration:
     # ------------------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize("container_name", sorted(c.Tests.SHARED_CONTAINERS))
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "container_name", sorted(c.Tests.SHARED_CONTAINERS)
+    )
     def test_shared_resolves_target_config_from_shared_catalog(
         container_name: str,
         tmp_path: Path,
@@ -56,7 +60,9 @@ class TestsFlextTestsDockerIntegration:
         tm.that(target.host, eq=settings["host"])
 
     @staticmethod
-    @c.Tests.MARK.parametrize("container_name", sorted(c.Tests.SHARED_CONTAINERS))
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "container_name", sorted(c.Tests.SHARED_CONTAINERS)
+    )
     def test_shared_resolves_compose_file_from_packaged_assets(
         container_name: str,
         tmp_path: Path,
@@ -85,7 +91,9 @@ class TestsFlextTestsDockerIntegration:
         tm.that(resolved, eq=[expected, expected])
 
     @staticmethod
-    @c.Tests.MARK.parametrize("marker", ["ldap", "oracle"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "marker", ["ldap", "oracle"]
+    )
     def test_shared_service_compose_file_ships_with_flext_tests(marker: str) -> None:
         """The LDAP and Oracle shared services resolve to a shipped compose file."""
         container_name = c.Tests.CONNECTIVITY_MARKER_CONTAINERS[marker]
@@ -99,7 +107,7 @@ class TestsFlextTestsDockerIntegration:
         tmp_path: Path,
     ) -> None:
         """An unknown shared name is a caller contract error, not a silent value."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match="Unknown shared container: not-a-name"
         ):
             FlextTestsDocker.shared(
@@ -170,7 +178,7 @@ class TestsFlextTestsDockerIntegration:
         tm.that(target.compose_file, eq=absolute)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         c.ContextScope.OPERATION,
         ["execute", "up", "down", "ready"],
         ids=["execute", "up", "down", "ready"],

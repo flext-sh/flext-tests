@@ -9,6 +9,7 @@ from __future__ import annotations
 import enum
 import re
 
+import flext_infra
 import pytest
 
 import tests
@@ -87,7 +88,7 @@ class TestsFlextTestsMatchersRejectsAssignment:
     @staticmethod
     def test_rejects_assignment_reports_a_mutable_target() -> None:
         """A target that accepts the assignment fails the test (pytest outcome)."""
-        with tests.u.Tests.raises(pytest.fail.Exception):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(pytest.fail.Exception):
             tests.tm.rejects_assignment(
                 TestsFlextTestsMutable(host="h"),
                 "host",
@@ -100,7 +101,7 @@ class TestsFlextTestsMatchersRejectsAssignment:
         """An unexpected descriptor error escapes without normalization."""
         rejection = ValueError("assignment rejected")
 
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             ValueError, match=re.escape(str(rejection))
         ) as caught:
             tests.tm.rejects_assignment(
@@ -117,7 +118,7 @@ class TestsFlextTestsMatchersRejectsAssignment:
         """A mismatched rejection message keeps the original as its context."""
         rejection = ValueError("assignment rejected")
 
-        with tests.u.Tests.raises(AssertionError) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as caught:
             tests.tm.rejects_assignment(
                 TestsFlextTestsRejectedAssignment(rejection),
                 "host",

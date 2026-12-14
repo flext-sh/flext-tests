@@ -10,6 +10,8 @@ import random
 import re
 from typing import TYPE_CHECKING, Final
 
+import flext_infra
+
 import tests
 from tests import p, u
 
@@ -44,7 +46,7 @@ class TestsFlextTestsNamespace:
         # Synthetic concat: S105 lexical trigger on the arg names, not secrets.
         invalid_subject = "UPPER-not-validated-1"
         run_label = "run-id"
-        with u.Tests.raises(ValueError, match="token"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="token"):
             tests.m.Tests.TestNamespace(
                 token=invalid_subject,
                 run_token=run_label,
@@ -115,7 +117,7 @@ class TestsFlextTestsNamespace:
         tests.tm.that(run_namespace.token, eq=run_namespace_again.token)
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def run_namespace_again(run_namespace: p.Tests.TestNamespace) -> p.Tests.TestNamespace:
     """Second injection point proving session scope.
 

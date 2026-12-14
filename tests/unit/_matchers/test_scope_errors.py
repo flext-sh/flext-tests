@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import os
 
+import flext_infra
+
 import tests
 
 
@@ -17,7 +19,7 @@ class TestsFlextTestsMatchersScopeErrors:
     @staticmethod
     def test_reject_preserves_an_argumentless_assertion() -> None:
         """An unconditional matcher failure keeps native assertion arguments."""
-        with tests.u.Tests.raises(AssertionError) as failure:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as failure:
             tests.tm.reject()
         tests.tm.that(failure.value.args, eq=())
 
@@ -25,7 +27,7 @@ class TestsFlextTestsMatchersScopeErrors:
     def test_reject_preserves_the_message_object() -> None:
         """Messages stay native objects rather than eagerly formatted strings."""
         message = ["native", "message"]
-        with tests.u.Tests.raises(AssertionError) as failure:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as failure:
             tests.tm.reject(message)
         tests.tm.that(len(failure.value.args), eq=1)
         tests.tm.that(failure.value.args[0] is message, truth=True)
@@ -46,7 +48,7 @@ class TestsFlextTestsMatchersScopeErrors:
 
         tests.tm.that(guarded("valid"), eq="valid")
         tests.tm.that(events, eq=[])
-        with tests.u.Tests.raises(AssertionError) as failure:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as failure:
             guarded(None)
         tests.tm.that(events, eq=["message"])
         tests.tm.that(failure.value.args[0] is events, truth=True)
@@ -95,7 +97,7 @@ class TestsFlextTestsMatchersScopeErrors:
     def test_ok_invalid_parameter_type() -> None:
         """tm.ok() rejects an invalid criterion, naming the offending field."""
         result = tests.r[int].ok(42)
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             tests.m.ValidationError, match=r"for ThatParams\nlen"
         ) as error:
             tests.tm.ok(result, len="invalid")
@@ -105,7 +107,7 @@ class TestsFlextTestsMatchersScopeErrors:
     def test_fail_invalid_parameter_type() -> None:
         """tm.fail() rejects an invalid criterion, naming the offending field."""
         result: tests.p.Result[str] = tests.r[str].fail("error")
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             tests.m.ValidationError, match=r"for FailParams\ncode"
         ) as error:
             tests.tm.fail(result, code=123)
@@ -114,7 +116,7 @@ class TestsFlextTestsMatchersScopeErrors:
     @staticmethod
     def test_that_invalid_parameter_type() -> None:
         """tm.that() rejects an invalid criterion, naming the offending field."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             tests.m.ValidationError, match=r"for ThatParams\nlen"
         ) as error:
             tests.tm.that([1, 2, 3], len="invalid")
@@ -124,7 +126,9 @@ class TestsFlextTestsMatchersScopeErrors:
     def test_scope_invalid_parameter_type() -> None:
         """Invalid scope input preserves Pydantic's structured validation error."""
         with (
-            tests.u.Tests.raises(tests.c.ValidationError) as error,
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                tests.c.ValidationError
+            ) as error,
             tests.tm.scope(env="invalid"),
         ):
             pass

@@ -9,6 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 from tests import c, t
 
@@ -20,7 +22,7 @@ class TestsFlextTestsScratchStorage:
     """Public contract of the shared scratch-storage plugin."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_scratch_root_ini_override(
         pytester: t.Tests.Pytester,
         tmp_path: Path,

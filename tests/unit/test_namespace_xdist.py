@@ -11,10 +11,11 @@ import signal
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+import flext_infra
 import pytest
 
 import tests
-from tests import c, t
+from tests import t
 
 if TYPE_CHECKING:
     from types import FrameType
@@ -30,7 +31,7 @@ class TestsFlextTestsNamespaceXdist:
     """xdist-parallel namespace acceptance (T3)."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_pytest_subprocess_reaps_on_base_exception(
         pytester: t.Tests.Pytester,
     ) -> None:
@@ -57,18 +58,18 @@ class TestsFlextTestsNamespaceXdist:
         )
         previous = signal.signal(signal.SIGUSR1, cancel)
         try:
-            with tests.u.Tests.raises(Cancelled) as raised:
+            with flext_infra.FlextInfraTestRunner.nodes.raises(Cancelled) as raised:
                 tests.u.Tests.pytest_subprocess(pytester)
         finally:
             signal.signal(signal.SIGUSR1, previous)
         tests.tm.ok(raised.value is cancellation)
         child_pid = int((pytester.path / "child.pid").read_text(encoding="utf-8"))
-        with tests.u.Tests.raises(ProcessLookupError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
             os.kill(child_pid, 0)
-        with tests.u.Tests.raises(ChildProcessError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ChildProcessError):
             os.waitpid(child_pid, os.WNOHANG)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @staticmethod
     def test_namespaces_unique_across_two_workers(pytester: t.Tests.Pytester) -> None:
         """Pytest -n 2 derives distinct tokens per worker (recorded to files)."""

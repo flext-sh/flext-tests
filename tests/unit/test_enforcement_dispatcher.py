@@ -38,7 +38,7 @@ class TestsFlextTestsEnforcementDispatcher:
     # Fixtures                                                           #
     # ------------------------------------------------------------------ #
 
-    @u.Tests.fixture
+    @flext_infra.FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def workspace(tmp_path: Path) -> Path:
         """Create a directory carrying every FLEXT workspace marker.
@@ -148,7 +148,7 @@ class TestsFlextTestsEnforcementDispatcher:
                 str(project),
             )
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_forced_run_discovers_the_workspace_above_a_sub_project(
         self,
         pytester: t.Tests.Pytester,
@@ -163,7 +163,7 @@ class TestsFlextTestsEnforcementDispatcher:
 
         result.stdout.fnmatch_lines(["*flext-enforce*", "catalog active: 1 rules*"])
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_forced_sub_project_plans_its_own_catalog(
         self,
         pytester: t.Tests.Pytester,
@@ -188,7 +188,7 @@ class TestsFlextTestsEnforcementDispatcher:
         result.stdout.no_fnmatch_line("*INTERNALERROR*")
         result.stdout.fnmatch_lines(["*flext-enforce*", "catalog active: 1 rules*"])
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_sub_project_rootdir_stays_inactive_without_force(
         self,
         pytester: t.Tests.Pytester,
@@ -199,7 +199,7 @@ class TestsFlextTestsEnforcementDispatcher:
 
         result.stdout.no_fnmatch_line("*flext-enforce*")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_forced_run_without_every_marker_stays_inactive(
         self,
         pytester: t.Tests.Pytester,
@@ -218,7 +218,7 @@ class TestsFlextTestsEnforcementDispatcher:
 
         result.stdout.no_fnmatch_line("*flext-enforce*")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_standalone_consumer_with_the_core_dependency_activates(
         self,
         pytester: t.Tests.Pytester,
@@ -241,7 +241,7 @@ class TestsFlextTestsEnforcementDispatcher:
         result.stdout.fnmatch_lines(["*flext-enforce*", "runtime warnings captured*"])
         result.stdout.no_fnmatch_line("catalog active:*")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_standalone_project_without_the_core_dependency_is_passive(
         self,
         pytester: t.Tests.Pytester,
@@ -254,7 +254,7 @@ class TestsFlextTestsEnforcementDispatcher:
 
         result.stdout.no_fnmatch_line("*flext-enforce*")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_no_flext_enforce_overrides_an_explicit_workspace_root(
         self,
         pytester: t.Tests.Pytester,
@@ -270,7 +270,7 @@ class TestsFlextTestsEnforcementDispatcher:
 
         result.stdout.no_fnmatch_line("*flext-enforce*")
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_rule_list_strips_blank_and_padded_fields(
         self,
         pytester: t.Tests.Pytester,
@@ -347,7 +347,7 @@ class TestsFlextTestsEnforcementDispatcher:
     # ------------------------------------------------------------------ #
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_plugin_registers_flext_enforce_cli_options(
         pytester: t.Tests.Pytester,
     ) -> None:

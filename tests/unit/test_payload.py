@@ -10,6 +10,8 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
+import flext_infra
+
 import flext_tests
 import tests
 from tests import c, m, p, t
@@ -62,7 +64,9 @@ class FlextTestsPayloadIdentityParts:
     def test_matcher_type_only_does_not_require_payload_conversion() -> None:
         """Test matcher type only does not require payload conversion."""
         tests.tm.that(range(3), not_=str)
-        with tests.u.Tests.raises(AssertionError, match="wrong native type"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="wrong native type"
+        ):
             tests.tm.that(range(3), is_=str, msg="wrong native type")
 
     @staticmethod
@@ -93,11 +97,11 @@ class FlextTestsPayloadIdentityParts:
             items=(m.Tests.Payload(kind="atom", atom=1),),
         )
         tests.tm.that(payload, is_=type(payload))
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(payload, is_=tuple)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "kind",
         ["atom", c.Action.LIST, "tuple", "set", "frozenset", "mapping"],
     )
@@ -113,7 +117,7 @@ class FlextTestsPayloadIdentityParts:
         )
         container = m.Tests.Payload(kind="mapping", entries={"child": payload})
         tests.tm.that(container, attrs_match={"entries.child": type(payload)})
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that({"payload": payload}, attrs_match={"payload": str})
 
     @staticmethod
@@ -121,7 +125,7 @@ class FlextTestsPayloadIdentityParts:
         """Test deep matcher distinguishes missing path from present none."""
         expected_none = m.Tests.Payload(kind="atom", atom=None)
         tests.tm.that({"present": None}, deep={"present": expected_none})
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that({"present": None}, deep={"missing": expected_none})
 
     @staticmethod
@@ -142,7 +146,9 @@ class FlextTestsPayloadIdentityParts:
         def reject(_value: p.Tests.NativeMatchValue) -> bool:
             raise error
 
-        with tests.u.Tests.raises(ValueError, match=re.escape(str(error))) as caught:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match=re.escape(str(error))
+        ) as caught:
             tests.tm.that({"native": None}, where=reject)
 
         tests.tm.ok(caught.value is error)
@@ -180,13 +186,17 @@ class FlextTestsPayloadIdentityParts:
     def test_rejects_atom_with_children() -> None:
         """Test rejects atom with children."""
         child = m.Tests.Payload(kind="atom", atom=1)
-        with tests.u.Tests.raises(c.ValidationError, match="atom payload cannot"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            c.ValidationError, match="atom payload cannot"
+        ):
             m.Tests.Payload(kind="atom", items=(child,))
 
     @staticmethod
     def test_rejects_mapping_with_atom() -> None:
         """Test rejects mapping with atom."""
-        with tests.u.Tests.raises(c.ValidationError, match="mapping payload cannot"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            c.ValidationError, match="mapping payload cannot"
+        ):
             m.Tests.Payload(kind="mapping", atom="discarded")
 
 
@@ -194,7 +204,7 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
     """Payload model contracts independent of JSON projection."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize("native", [[1, 2], {1, 2}])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("native", [[1, 2], {1, 2}])
     def test_native_collection_roundtrip(
         native: list[int] | set[int],
         tmp_path: Path,
@@ -214,13 +224,15 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
     def test_rejects_collection_with_entries() -> None:
         """Test rejects collection with entries."""
         child = m.Tests.Payload(kind="atom", atom=1)
-        with tests.u.Tests.raises(c.ValidationError, match="collection payload cannot"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            c.ValidationError, match="collection payload cannot"
+        ):
             m.Tests.Payload(kind=c.Action.LIST, entries={"discarded": child})
 
     @staticmethod
     def test_rejects_unknown_arm() -> None:
         """Test rejects unknown arm."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Tests.Payload.model_validate({"kind": "unknown"})
 
     @staticmethod
@@ -228,19 +240,19 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
         """Test none is an atom not a payload document."""
         payload = m.Tests.Payload(kind="atom", atom=None)
         tests.tm.ok(payload.atom is None)
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Tests.Payload.model_validate(None)
 
     @staticmethod
     def test_rejects_unsupported_leaf() -> None:
         """Test rejects unsupported leaf."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Tests.Payload.model_validate({"kind": "atom", "atom": range(3)})
 
     @staticmethod
     def test_rejects_extra_fields() -> None:
         """Test rejects extra fields."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             m.Tests.Payload.model_validate({"kind": "atom", "unexpected": 1})
 
     @staticmethod
@@ -292,7 +304,7 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
     @staticmethod
     def test_textual_projection_rejects_invalid_utf8(tmp_path: Path) -> None:
         """Test textual projection rejects invalid utf8."""
-        with tests.u.Tests.raises(UnicodeDecodeError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(UnicodeDecodeError):
             flext_tests.FlextTestsFiles(base_dir=tmp_path).create(
                 {"binary": b"\xff"},
                 "native.json",
@@ -305,7 +317,9 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
     @staticmethod
     def test_native_ingress_rejects_string_key_collisions(tmp_path: Path) -> None:
         """Test native ingress rejects string key collisions."""
-        with tests.u.Tests.raises(ValueError, match="mapping key collision"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="mapping key collision"
+        ):
             flext_tests.FlextTestsFiles(base_dir=tmp_path).create(
                 {1: "numeric", c.ParserBooleanToken.ONE: "text"},
                 "collision.json",
@@ -317,7 +331,9 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
         tmp_path: Path,
     ) -> None:
         """Test native ingress rejects unsupported nested leaf."""
-        with tests.u.Tests.raises(TypeError, match="Unsupported native payload leaf"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="Unsupported native payload leaf"
+        ):
             flext_tests.FlextTestsFiles(base_dir=tmp_path).create(
                 {"nested": [range(3)]},
                 "unsupported.json",
@@ -341,7 +357,9 @@ class TestsFlextTestsPayload(FlextTestsPayloadIdentityParts):
         )
         tests.tm.that(detected, eq=c.Cli.FILE_FORMAT_JSON)
         tests.tm.ok(model.atom is str)
-        with tests.u.Tests.raises(c.PydanticSerializationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            c.PydanticSerializationError
+        ):
             model.model_dump_json()
 
     @staticmethod

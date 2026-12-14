@@ -9,19 +9,23 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
+import flext_infra
+
 import tests
-from tests import c, p, u
+from tests import c, p
 
 
 class TestsFlextTestsFilesInfoCleanup:
     """Observe files, directory ownership, cleanup failures and repeated cleanup."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("content", "expected"),
         [
-            u.Tests.param(None, {"exists": False}, id="missing"),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                None, {"exists": False}, id="missing"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "line1\nline2\nline3",
                 {
                     "exists": True,
@@ -33,12 +37,12 @@ class TestsFlextTestsFilesInfoCleanup:
                 },
                 id="populated",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "",
                 {"exists": True, "size": 0, "is_empty": True, "first_line": ""},
                 id="empty",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 "first line\nsecond line\nthird line",
                 {"lines": 3, "first_line": "first line"},
                 id="multiline",
@@ -64,7 +68,7 @@ class TestsFlextTestsFilesInfoCleanup:
             )
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "already_removed", [False, True], ids=["present", "removed"]
     )
     def test_cleanup_files_is_idempotent(
@@ -97,7 +101,7 @@ class TestsFlextTestsFilesInfoCleanup:
         tests.tm.that(manager.created_dirs, empty=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "relative",
         [None, "custom", "nested/subdir"],
         ids=["base", "explicit", "nested"],
@@ -112,7 +116,7 @@ class TestsFlextTestsFilesInfoCleanup:
         tests.tm.that(path.exists(), eq=False)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "target_exists", [True, False], ids=["existing", "broken"]
     )
     def test_cleanup_file_symlink_preserves_target(
@@ -138,7 +142,7 @@ class TestsFlextTestsFilesInfoCleanup:
         tests.tm.that(manager.created_files, empty=True)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         "target_exists", [True, False], ids=["existing", "broken"]
     )
     def test_cleanup_directory_symlink_preserves_target(
@@ -175,7 +179,7 @@ class TestsFlextTestsFilesInfoCleanup:
         path.unlink()
         path.mkdir()
         completed = manager.create("removed before failure", "completed.txt")
-        with u.Tests.raises(OSError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(OSError):
             manager.cleanup()
         tests.tm.that(manager.created_files, eq=[path])
         tests.tm.that(path.is_dir(), eq=True)

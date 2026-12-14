@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+import flext_infra
+
 import tests
 from tests import c, p
 
@@ -16,11 +18,15 @@ class TestsFlextTestsMatchersDataDriven:
     """Matcher data driven tests."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize("value", ["first operand", "different operand"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "value", ["first operand", "different operand"]
+    )
     def test_matcher_parameters_resolve_before_public_use(value: str) -> None:
         """Resolve scalar and composed rules on the first public matcher call."""
         mismatched = value.upper()
-        with tests.u.Tests.raises(AssertionError, match="mismatched scalar"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="mismatched scalar"
+        ):
             tests.tm.that(value, eq=mismatched, msg="mismatched scalar")
         tests.tm.that({"value": value}, paths={"value": {"eq": value}})
         tests.tm.that([value], items=[{"eq": value}])
@@ -36,9 +42,9 @@ class TestsFlextTestsMatchersDataDriven:
             attrs_match={"value": {"eq": value}},
         )
         sequence_result = tests.r[Sequence[str]].ok([value])
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that({"value": value}, paths={"value": {"eq": mismatched}})
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.ok(sequence_result, items=[{"eq": mismatched}])
 
     @staticmethod
@@ -65,7 +71,7 @@ class TestsFlextTestsMatchersDataDriven:
         payload: tests.t.JsonMapping = {"value": None}
 
         tests.tm.that(payload, paths={"value": {"eq": None}})
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that({"value": "present"}, paths={"value": {"eq": None}})
 
     @staticmethod
@@ -73,7 +79,7 @@ class TestsFlextTestsMatchersDataDriven:
         payload: tests.t.JsonMapping = {"value": "allowed"}
 
         tests.tm.that(payload, paths={"value": {"excludes": "blocked"}})
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(
                 {"value": "blocked"}, paths={"value": {"excludes": "blocked"}}
             )
@@ -92,7 +98,7 @@ class TestsFlextTestsMatchersDataDriven:
 
     @staticmethod
     def test_item_rules_reject_string_rule_container() -> None:
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             tests.m.ValidationError, match=r"for ThatParams\nitems"
         ) as error:
             tests.tm.that(["alpha"], items="alpha")

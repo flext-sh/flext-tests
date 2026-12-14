@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+import flext_infra
+
 import tests
 
 
@@ -91,7 +93,9 @@ class TestsFlextTestsMatchersThatAttrs:
         data: Mapping[str, tests.t.Tests.TestobjectSerializable] = {
             tests.c.ContextScope.USER: {"name": "John"},
         }
-        with tests.u.Tests.raises(AssertionError, match="Value mismatch"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Value mismatch"
+        ):
             tests.tm.that(data, deep={"user.name": "Jane"})
 
     @staticmethod
@@ -103,7 +107,9 @@ class TestsFlextTestsMatchersThatAttrs:
     def test_that_where_predicate_receives_the_native_value() -> None:
         """A predicate sees the value itself, so a falsy subject fails ``bool``."""
         tests.tm.that(value=True, where=bool)
-        with tests.u.Tests.raises(AssertionError, match="Custom predicate failed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Custom predicate failed"
+        ):
             tests.tm.that(value=False, where=bool)
 
     @staticmethod
@@ -118,7 +124,9 @@ class TestsFlextTestsMatchersThatAttrs:
         tests.tm.that(conn, ne=None)
         tests.tm.that(conn, none=False, is_=Connection)
         tests.tm.ok(tests.tm.ok(tests.r[Connection].ok(conn), none=False) is conn)
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that(conn, none=True)
 
     @staticmethod

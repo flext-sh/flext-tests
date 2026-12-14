@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import override
 
+import flext_infra
 import pytest
 from flext_core import FlextSettings
 from flext_infra import FlextInfraConstants, config, u as infra_u
@@ -85,7 +86,9 @@ class TestsFlextTestsServiceBase:
     def test_isolated_test_runtime_without_build_still_needs_fetch_global() -> None:
         """Omitting ``build`` for a port-bearing service still fails validated."""
         with (
-            tests.u.Tests.raises(tests.m.ValidationError, match="port"),
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                tests.m.ValidationError, match="port"
+            ),
             tests.u.Tests.EchoService.isolated_test_runtime(),
         ):
             pytest.fail("unreachable: fetch_global() must raise ValidationError")
@@ -108,7 +111,9 @@ class TestsFlextTestsServiceBase:
             def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
                 return tests.m.RuntimeBootstrapOptions(settings_type=None)
 
-        with tests.u.Tests.raises(TypeError, match="_MissingSettingsService"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="_MissingSettingsService"
+        ):
             _MissingSettingsService.test_settings_type()
 
     @staticmethod
@@ -121,7 +126,9 @@ class TestsFlextTestsServiceBase:
             def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
                 return tests.m.RuntimeBootstrapOptions(settings_type=FlextSettings)
 
-        with tests.u.Tests.raises(TypeError, match="_WrongSettingsService"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            TypeError, match="_WrongSettingsService"
+        ):
             _WrongSettingsService.test_settings_type()
 
     @classmethod
@@ -153,7 +160,7 @@ class TestsFlextTestsServiceBase:
             str(package_dir / "test_probe.py"),
         )
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_does_not_interpret_an_unrelated_service_export(
         self,
         pytester: t.Tests.Pytester,
@@ -170,7 +177,7 @@ class TestsFlextTestsServiceBase:
         )
         result.assert_outcomes(passed=1)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_does_not_require_a_package_service_export(
         self,
         pytester: t.Tests.Pytester,
@@ -185,7 +192,7 @@ class TestsFlextTestsServiceBase:
         )
         result.assert_outcomes(passed=1)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_uses_an_explicit_service_without_unrelated_facade_exports(
         self,
         pytester: t.Tests.Pytester,
@@ -204,7 +211,7 @@ class TestsFlextTestsServiceBase:
         )
         result.assert_outcomes(passed=1)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_preserves_explicit_dependencies_and_resets_after_failure(
         self,
         pytester: t.Tests.Pytester,

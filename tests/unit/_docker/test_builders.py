@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import flext_infra
+
 import tests
 from tests import c
 
@@ -33,8 +35,8 @@ class TestsFlextTestsDockerBuilders:
         tests.tm.that(resolved.model_dump(), eq=target.model_dump())
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("verb", "document", "target", "succeeds"),
         [
             ("ensure", "containers: {}\n", None, True),
@@ -75,7 +77,7 @@ class TestsFlextTestsDockerBuilders:
         tests.tm.that(output.stderr, lacks="Traceback", msg=diagnostic)
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_spec_cli_accepts_yaml_paths_before_teardown(tmp_path: Path) -> None:
         """A valid spec reaches teardown even when the Compose file is absent."""
         spec_path = tmp_path / "containers.yaml"
@@ -98,7 +100,9 @@ class TestsFlextTestsDockerBuilders:
         tests.tm.that(output.stderr, eq="")
 
     @staticmethod
-    @c.Tests.MARK.parametrize("container_name", sorted(c.Tests.SHARED_CONTAINERS))
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "container_name", sorted(c.Tests.SHARED_CONTAINERS)
+    )
     def test_shared_builder_resolves_every_declared_container(
         container_name: str,
         tmp_path: Path,
@@ -169,7 +173,9 @@ class TestsFlextTestsDockerBuilders:
         tmp_path: Path,
     ) -> None:
         """Unknown shared containers fail loud against the real constants SSOT."""
-        with tests.u.Tests.raises(ValueError, match="Unknown shared container"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Unknown shared container"
+        ):
             tests.FlextTestsDocker.shared(
                 "no-such-shared-container",
                 repository_root=tmp_path,

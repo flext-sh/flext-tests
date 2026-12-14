@@ -11,6 +11,8 @@ from copy import deepcopy
 from operator import eq
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 from tests import c, p
 
@@ -22,8 +24,8 @@ class TestsFlextTestsMatchersNativeTruth:
     """Native truth and assertion-message behavior tests."""
 
     @staticmethod
-    @c.Tests.MARK.parametrize("criterion", ["eq", "ne"])
-    @c.Tests.MARK.parametrize("verdict", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("criterion", ["eq", "ne"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("verdict", [True, False])
     def test_value_criteria_use_the_requested_native_operator(
         criterion: str, *, verdict: bool
     ) -> None:
@@ -53,7 +55,9 @@ class TestsFlextTestsMatchersNativeTruth:
         if verdict:
             compare()
         else:
-            with tests.u.Tests.raises(AssertionError, match="native comparison failed"):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(
+                AssertionError, match="native comparison failed"
+            ):
                 compare()
         tests.tm.that(events, eq=[criterion])
 
@@ -88,7 +92,9 @@ class TestsFlextTestsMatchersNativeTruth:
         tests.tm.that(events, eq=["eq", "ne"])
 
     @staticmethod
-    @c.Tests.MARK.parametrize("criterion", ["eq", "ne", "where"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "criterion", ["eq", "ne", "where"]
+    )
     def test_value_criteria_preserve_the_first_native_exception(
         criterion: str,
     ) -> None:
@@ -119,7 +125,7 @@ class TestsFlextTestsMatchersNativeTruth:
             else:
                 tests.tm.that(subject, where=subject.__eq__)
 
-        with tests.u.Tests.raises(RuntimeError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
             operation()
         tests.tm.that(raised.value is failure, truth=True)
 
@@ -127,17 +133,21 @@ class TestsFlextTestsMatchersNativeTruth:
     def test_bare_boolean_assertion_is_not_a_noop() -> None:
         """A false comparison cannot silently pass after assert migration."""
         tests.tm.that(value=True)
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(value=False)
-        with tests.u.Tests.raises(AssertionError, match="comparison failed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="comparison failed"
+        ):
             tests.tm.that(value=False, msg="comparison failed")
         tests.tm.that(value=False, eq=False)
         tests.tm.that(value=False, truth=False)
         tests.tm.that(value=False, is_=bool)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("truth", [True, False])
-    @c.Tests.MARK.parametrize("repr_raises", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("truth", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "repr_raises", [True, False]
+    )
     def test_native_truth_never_formats_the_subject(
         *, truth: bool, repr_raises: bool
     ) -> None:
@@ -160,13 +170,13 @@ class TestsFlextTestsMatchersNativeTruth:
         result = tests.tm.that(subject, truth=truth)
         tests.tm.that(result, none=True)
         tests.tm.that(events, eq=["bool"])
-        with tests.u.Tests.raises(AssertionError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as raised:
             tests.tm.that(subject, truth=not truth)
         tests.tm.that(raised.value.args, eq=())
         tests.tm.that(events, eq=["bool", "bool"])
 
     @staticmethod
-    @c.Tests.MARK.parametrize("truth", [True, False])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("truth", [True, False])
     def test_native_truth_preserves_the_original_bool_exception(*, truth: bool) -> None:
         """A failing bool is the first exception, even when representation raises."""
         events: list[str] = []
@@ -182,7 +192,7 @@ class TestsFlextTestsMatchersNativeTruth:
                 message = "unexpected representation failure"
                 raise ValueError(message)
 
-        with tests.u.Tests.raises(RuntimeError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(RuntimeError) as raised:
             tests.tm.that(Subject(), truth=truth)
         tests.tm.that(raised.value is failure, truth=True)
         tests.tm.that(events, eq=["bool"])
@@ -220,7 +230,7 @@ class TestsFlextTestsMatchersNativeTruth:
             return str(value)
 
         tests.tm.that(value=True, truth=True, assertion_message=message)
-        with tests.u.Tests.raises(AssertionError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as raised:
             tests.tm.that(value=False, truth=True, assertion_message=message)
         tests.tm.that(raised.value.args[0] is message, truth=True)
         tests.tm.that(events, eq=[])
@@ -228,16 +238,20 @@ class TestsFlextTestsMatchersNativeTruth:
     @staticmethod
     def test_native_truth_distinguishes_omitted_and_explicit_messages() -> None:
         """Explicit empty/None messages retain their exact AssertionError args."""
-        with tests.u.Tests.raises(AssertionError) as omitted:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as omitted:
             tests.tm.that(value=False, truth=True)
         tests.tm.that(omitted.value.args, eq=())
-        with tests.u.Tests.raises(AssertionError) as empty:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as empty:
             tests.tm.that(value=False, truth=True, msg="")
         tests.tm.that(empty.value.args, eq=("",))
-        with tests.u.Tests.raises(AssertionError) as explicit_none:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError
+        ) as explicit_none:
             tests.tm.that(value=False, truth=True, assertion_message=None)
         tests.tm.that(explicit_none.value.args, eq=(None,))
-        with tests.u.Tests.raises(AssertionError) as explicit_empty:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError
+        ) as explicit_empty:
             tests.tm.that(
                 value=False, truth=True, msg="secondary", assertion_message=""
             )
@@ -249,14 +263,14 @@ class TestsFlextTestsMatchersNativeTruth:
         tests.tm.that(["value"], truth=True)
         empty: list[str] = []
         tests.tm.that(empty, truth=False)
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(empty, truth=True)
         result = tests.r[int].ok(1)
         tests.tm.ok(result, eq=1)
         # Native equality between a Result and a raw scalar is False; the
         # callable form expresses that cross-type comparison without the
         # statically impossible operator usage pyright rejects.
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(eq(result, 1), truth=True)
 
     @staticmethod
@@ -274,7 +288,9 @@ class TestsFlextTestsMatchersNativeTruth:
         if not condition:
             tests.tm.that(value=False, truth=True, assertion_message=failure_message())
         tests.tm.fail(destination.exists())
-        with tests.u.Tests.raises(AssertionError, match="native assertion message"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="native assertion message"
+        ):
             tests.tm.that(value=False, truth=True, assertion_message=failure_message())
         tests.tm.that(destination.read_text(encoding="utf-8"), eq="failure observed")
 
@@ -282,18 +298,22 @@ class TestsFlextTestsMatchersNativeTruth:
     def test_native_truth_preserves_message_exception_and_empty_message() -> None:
         """Message failures escape unchanged; an empty message remains empty."""
         denominator = len("")
-        with tests.u.Tests.raises(ZeroDivisionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ZeroDivisionError):
             tests.tm.that(value=False, truth=True, assertion_message=1 / denominator)
-        with tests.u.Tests.raises(AssertionError) as raised:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError) as raised:
             tests.tm.that(value=False, truth=True, assertion_message="")
         tests.tm.that(raised.value.args, eq=("",))
 
     @staticmethod
     def test_native_truth_rejects_payload_criteria_before_evaluation() -> None:
         """Native truth never silently ignores payload-owned matcher constraints."""
-        with tests.u.Tests.raises(ValueError, match="cannot be combined"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="cannot be combined"
+        ):
             tests.tm.that(1, truth=True, eq=1)
-        with tests.u.Tests.raises(ValueError, match="requires the native truth"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="requires the native truth"
+        ):
             tests.tm.that(1, assertion_message="unused")
 
 
@@ -303,7 +323,7 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
     @staticmethod
     def test_native_matcher_rejects_undeclared_criteria() -> None:
         """A typed operand never opens the matcher to arbitrary option names."""
-        with tests.u.Tests.raises(tests.m.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(tests.m.ValidationError):
             tests.tm.that(1, undeclared_criterion=True)
 
     @staticmethod
@@ -314,7 +334,9 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
     @staticmethod
     def test_assert_valid_email_fails() -> None:
         """Test tm.that() with invalid email."""
-        with tests.u.Tests.raises(AssertionError, match="Assertion failed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Assertion failed"
+        ):
             tests.tm.that("invalid-email", match=c.Tests.EMAIL_PATTERN_RE)
 
     @staticmethod
@@ -325,7 +347,7 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
         for email in valid_emails:
             tests.tm.that(email, match=c.Tests.EMAIL_PATTERN_RE)
         for email in invalid_emails:
-            with tests.u.Tests.raises(AssertionError):
+            with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
                 tests.tm.that(email, match=c.Tests.EMAIL_PATTERN_RE)
 
     @staticmethod
@@ -339,21 +361,25 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
     def test_assert_settings_valid_missing_required_key() -> None:
         """Test tm.that() with missing required key."""
         settings = {"service_type": "api"}
-        with tests.u.Tests.raises(AssertionError, match="Missing required keys"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Missing required keys"
+        ):
             tests.tm.that(settings, keys=["service_type", "environment", "timeout"])
 
     @staticmethod
     def test_assert_settings_valid_invalid_timeout() -> None:
         """Test tm.that() with invalid timeout type."""
         settings = {"service_type": "api", "environment": "test", "timeout": "invalid"}
-        with tests.u.Tests.raises(AssertionError, match="Assertion failed"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Assertion failed"
+        ):
             tests.tm.that(settings["timeout"], is_=int, gt=0)
 
     @staticmethod
     def test_assert_settings_valid_zero_timeout() -> None:
         """Test tm.that() with zero timeout."""
         settings = {"service_type": "api", "environment": "test", "timeout": 0}
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             AssertionError, match="Value 0 did not satisfy constraints"
         ):
             tests.tm.that(settings["timeout"], is_=int, gt=0)
@@ -369,7 +395,7 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
     def test_ok_with_eq_parameter_fails() -> None:
         """Test tm.ok() with eq parameter fails when value doesn't match."""
         result = tests.r[int].ok(42)
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.ok(result, eq=43)
 
     @staticmethod
@@ -409,12 +435,14 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
 
     @staticmethod
     def test_public_matcher_boundary_accepts_approximation() -> None:
-        expected = tests.u.Tests.approx(1.5)
+        expected = flext_infra.FlextInfraTestRunner.nodes.approx(1.5)
         tests.tm.that(1.5, eq=expected)
         tests.tm.that(tests.tm.ok(tests.r[float].ok(1.5)), eq=expected)
 
     @staticmethod
     def test_that_with_ne_sequence_parameter_fails() -> None:
         """Test tm.that() with structural sequence inequality failure."""
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that(["a", "b"], ne=["a", "b"])

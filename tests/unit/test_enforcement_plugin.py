@@ -203,8 +203,8 @@ class TestsFlextTestsEnforcementPlugin:
             )
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("autoload", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("autoload", [False, True])
     def test_fixture_entrypoint_supports_explicit_loading_and_autoload(
         pytester: t.Tests.Pytester,
         *,
@@ -227,11 +227,11 @@ class TestsFlextTestsEnforcementPlugin:
             autoload=autoload,
         )
         result.assert_outcomes(passed=1)
-        tests.tm.that(result.ret, eq=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("autoload", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("autoload", [False, True])
     def test_class_fixture_plugins_preserve_shared_lifecycle(
         pytester: t.Tests.Pytester,
         *,
@@ -255,7 +255,9 @@ class TestsFlextTestsEnforcementPlugin:
             autoload=autoload,
         )
         result.assert_outcomes(passed=3, failed=1)
-        tests.tm.that(result.ret, eq=c.Tests.ExitCode.TESTS_FAILED)
+        tests.tm.that(
+            result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.TESTS_FAILED
+        )
         records = sorted(pytester.path.glob("runtime-*"))
         tests.tm.that(len(records), eq=4)
         directories = {record.read_text() for record in records}
@@ -264,7 +266,7 @@ class TestsFlextTestsEnforcementPlugin:
             tests.tm.fail(Path(directory).exists())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_inactive_session_collects_only_consumer_tests(
         pytester: t.Tests.Pytester,
     ) -> None:
@@ -275,12 +277,12 @@ class TestsFlextTestsEnforcementPlugin:
             "probe_collection.py.j2",
         )
         result = tests.u.Tests.pytest_subprocess(pytester, "--collect-only")
-        tests.tm.that(result.ret, eq=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stdout.fnmatch_lines(["*collected 1 item*", "*test_probe*"])
         result.stdout.no_fnmatch_line("*flext-enforce*")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_inactive_enforcement_session_never_imports_flext_infra(
         pytester: t.Tests.Pytester,
     ) -> None:
@@ -314,7 +316,7 @@ class TestsFlextTestsEnforcementPlugin:
                 "--collect-only",
                 "-q",
             )
-        tests.tm.that(result.ret, eq=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stdout.fnmatch_lines(["*test_probe*"])
 
     # ---- end-to-end pytest11 pipeline via pytester subprocess ----------------
@@ -333,7 +335,7 @@ class TestsFlextTestsEnforcementPlugin:
             {"category": tests.e.MroViolationError.__name__},
         )
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_dispatcher_inactive_outside_workspace(
         self,
         pytester: t.Tests.Pytester,
@@ -346,7 +348,7 @@ class TestsFlextTestsEnforcementPlugin:
         result.stdout.no_fnmatch_line("runtime warnings captured:*")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_infra_rule_engine_boundary_returns_results(tmp_path: Path) -> None:
         """Engine findings come through the public Result boundary.
 

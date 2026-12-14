@@ -13,10 +13,11 @@ import time
 from contextlib import ExitStack
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 
 import tests
-from tests import c, u
+from tests import u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,12 +37,18 @@ class TestsFlextTestsFileLock:
             tests.tm.ok(lock_path.is_file())
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("held_shared", "wanted_shared"),
         [
-            u.Tests.param(True, False, id="shared-blocks-exclusive"),
-            u.Tests.param(False, True, id="exclusive-blocks-shared"),
-            u.Tests.param(False, False, id="exclusive-blocks-exclusive"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                True, False, id="shared-blocks-exclusive"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                False, True, id="exclusive-blocks-shared"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                False, False, id="exclusive-blocks-exclusive"
+            ),
         ],
     )
     def test_conflicting_holder_times_out_naming_path_and_mode(
@@ -57,7 +64,7 @@ class TestsFlextTestsFileLock:
         with (
             ExitStack() as stack,
             u.Tests.FileLock(lock_path, shared=held_shared),
-            u.Tests.raises(TimeoutError) as timed_out,
+            flext_infra.FlextInfraTestRunner.nodes.raises(TimeoutError) as timed_out,
         ):
             stack.enter_context(wanted)
         tests.tm.that(time.monotonic() - started, gte=0.2)
@@ -86,7 +93,12 @@ class TestsFlextTestsFileLock:
         runtime = u.Tests.SessionRuntime(tmp_path, storage=tmp_path)
         errors: list[FileNotFoundError] = []
         for _ in range(2):
-            with u.Tests.raises(FileNotFoundError) as error, runtime.lease(unavailable):
+            with (
+                flext_infra.FlextInfraTestRunner.nodes.raises(
+                    FileNotFoundError
+                ) as error,
+                runtime.lease(unavailable),
+            ):
                 pytest.fail("A missing seed must not produce a runtime")
             errors.append(error.value)
         tests.tm.that(len(attempts), eq=1)
@@ -117,7 +129,7 @@ class TestsFlextTestsFileLock:
         errors: list[ValueError] = []
         for _ in range(2):
             with (
-                u.Tests.raises(
+                flext_infra.FlextInfraTestRunner.nodes.raises(
                     ValueError, match="original physical allocation"
                 ) as error,
                 runtime.lease(redirected),
@@ -145,7 +157,7 @@ class TestsFlextTestsFileLock:
         with (
             ExitStack() as stack,
             u.Tests.FileLock(lock_path),
-            u.Tests.raises(TimeoutError),
+            flext_infra.FlextInfraTestRunner.nodes.raises(TimeoutError),
         ):
             stack.enter_context(u.Tests.FileLock(lock_path, timeout_seconds=0.1))
         with u.Tests.FileLock(lock_path, timeout_seconds=0.2):

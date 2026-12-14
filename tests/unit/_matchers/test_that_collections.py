@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from types import MappingProxyType, SimpleNamespace
 from typing import Final
 
+import flext_infra
+
 import tests
 
 _GREATER_THAN_TWO_THRESHOLD: Final[int] = 2
@@ -22,7 +24,9 @@ class TestsFlextTestsTypesMatchersThat:
     def test_that_with_eq_parameter() -> None:
         """eq= accepts a computed equal value and rejects a different one."""
         tests.tm.that(sum((40, 2)), eq=42)
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that(sum((40, 2)), eq=43)
 
     @staticmethod
@@ -30,9 +34,9 @@ class TestsFlextTestsTypesMatchersThat:
         """has/lacks on a mapping check its keys without projecting its values."""
         cells = {"Sheet!D8": SimpleNamespace(rule="block"), "Sheet!D15": object()}
         tests.tm.that(cells, has="Sheet!D15", lacks="Sheet!D99")
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(cells, has="Sheet!D99")
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(cells, lacks="Sheet!D8")
 
     @staticmethod
@@ -64,13 +68,15 @@ class TestsFlextTestsTypesMatchersThat:
     @staticmethod
     def test_that_none_false_rejects_none() -> None:
         """none=False narrowing is fail-closed for None values."""
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that(None, none=False)
 
     @staticmethod
     def test_that_is_type_rejects_none() -> None:
         """is_=type narrowing is fail-closed for None values."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             AssertionError, match=r"Expected type .* but got NoneType"
         ):
             tests.tm.that(None, is_=dict)
@@ -78,7 +84,9 @@ class TestsFlextTestsTypesMatchersThat:
     @staticmethod
     def test_that_eq_value_rejects_none() -> None:
         """eq=<value> narrowing is fail-closed for None values."""
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that(None, eq="x")
 
     @staticmethod
@@ -86,14 +94,18 @@ class TestsFlextTestsTypesMatchersThat:
         """eq=None asserts the value is None instead of passing silently."""
         absent: Mapping[str, str] = {}
         tests.tm.that(absent.get("missing"), eq=None)
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that("x", eq=None)
 
     @staticmethod
     def test_that_ne_none_requires_value() -> None:
         """ne=None asserts the value is not None instead of passing silently."""
         tests.tm.that("x", ne=None)
-        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="did not satisfy constraints"
+        ):
             tests.tm.that(None, ne=None)
 
     @staticmethod
@@ -115,7 +127,9 @@ class TestsFlextTestsTypesMatchersThat:
     @staticmethod
     def test_not_none_rejects_none_with_context() -> None:
         """not_none raises the caller-provided assertion context for None."""
-        with tests.u.Tests.raises(AssertionError, match="missing channel"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="missing channel"
+        ):
             tests.tm.not_none(None, msg="missing channel")
 
     @staticmethod
@@ -127,7 +141,9 @@ class TestsFlextTestsTypesMatchersThat:
     @staticmethod
     def test_instance_rejects_another_kind_with_context() -> None:
         """Instance raises the caller-provided assertion context on a kind mismatch."""
-        with tests.u.Tests.raises(AssertionError, match="wrong kind"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="wrong kind"
+        ):
             tests.tm.instance("text", int, msg="wrong kind")
 
 
@@ -156,7 +172,7 @@ class TestsFlextTestsMatchersThatSequences(TestsFlextTestsTypesMatchersThat):
             tests.r[Mapping[str, str]].ok(subject),
             paths={"entry": {"eq": subject["entry"]}},
         )
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             tests.tm.that(subject, paths={"entry": {"ne": subject["entry"]}})
 
     @staticmethod

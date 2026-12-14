@@ -12,6 +12,7 @@ from importlib.metadata import distribution
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 from flext_infra import config
 from packaging.requirements import Requirement
@@ -114,7 +115,7 @@ class TestsFlextTestsPublicFacade:
             tests.tm.ok(exported is getattr(flext_tests, name))
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("module_name", "distribution_name"),
         [
             ("docker", "docker"),

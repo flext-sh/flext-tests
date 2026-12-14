@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 import tests
 
 if TYPE_CHECKING:
@@ -28,7 +30,7 @@ class TestsFlextTestsFilesAssertExists:
     def test_assert_exists_file_failure(tmp_path: Path) -> None:
         """Test assert_exists() fails for non-existing file."""
         path = tmp_path / "nonexistent.txt"
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             _ = tests.FlextTestsFiles.assert_exists(path)
 
     @staticmethod
@@ -73,7 +75,7 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() fails for empty file with not_empty=True."""
         path = tmp_path / "empty.txt"
         _ = path.write_text("")
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             _ = tests.FlextTestsFiles.assert_exists(
                 path,
                 options=tests.m.Tests.AssertExistsParams(not_empty=True),
@@ -116,7 +118,9 @@ class TestsFlextTestsFilesAssertExists:
     def test_assert_exists_custom_error_message(tmp_path: Path) -> None:
         """Test assert_exists() with custom error message."""
         path = tmp_path / "nonexistent.txt"
-        with tests.u.Tests.raises(AssertionError, match="Custom error"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Custom error"
+        ):
             _ = tests.FlextTestsFiles.assert_exists(
                 path, msg="Custom error: file not found"
             )
@@ -162,7 +166,7 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() fails for empty directory with not_empty=True."""
         subdir = tmp_path / "empty_dir"
         subdir.mkdir()
-        with tests.u.Tests.raises(AssertionError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
             _ = tests.FlextTestsFiles.assert_exists(
                 subdir,
                 options=tests.m.Tests.AssertExistsParams(not_empty=True),
