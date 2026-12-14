@@ -11,22 +11,23 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_cli import FlextCliProtocols
 
+from flext_tests import _typings
 from flext_tests._protocols import FlextTestsProtocolsPayload
-from flext_tests._typings import FlextTestsTypesMatchers
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
 
+from collections.abc import Callable
+
+from flext_tests import t
+from flext_tests._protocols import FlextTestsProtocolsBase
+
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
     from typing import TypeAliasType
 
     from flext_cli import p
-
-    from flext_tests import t
-    from flext_tests._protocols import FlextTestsProtocolsBase
 
 
 class FlextTestsProtocolsMatchers:
@@ -52,7 +53,7 @@ class FlextTestsProtocolsMatchers:
         | FlextTestsProtocolsMatchers.MatcherCriteriaMapping
         | FlextTestsProtocolsMatchers.MatcherCriteriaSequence
         | Sequence[str]
-        | FlextTestsTypesMatchers.LengthSpec
+        | _typings.FlextTestsTypesMatchers.LengthSpec
     )
 
     @runtime_checkable
