@@ -137,6 +137,7 @@ class TestsFlextTestsEnforcementPlugin:
         selected = tuple((entry.name, entry.value) for entry in entries)
         probe = (
             "from importlib.metadata import entry_points\n"
+            "from pathlib import Path\n"
             "import sys\n"
             "import pytest\n"
             "from flext_core.lazy import lazy\n"
@@ -155,6 +156,10 @@ class TestsFlextTestsEnforcementPlugin:
             "    raise RuntimeError(f'eager fixtures: {eager}, {lazy.module_cache}')\n"
             "from flext_tests._fixtures import _enforcement\n"
             "dispatcher = _enforcement.FlextTestsEnforcementDispatcher\n"
+            "if set(lazy.module_cache) != {dispatcher.__module__}:\n"
+            "    raise RuntimeError(f'eager dispatcher owners: {lazy.module_cache}')\n"
+            "if dispatcher.declares_internal_flext(Path.cwd()):\n"
+            "    raise RuntimeError('ungoverned fixture became a FLEXT project')\n"
             "expected = {'flext_tests._constants.validator', dispatcher.__module__}\n"
             "if set(lazy.module_cache) != expected or any(\n"
             "    owner is not sys.modules[name]\n"
