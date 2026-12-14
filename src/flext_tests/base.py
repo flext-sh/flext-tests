@@ -13,7 +13,8 @@ from typing import Self
 import flext_core
 from flext_core import FlextContainer
 
-from flext_tests import FlextTestsSettings, m, p
+import flext_tests
+from flext_tests import FlextTestsSettings, p
 
 
 class FlextTestsServiceBase[TDomainResult: p.Base = p.Base](
@@ -109,7 +110,7 @@ class FlextTestsServiceBase[TDomainResult: p.Base = p.Base](
             The runtime bootstrap capability consumed by the core service.
 
         """
-        return m.RuntimeBootstrapOptions(settings_type=FlextTestsSettings)
+        return flext_tests.m.RuntimeBootstrapOptions(settings_type=FlextTestsSettings)
 
 
 s = FlextTestsServiceBase

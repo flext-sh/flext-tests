@@ -8,10 +8,16 @@ from __future__ import annotations
 
 import random
 import re
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from tests import c, m, p, t, tm, u
+import tests
+from tests import p, u
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from tests import t
+
 
 NAMESPACE_SEED_COUNT: Final[int] = 100
 NAMESPACE_TOKENS_PER_SEED: Final[int] = 100
@@ -29,8 +35,8 @@ class TestsFlextTestsNamespace:
             testrun_uid="run-1",
             checkout_root=tmp_path,
         )
-        tm_match = re.match(c.Tests.NAMESPACE_ID_PATTERN, namespace.token)
-        tm.that(tm_match, none=False)
+        tm_match = re.match(tests.c.Tests.NAMESPACE_ID_PATTERN, namespace.token)
+        tests.tm.that(tm_match, none=False)
 
     @staticmethod
     def test_model_rejects_wrong_shape(tmp_path: Path) -> None:
@@ -39,7 +45,7 @@ class TestsFlextTestsNamespace:
         invalid_subject = "UPPER-not-validated-1"
         run_label = "run-id"
         with u.Tests.raises(ValueError, match="token"):
-            m.Tests.TestNamespace(
+            tests.m.Tests.TestNamespace(
                 token=invalid_subject,
                 run_token=run_label,
                 worker="w",
@@ -60,9 +66,9 @@ class TestsFlextTestsNamespace:
                     testrun_uid=f"run-{seed}",
                     checkout_root=tmp_path,
                 )
-                tm.fail(namespace.token in seen)
+                tests.tm.fail(namespace.token in seen)
                 seen.add(namespace.token)
-        tm.that(len(seen), eq=EXPECTED_UNIQUE_TOKENS)
+        tests.tm.that(len(seen), eq=EXPECTED_UNIQUE_TOKENS)
 
     @staticmethod
     def test_worker_change_changes_the_token(tmp_path: Path) -> None:
@@ -77,8 +83,8 @@ class TestsFlextTestsNamespace:
             testrun_uid="run",
             checkout_root=tmp_path,
         )
-        tm.that(first.token, ne=second.token)
-        tm.that(first.run_token, eq=second.run_token)
+        tests.tm.that(first.token, ne=second.token)
+        tests.tm.that(first.run_token, eq=second.run_token)
 
     @staticmethod
     def test_checkout_change_changes_the_token(
@@ -97,8 +103,8 @@ class TestsFlextTestsNamespace:
             testrun_uid="run",
             checkout_root=other,
         )
-        tm.that(first.token, ne=second.token)
-        tm.that(first.checkout, ne=second.checkout)
+        tests.tm.that(first.token, ne=second.token)
+        tests.tm.that(first.checkout, ne=second.checkout)
 
     @staticmethod
     def test_run_namespace_fixture_is_session_stable(
@@ -106,7 +112,7 @@ class TestsFlextTestsNamespace:
         run_namespace_again: p.Tests.TestNamespace,
     ) -> None:
         """The session fixture returns the same namespace within a run."""
-        tm.that(run_namespace.token, eq=run_namespace_again.token)
+        tests.tm.that(run_namespace.token, eq=run_namespace_again.token)
 
 
 @u.Tests.fixture

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
+import tests
 from flext_tests import FlextTestsDocker
-from tests import u
 
 pytest_plugins: tuple[str, ...] = ("pytester",)
 
@@ -29,7 +29,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         for item in items
         if isinstance(item, pytest.Function)
     ):
-        u.Tests.build_canonical_catalog(Path(__file__).resolve().parents[1])
+        tests.u.Tests.build_canonical_catalog(Path(__file__).resolve().parents[1])
 
 
 @pytest.fixture

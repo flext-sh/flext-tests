@@ -7,14 +7,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from pathlib import Path
-from typing import Annotated, cast
+from typing import TYPE_CHECKING, Annotated, cast
 
 from flext_cli import u
 
-from flext_tests import c, m, p, t
+from flext_tests import c, m, p
 from flext_tests._utilities import FlextTestsUtilitiesPayload
 from flext_tests._utilities._files import FlextTestsUtilitiesFilesLifecycle
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from flext_tests import t
 
 
 class FlextTestsUtilitiesFilesCreation(FlextTestsUtilitiesFilesLifecycle):

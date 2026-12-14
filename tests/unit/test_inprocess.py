@@ -9,9 +9,13 @@ from __future__ import annotations
 import os
 import signal
 import sys
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from tests import tm, u
+import tests
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 PROBE_ENV = "FLEXT_TESTS_IN_PROCESS_PROBE"
 
@@ -22,52 +26,58 @@ class TestsFlextTestsInProcess:
     @staticmethod
     def test_captures_streams_and_normalizes_system_exit() -> None:
         """A stopped entry point returns its code with both streams captured."""
-        output = u.Tests.cli_in_process(TestsFlextTestsInProcess._stops, ["--flag"])
+        output = tests.u.Tests.cli_in_process(
+            TestsFlextTestsInProcess._stops, ["--flag"]
+        )
 
-        tm.that(output.exit_code, eq=3)
-        tm.that(output.stdout, eq="out\n")
-        tm.that(output.stderr, eq="err\n")
+        tests.tm.that(output.exit_code, eq=3)
+        tests.tm.that(output.stdout, eq="out\n")
+        tests.tm.that(output.stderr, eq="err\n")
 
     @staticmethod
     def test_empty_system_exit_is_success() -> None:
         """A bare ``SystemExit`` keeps the native zero exit code."""
-        output = u.Tests.cli_in_process(TestsFlextTestsInProcess._stops_cleanly, [])
+        output = tests.u.Tests.cli_in_process(
+            TestsFlextTestsInProcess._stops_cleanly, []
+        )
 
-        tm.that(output.exit_code, eq=0)
+        tests.tm.that(output.exit_code, eq=0)
 
     @staticmethod
     def test_environment_scope_is_owned_and_restored() -> None:
         """The declared environment is visible only during the call."""
         os.environ.pop(PROBE_ENV, None)
 
-        output = u.Tests.cli_in_process(
+        output = tests.u.Tests.cli_in_process(
             TestsFlextTestsInProcess._reads_environment,
             [],
             env={PROBE_ENV: "inside"},
         )
 
-        tm.that(output.stdout, eq="inside\n")
-        tm.ok(PROBE_ENV not in os.environ)
+        tests.tm.that(output.stdout, eq="inside\n")
+        tests.tm.ok(PROBE_ENV not in os.environ)
 
     @staticmethod
     def test_captured_output_renders_unstyled_by_default() -> None:
         """The call scope declares a dumb terminal; a caller entry overrides it."""
-        plain = u.Tests.cli_in_process(TestsFlextTestsInProcess._reads_terminal, [])
-        styled = u.Tests.cli_in_process(
+        plain = tests.u.Tests.cli_in_process(
+            TestsFlextTestsInProcess._reads_terminal, []
+        )
+        styled = tests.u.Tests.cli_in_process(
             TestsFlextTestsInProcess._reads_terminal, [], env={"TERM": "xterm"}
         )
 
-        tm.that(plain.stdout, eq="dumb\n")
-        tm.that(styled.stdout, eq="xterm\n")
+        tests.tm.that(plain.stdout, eq="dumb\n")
+        tests.tm.that(styled.stdout, eq="xterm\n")
 
     @staticmethod
     def test_termination_handlers_are_restored() -> None:
         """Handlers the entry point installs do not outlive the call."""
         previous = signal.getsignal(signal.SIGTERM)
         try:
-            u.Tests.cli_in_process(TestsFlextTestsInProcess._installs_handler, [])
+            tests.u.Tests.cli_in_process(TestsFlextTestsInProcess._installs_handler, [])
 
-            tm.that(signal.getsignal(signal.SIGTERM), eq=previous)
+            tests.tm.that(signal.getsignal(signal.SIGTERM), eq=previous)
         finally:
             signal.signal(signal.SIGTERM, previous)
 
@@ -76,14 +86,14 @@ class TestsFlextTestsInProcess:
         """An unexpected failure escapes unchanged and leaves no owned variable."""
         os.environ.pop(PROBE_ENV, None)
 
-        with u.Tests.raises(RuntimeError, match="boom"):
-            u.Tests.cli_in_process(
+        with tests.u.Tests.raises(RuntimeError, match="boom"):
+            tests.u.Tests.cli_in_process(
                 TestsFlextTestsInProcess._fails,
                 [],
                 env={PROBE_ENV: "inside"},
             )
 
-        tm.ok(PROBE_ENV not in os.environ)
+        tests.tm.ok(PROBE_ENV not in os.environ)
 
     @staticmethod
     def _stops(argv: Sequence[str]) -> int:

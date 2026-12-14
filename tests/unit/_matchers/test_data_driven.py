@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from tests import c, m, p, r, t, tm, u
+import tests
+from tests import c, p
 
 
 class TestsFlextTestsMatchersDataDriven:
@@ -19,28 +20,31 @@ class TestsFlextTestsMatchersDataDriven:
     def test_matcher_parameters_resolve_before_public_use(value: str) -> None:
         """Resolve scalar and composed rules on the first public matcher call."""
         mismatched = value.upper()
-        with u.Tests.raises(AssertionError, match="mismatched scalar"):
-            tm.that(value, eq=mismatched, msg="mismatched scalar")
-        tm.that({"value": value}, paths={"value": {"eq": value}})
-        tm.that([value], items=[{"eq": value}])
-        tm.that({"value": value}, attrs_match={"value": {"eq": value}})
-        tm.ok(r[str].ok(value), eq=value)
-        tm.ok(r[t.JsonMapping].ok({"value": value}), paths={"value": {"eq": value}})
-        tm.ok(r[Sequence[str]].ok([value]), items=[{"eq": value}])
-        tm.ok(
-            r[t.JsonMapping].ok({"value": value}),
+        with tests.u.Tests.raises(AssertionError, match="mismatched scalar"):
+            tests.tm.that(value, eq=mismatched, msg="mismatched scalar")
+        tests.tm.that({"value": value}, paths={"value": {"eq": value}})
+        tests.tm.that([value], items=[{"eq": value}])
+        tests.tm.that({"value": value}, attrs_match={"value": {"eq": value}})
+        tests.tm.ok(tests.r[str].ok(value), eq=value)
+        tests.tm.ok(
+            tests.r[tests.t.JsonMapping].ok({"value": value}),
+            paths={"value": {"eq": value}},
+        )
+        tests.tm.ok(tests.r[Sequence[str]].ok([value]), items=[{"eq": value}])
+        tests.tm.ok(
+            tests.r[tests.t.JsonMapping].ok({"value": value}),
             attrs_match={"value": {"eq": value}},
         )
-        sequence_result = r[Sequence[str]].ok([value])
-        with u.Tests.raises(AssertionError):
-            tm.that({"value": value}, paths={"value": {"eq": mismatched}})
-        with u.Tests.raises(AssertionError):
-            tm.ok(sequence_result, items=[{"eq": mismatched}])
+        sequence_result = tests.r[Sequence[str]].ok([value])
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.that({"value": value}, paths={"value": {"eq": mismatched}})
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.ok(sequence_result, items=[{"eq": mismatched}])
 
     @staticmethod
     def test_that_with_paths_data_driven_rules() -> None:
         """Validate multiple dotted paths with a single declarative matcher call."""
-        payload: t.JsonMapping = {
+        payload: tests.t.JsonMapping = {
             c.ContextScope.USER: {
                 "name": "John",
                 "age": 33,
@@ -54,23 +58,25 @@ class TestsFlextTestsMatchersDataDriven:
             "user.email": {"match": c.Tests.EMAIL_PATTERN_RE},
             "status": {"eq": "active"},
         }
-        tm.that(payload, paths=paths)
+        tests.tm.that(payload, paths=paths)
 
     @staticmethod
     def test_path_rule_preserves_explicit_none_constraint() -> None:
-        payload: t.JsonMapping = {"value": None}
+        payload: tests.t.JsonMapping = {"value": None}
 
-        tm.that(payload, paths={"value": {"eq": None}})
-        with u.Tests.raises(AssertionError):
-            tm.that({"value": "present"}, paths={"value": {"eq": None}})
+        tests.tm.that(payload, paths={"value": {"eq": None}})
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.that({"value": "present"}, paths={"value": {"eq": None}})
 
     @staticmethod
     def test_path_rule_accepts_excludes_alias() -> None:
-        payload: t.JsonMapping = {"value": "allowed"}
+        payload: tests.t.JsonMapping = {"value": "allowed"}
 
-        tm.that(payload, paths={"value": {"excludes": "blocked"}})
-        with u.Tests.raises(AssertionError):
-            tm.that({"value": "blocked"}, paths={"value": {"excludes": "blocked"}})
+        tests.tm.that(payload, paths={"value": {"excludes": "blocked"}})
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.that(
+                {"value": "blocked"}, paths={"value": {"excludes": "blocked"}}
+            )
 
     @staticmethod
     def test_that_with_items_data_driven_rules() -> None:
@@ -82,13 +88,15 @@ class TestsFlextTestsMatchersDataDriven:
             "last": {"ends": "ma"},
             "all": {"is_": str},
         }
-        tm.that(rows, items=items)
+        tests.tm.that(rows, items=items)
 
     @staticmethod
     def test_item_rules_reject_string_rule_container() -> None:
-        with u.Tests.raises(m.ValidationError, match=r"for ThatParams\nitems") as error:
-            tm.that(["alpha"], items="alpha")
-        tm.that({item["loc"][0] for item in error.value.errors()}, eq={"items"})
+        with tests.u.Tests.raises(
+            tests.m.ValidationError, match=r"for ThatParams\nitems"
+        ) as error:
+            tests.tm.that(["alpha"], items="alpha")
+        tests.tm.that({item["loc"][0] for item in error.value.errors()}, eq={"items"})
 
     @staticmethod
     def test_that_with_attrs_match_data_driven_rules() -> None:
@@ -110,7 +118,7 @@ class TestsFlextTestsMatchersDataDriven:
             "profile.level": {"gte": 1, "lte": 10},
             "active": {"eq": True},
         }
-        tm.that(user, attrs_match=attrs_match)
+        tests.tm.that(user, attrs_match=attrs_match)
 
     @staticmethod
     def test_ok_with_composed_data_driven_validations() -> None:
@@ -119,7 +127,7 @@ class TestsFlextTestsMatchersDataDriven:
         def is_mapping(data: p.Tests.NativeMatchValue) -> bool:
             return isinstance(data, Mapping)
 
-        result: p.Result[t.JsonMapping] = r[t.JsonMapping].ok({
+        result: p.Result[tests.t.JsonMapping] = tests.r[tests.t.JsonMapping].ok({
             "meta": {"version": "v1", c.Aggregation.COUNT: 3},
             "items": ["a", "b"],
         })
@@ -127,9 +135,9 @@ class TestsFlextTestsMatchersDataDriven:
             "meta.version": {"starts": "v"},
             "meta.count": {"eq": 3},
         }
-        value = tm.ok(
+        value = tests.tm.ok(
             result,
             paths=paths,
             where=is_mapping,
         )
-        tm.that(value, is_=dict)
+        tests.tm.that(value, is_=dict)

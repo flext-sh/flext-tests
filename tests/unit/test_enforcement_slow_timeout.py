@@ -10,7 +10,8 @@ import os
 
 from flext_infra import config
 
-from tests import c, t, tm, u
+import tests
+from tests import c, t
 
 
 class TestsFlextTestsSlowTimeoutPolicy:
@@ -58,7 +59,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
             else ("-p", enforcement)
         )
         try:
-            return u.Tests.pytest_subprocess(
+            return tests.u.Tests.pytest_subprocess(
                 pytester,
                 *plugins,
                 *(("--timeout=0",) if unbounded else ()),
@@ -221,7 +222,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result = self._run_pytest(pytester, unbounded=unbounded)
 
-        tm.that(result.ret, ne=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, ne=c.Tests.ExitCode.OK)
         result.stderr.fnmatch_lines([
             "*FLEXT slow timeout policy:*must be a positive finite number*",
         ])
@@ -248,7 +249,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result = self._run_pytest(pytester, unbounded=unbounded)
 
-        tm.that(result.ret, ne=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, ne=c.Tests.ExitCode.OK)
         result.stderr.fnmatch_lines([
             "*FLEXT slow timeout policy:*explicit pytest.mark.timeout is forbidden*",
         ])
@@ -264,7 +265,7 @@ class TestsFlextTestsSlowTimeoutPolicy:
 
         result = self._run_pytest(pytester, include_timeout_plugin=False)
 
-        tm.that(result.ret, ne=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, ne=c.Tests.ExitCode.OK)
         result.stderr.fnmatch_lines([
             "*FLEXT slow timeout policy requires the pytest-timeout plugin*",
         ])

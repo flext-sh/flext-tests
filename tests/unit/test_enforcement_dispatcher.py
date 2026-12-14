@@ -13,12 +13,18 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_infra import u as infra_u
 
-from tests import c, m, p, t, tm, u
+import tests
+from tests import c, t, u
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from tests import p
 
 
 class TestsFlextTestsEnforcementDispatcher:
@@ -54,7 +60,7 @@ class TestsFlextTestsEnforcementDispatcher:
         include: frozenset[str] = frozenset(),
         exclude: frozenset[str] = frozenset(),
     ) -> p.Tests.EnforcementDispatcherConfig:
-        return m.Tests.EnforcementDispatcherConfig(
+        return tests.m.Tests.EnforcementDispatcherConfig(
             strict=False,
             include=include,
             exclude=exclude,
@@ -127,7 +133,7 @@ class TestsFlextTestsEnforcementDispatcher:
         """
         # The subprocess declares its runtime owner as make does, so tool
         # resolution reads this checkout's runtime, never the sandbox's.
-        runtime_root = tm.ok(infra_u.Infra.runtime_owner_root(cls.project_root))
+        runtime_root = tests.tm.ok(infra_u.Infra.runtime_owner_root(cls.project_root))
         with u.Tests.env_vars_context({"RUNTIME_ROOT": runtime_root}):
             return u.Tests.pytest_subprocess(
                 pytester,
@@ -288,7 +294,7 @@ class TestsFlextTestsEnforcementDispatcher:
         active = u.Tests.active_rules(self._cfg())
         catalog = u.Tests.build_canonical_catalog(self.project_root)
 
-        tm.that(
+        tests.tm.that(
             [r.id for r in active],
             eq=[r.id for r in catalog.rules],
         )
@@ -298,7 +304,7 @@ class TestsFlextTestsEnforcementDispatcher:
         rule_id = self._runtime_rule_id()
         active = u.Tests.active_rules(self._cfg(include=frozenset({rule_id})))
 
-        tm.that({r.id for r in active}, eq={rule_id})
+        tests.tm.that({r.id for r in active}, eq={rule_id})
 
     def test_include_of_unknown_id_yields_no_rules(self) -> None:
         """Test include of unknown id yields no rules."""
@@ -306,7 +312,7 @@ class TestsFlextTestsEnforcementDispatcher:
             self._cfg(include=frozenset({"ENFORCE-DOES-NOT-EXIST"})),
         )
 
-        tm.that(active, eq=())
+        tests.tm.that(active, eq=())
 
     def test_exclude_removes_the_listed_id(self) -> None:
         """Test exclude removes the listed id."""
@@ -315,7 +321,7 @@ class TestsFlextTestsEnforcementDispatcher:
             r.id for r in u.Tests.active_rules(self._cfg(exclude=frozenset({rule_id})))
         }
 
-        tm.that(ids, lacks=rule_id)
+        tests.tm.that(ids, lacks=rule_id)
 
     def test_exclude_takes_precedence_over_include(self) -> None:
         """Test exclude takes precedence over include."""
@@ -324,14 +330,14 @@ class TestsFlextTestsEnforcementDispatcher:
             self._cfg(include=frozenset({rule_id}), exclude=frozenset({rule_id})),
         )
 
-        tm.that(active, eq=())
+        tests.tm.that(active, eq=())
 
     def test_active_rules_is_idempotent(self) -> None:
         """Test active rules is idempotent."""
         first = u.Tests.active_rules(self._cfg())
         second = u.Tests.active_rules(self._cfg())
 
-        tm.that([r.id for r in first], eq=[r.id for r in second])
+        tests.tm.that([r.id for r in first], eq=[r.id for r in second])
 
     # ------------------------------------------------------------------ #
     # pytest_addoption                                                   #
