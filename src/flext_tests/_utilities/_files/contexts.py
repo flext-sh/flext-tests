@@ -13,11 +13,10 @@ from collections.abc import Generator, Mapping, MutableMapping
 from contextlib import contextmanager
 from pathlib import Path
 
-from flext_tests import c, m, t
-from flext_tests._utilities._files import (
-    FlextTestsUtilitiesFilesCreation,
-    FlextTestsUtilitiesFilesReading,
-)
+import flext_tests
+from flext_tests import t
+from flext_tests._utilities import _files
+from flext_tests._utilities._files import FlextTestsUtilitiesFilesReading
 
 
 class FlextTestsUtilitiesFilesContexts(FlextTestsUtilitiesFilesReading):
@@ -51,8 +50,8 @@ class FlextTestsUtilitiesFilesContexts(FlextTestsUtilitiesFilesReading):
             Dict mapping names to paths.
 
         """
-        validated_kwargs = m.Tests.CreateKwargsParams.model_validate(kwargs)
-        options = FlextTestsUtilitiesFilesCreation.CreateOptions(
+        validated_kwargs = flext_tests.m.Tests.CreateKwargsParams.model_validate(kwargs)
+        options = _files.FlextTestsUtilitiesFilesCreation.CreateOptions(
             fmt=validated_kwargs.fmt,
             enc=validated_kwargs.enc,
             indent=validated_kwargs.indent,
@@ -64,13 +63,18 @@ class FlextTestsUtilitiesFilesContexts(FlextTestsUtilitiesFilesReading):
         manager = cls._create_file_manager(directory)
         try:
             paths: MutableMapping[str, Path] = {}
-            default_ext = ext or c.Tests.DEFAULT_EXTENSION
+            default_ext = ext or flext_tests.c.Tests.DEFAULT_EXTENSION
             for name, data_raw in content.items():
                 data: t.Tests.FileContentPlain = data_raw
                 filename = name if "." in name else f"{name}{default_ext}"
                 if "." not in name and isinstance(
                     data,
-                    (Mapping, m.BaseModel, m.ConfigMap, m.Dict),
+                    (
+                        Mapping,
+                        flext_tests.m.BaseModel,
+                        flext_tests.m.ConfigMap,
+                        flext_tests.m.Dict,
+                    ),
                 ):
                     filename = f"{name}.json"
                 else:

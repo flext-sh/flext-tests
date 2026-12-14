@@ -6,13 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from typing import override
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, override
 
 import pytest
 
 from flext_tests._fixtures._enforcement import FlextTestsEnforcementItem
-from flext_tests._protocols.enforcement import FlextTestsProtocolsEnforcement
+from flext_tests._protocols import FlextTestsProtocolsEnforcement
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextTestsFixturesEnforcementCollector(

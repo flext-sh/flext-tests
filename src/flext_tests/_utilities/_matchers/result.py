@@ -9,9 +9,9 @@ from __future__ import annotations
 from collections.abc import Callable, MutableMapping, Sequence
 from typing import TypeAliasType, overload
 
-from flext_tests import c, m, p, t
-from flext_tests._utilities import FlextTestsUtilitiesPayload, FlextTestsUtilitiesResult
-from flext_tests._utilities._matchers import FlextTestsUtilitiesMatchersThat
+import flext_tests
+from flext_tests import _utilities, c, p, t
+from flext_tests._utilities import FlextTestsUtilitiesPayload, _matchers
 
 
 class FlextTestsUtilitiesMatchersResult:
@@ -25,7 +25,7 @@ class FlextTestsUtilitiesMatchersResult:
             The resulting ``m.Tests.Chain[TResult]``.
 
         """
-        return m.Tests.Chain(result=result)
+        return flext_tests.m.Tests.Chain(result=result)
 
     @classmethod
     @overload
@@ -56,15 +56,15 @@ class FlextTestsUtilitiesMatchersResult:
             ValueError: If a boolean is combined with result-only criteria.
 
         """
-        params = m.Tests.FailParams.model_validate(kwargs)
-        that = FlextTestsUtilitiesMatchersThat.that
+        params = flext_tests.m.Tests.FailParams.model_validate(kwargs)
+        that = _matchers.FlextTestsUtilitiesMatchersThat.that
         if isinstance(result, bool):
             if params.model_fields_set - {"msg"}:
                 msg = "Boolean failure checks accept only msg"
                 raise ValueError(msg)
             that(result, eq=False, is_=bool, msg=params.msg)
             return result
-        err: str = FlextTestsUtilitiesResult.assert_failure(result)
+        err: str = _utilities.FlextTestsUtilitiesResult.assert_failure(result)
         if any(
             criterion is not None
             for criterion in (
@@ -254,8 +254,8 @@ class FlextTestsUtilitiesMatchersResult:
             ValueError: If a boolean is combined with result-only criteria.
 
         """
-        params = m.Tests.ThatParams.model_validate(kwargs)
-        that = FlextTestsUtilitiesMatchersThat.that
+        params = flext_tests.m.Tests.ThatParams.model_validate(kwargs)
+        that = _matchers.FlextTestsUtilitiesMatchersThat.that
         value_criteria = (
             eq is not c.Tests.MatcherMissing.OMITTED
             or ne is not c.Tests.MatcherMissing.OMITTED
@@ -267,7 +267,7 @@ class FlextTestsUtilitiesMatchersResult:
                 raise ValueError(msg)
             that(result, eq=True, msg=params.msg)
             return result
-        original = FlextTestsUtilitiesResult.assert_success(
+        original = _utilities.FlextTestsUtilitiesResult.assert_success(
             result,
             error_msg=params.msg,
         )

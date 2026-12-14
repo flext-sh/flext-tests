@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from flext_cli.services.cli import FlextCliCli
 
-from flext_tests._cli import FlextTestsCliDocker
+from flext_tests import _cli
 
 
 class FlextTestsCli(FlextCliCli):
@@ -22,7 +22,7 @@ def main() -> None:
         SystemExit: Always.
 
     """
-    raise SystemExit(FlextTestsCliDocker.main())
+    raise SystemExit(_cli.FlextTestsCliDocker.main())
 
 
 __all__: tuple[str, ...] = ("FlextTestsCli",)

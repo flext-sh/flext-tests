@@ -6,14 +6,19 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from flext_cli import u
 from flext_core import r
 
-from flext_tests import c, p, t
-from flext_tests._utilities import FlextTestsUtilitiesPayload
-from flext_tests._utilities._files import FlextTestsUtilitiesFilesCreation
+import flext_tests
+from flext_tests import _utilities, t
+from flext_tests._utilities import _files
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from flext_tests import p
 
 
 class FlextTestsUtilitiesFilesComparisonParsing:
@@ -21,7 +26,7 @@ class FlextTestsUtilitiesFilesComparisonParsing:
 
     @staticmethod
     def _read_both(params: p.Tests.CompareParams) -> tuple[str, str]:
-        enc = c.Tests.DEFAULT_ENCODING
+        enc = flext_tests.c.Tests.DEFAULT_ENCODING
         return (
             params.file1.read_text(encoding=enc),
             params.file2.read_text(encoding=enc),
@@ -41,9 +46,9 @@ class FlextTestsUtilitiesFilesComparisonParsing:
         """
         parse = (
             u.Cli.json_parse
-            if fmt == c.Tests.FILE_FORMAT_JSON
+            if fmt == flext_tests.c.Tests.FILE_FORMAT_JSON
             else u.Cli.yaml_parse
-            if fmt == c.Tests.FILE_FORMAT_YAML
+            if fmt == flext_tests.c.Tests.FILE_FORMAT_YAML
             else None
         )
         if parse is None:
@@ -58,12 +63,12 @@ class FlextTestsUtilitiesFilesComparisonParsing:
         if r2.failure:
             return r[t.Tests.ParsedPair].from_failure(r2)
         d1, d2 = r1.value, r2.value
-        if FlextTestsUtilitiesFilesCreation.matches_native_mapping(
+        if _files.FlextTestsUtilitiesFilesCreation.matches_native_mapping(
             d1,
-        ) and FlextTestsUtilitiesFilesCreation.matches_native_mapping(d2):
+        ) and _files.FlextTestsUtilitiesFilesCreation.matches_native_mapping(d2):
             return r[t.Tests.ParsedPair].ok((
-                FlextTestsUtilitiesFilesCreation.to_payload_mapping(d1),
-                FlextTestsUtilitiesFilesCreation.to_payload_mapping(d2),
+                _files.FlextTestsUtilitiesFilesCreation.to_payload_mapping(d1),
+                _files.FlextTestsUtilitiesFilesCreation.to_payload_mapping(d2),
             ))
         return r[t.Tests.ParsedPair].fail(
             "comparison contents are not both mappings",
@@ -91,24 +96,24 @@ class FlextTestsUtilitiesFilesComparisonParsing:
         filter_keys_set = set(keys) if keys is not None else None
         exclude_keys_set = set(exclude_keys) if exclude_keys is not None else None
         result1 = u.transform(
-            FlextTestsUtilitiesPayload.to_config_map(
+            _utilities.FlextTestsUtilitiesPayload.to_config_map(
                 dict1,
             ),
             filter_keys=filter_keys_set,
             exclude_keys=exclude_keys_set,
         )
         result2 = u.transform(
-            FlextTestsUtilitiesPayload.to_config_map(
+            _utilities.FlextTestsUtilitiesPayload.to_config_map(
                 dict2,
             ),
             filter_keys=filter_keys_set,
             exclude_keys=exclude_keys_set,
         )
         if result1.success and result2.success:
-            filtered1 = FlextTestsUtilitiesFilesCreation.to_payload_mapping(
+            filtered1 = _files.FlextTestsUtilitiesFilesCreation.to_payload_mapping(
                 result1.value
             )
-            filtered2 = FlextTestsUtilitiesFilesCreation.to_payload_mapping(
+            filtered2 = _files.FlextTestsUtilitiesFilesCreation.to_payload_mapping(
                 result2.value
             )
             return (filtered1, filtered2)

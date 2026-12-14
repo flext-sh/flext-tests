@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from flext_tests import c, t
-from flext_tests._utilities import FlextTestsUtilitiesScratchStorage
+import flext_tests
+from flext_tests import _utilities, t
 
 
 class FlextTestsScratchStoragePlugin:
@@ -35,16 +35,16 @@ class FlextTestsScratchStoragePlugin:
         """
         worker_input = getattr(config, "workerinput", None)
         if worker_input is not None:
-            return Path(worker_input[c.Tests.SCRATCH_ROOT_WORKERINPUT_KEY])
-        return FlextTestsUtilitiesScratchStorage.scratch_root(
-            override=config.getini(c.Tests.SCRATCH_ROOT_INI) or None,
+            return Path(worker_input[flext_tests.c.Tests.SCRATCH_ROOT_WORKERINPUT_KEY])
+        return _utilities.FlextTestsUtilitiesScratchStorage.scratch_root(
+            override=config.getini(flext_tests.c.Tests.SCRATCH_ROOT_INI) or None,
         )
 
     @staticmethod
     @pytest.hookimpl(optionalhook=True)
     def pytest_configure_node(node: t.Tests.WorkerController) -> None:
         """Hand the controller's pre-isolation scratch root to one xdist worker."""
-        node.workerinput[c.Tests.SCRATCH_ROOT_WORKERINPUT_KEY] = str(
+        node.workerinput[flext_tests.c.Tests.SCRATCH_ROOT_WORKERINPUT_KEY] = str(
             FlextTestsScratchStoragePlugin._scratch_root(node.config),
         )
 
@@ -63,7 +63,7 @@ class FlextTestsScratchStoragePlugin:
     def pytest_addoption(parser: pytest.Parser) -> None:
         """Declare the scratch-root override (defaults to ~/.flext/scratch)."""
         parser.addini(
-            c.Tests.SCRATCH_ROOT_INI,
+            flext_tests.c.Tests.SCRATCH_ROOT_INI,
             default="",
             help="Override the shared scratch root of content-keyed fixture storage.",
         )

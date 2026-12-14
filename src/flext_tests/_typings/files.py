@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 
 from flext_core import p
 
-from flext_tests._typings.base import FlextTestsTypesBase
+from flext_tests._typings import FlextTestsTypesBase
 
 
 class FlextTestsTypesFiles:

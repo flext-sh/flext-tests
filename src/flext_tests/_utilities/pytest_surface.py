@@ -1,22 +1,31 @@
-"""pytest public functions the test tier calls through ``u.Tests``.
-
-flext-tests is the pytest plugin, so pytest is a layer-zero library of its
-facade families (ADR-028, operator ruling 2026-10-24); a test module never
-imports pytest and calls these members instead. The functions are declared
-once, by flext-infra's ``u.Infra.Pytest``; this mixin publishes them under
-``u.Tests`` by inheritance.
-
-Copyright (c) 2026 FLEXT Team. All rights reserved.
-SPDX-License-Identifier: MIT
-"""
+"""Native test runner utilities for the test tier."""
 
 from __future__ import annotations
 
-from flext_infra import FlextInfraUtilities
+from flext_core import FlextTypingNativeExport
+from flext_infra import FlextInfraTestRunner
 
 
-class FlextTestsUtilitiesPytest(FlextInfraUtilities.Infra.Pytest):
-    """pytest functions published under ``u.Tests``, owned by ``u.Infra.Pytest``."""
+class FlextTestsUtilitiesPytest:
+    """Test tier SDK bindings."""
+
+    approx = FlextTypingNativeExport(FlextInfraTestRunner.nodes.approx)
+    exit = FlextTypingNativeExport(FlextInfraTestRunner.nodes.exit)
+    # ``skip`` is a pytest outcome object called like a function (its
+    # class declares ``__call__``), so ``u`` owns it beside ``exit``.
+    # ``fail`` is not published: ``u.Tests`` inherits this class ahead of
+    # its result matchers, and the matcher ``fail`` owns that name.
+    fixture = FlextTypingNativeExport(FlextInfraTestRunner.nodes.fixture)
+    hookimpl = FlextTypingNativeExport(FlextInfraTestRunner.nodes.hookimpl)
+    importorskip = FlextTypingNativeExport(FlextInfraTestRunner.nodes.importorskip)
+    main = FlextTypingNativeExport(FlextInfraTestRunner.nodes.main)
+    monkeypatch_context = FlextTypingNativeExport(
+        FlextInfraTestRunner.nodes.MonkeyPatch.context
+    )
+    param = FlextTypingNativeExport(FlextInfraTestRunner.nodes.param)
+    raises = FlextTypingNativeExport(FlextInfraTestRunner.nodes.raises)
+    skip = FlextTypingNativeExport(FlextInfraTestRunner.nodes.skip)
+    warns = FlextTypingNativeExport(FlextInfraTestRunner.nodes.warns)
 
 
 __all__: list[str] = ["FlextTestsUtilitiesPytest"]

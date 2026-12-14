@@ -14,17 +14,21 @@ import sys
 import tempfile
 import time
 import types
-from collections.abc import Callable, Generator, Mapping, Sequence
+from collections.abc import Generator
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 from threading import current_thread, get_ident, main_thread
-from typing import BinaryIO
+from typing import TYPE_CHECKING, BinaryIO
 
 import pytest
 from flext_cli import u as flext_cli_u
 
-from flext_tests import c, m, p
-from flext_tests._utilities import FlextTestsUtilitiesConfigHelpers
+import flext_tests
+from flext_tests import _utilities, p
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
 
 if sys.platform == "win32":
     import msvcrt
@@ -72,9 +76,9 @@ class FlextTestsUtilitiesTestContext:
                 f"--basetemp={basetemp}",
                 *(str(argument) for argument in args),
             ),
-            m.Cli.RunRequest(
+            flext_tests.m.Cli.RunRequest(
                 check=False,
-                output=c.Cli.ProcessOutputMode.FILE,
+                output=flext_tests.c.Cli.ProcessOutputMode.FILE,
                 output_file=stdout,
                 stderr_file=stderr,
                 cwd=pytester.path,
@@ -131,7 +135,7 @@ class FlextTestsUtilitiesTestContext:
         code = 0
         try:
             with (
-                FlextTestsUtilitiesConfigHelpers.env_vars_context({
+                _utilities.FlextTestsUtilitiesConfigHelpers.env_vars_context({
                     "TERM": "dumb",
                     **(env or {}),
                 }),
@@ -145,8 +149,8 @@ class FlextTestsUtilitiesTestContext:
         finally:
             for number, handler in previous_handlers.items():
                 signal.signal(number, handler)
-        return m.Cli.CommandOutput(
-            outcome=m.Cli.ProcessOutcome(
+        return flext_tests.m.Cli.CommandOutput(
+            outcome=flext_tests.m.Cli.ProcessOutcome(
                 raw_return_code=code,
                 timed_out=False,
                 forwarded_signal=None,
@@ -270,7 +274,7 @@ class FlextTestsUtilitiesTestContext:
             if root is None:
                 msg = "Session runtime requires its provisioned root"
                 raise ValueError(msg)
-            environment = root / c.VENV_DIR_NAME
+            environment = root / flext_tests.c.VENV_DIR_NAME
             self._assert_owned(environment)
             if not (environment / "pyvenv.cfg").is_file():
                 msg = "Session runtime requires its own physical environment"
@@ -289,7 +293,7 @@ class FlextTestsUtilitiesTestContext:
                 if baseline.exists():
                     continue
                 ignore = (
-                    shutil.ignore_patterns(c.VENV_DIR_NAME)
+                    shutil.ignore_patterns(flext_tests.c.VENV_DIR_NAME)
                     if target == self._root
                     else None
                 )
@@ -311,10 +315,13 @@ class FlextTestsUtilitiesTestContext:
                 raise ValueError(msg)
             for target, baseline in targets:
                 self._assert_owned(target)
-                self._assert_owned(root / c.VENV_DIR_NAME)
+                self._assert_owned(root / flext_tests.c.VENV_DIR_NAME)
                 target.mkdir(parents=True, exist_ok=True)
                 for child in target.iterdir():
-                    if target == self._root and child.name == c.VENV_DIR_NAME:
+                    if (
+                        target == self._root
+                        and child.name == flext_tests.c.VENV_DIR_NAME
+                    ):
                         continue
                     if child.is_dir() and not child.is_symlink():
                         shutil.rmtree(child)
@@ -421,7 +428,9 @@ class FlextTestsUtilitiesTestContext:
             timeout_seconds: float | None = None,
         ) -> None:
             if sys.platform == "win32" and (shared or timeout_seconds is not None):
-                msg = c.Tests.ERR_FILE_LOCK_POSIX_ONLY.format(path=lock_file)
+                msg = flext_tests.c.Tests.ERR_FILE_LOCK_POSIX_ONLY.format(
+                    path=lock_file
+                )
                 raise ValueError(msg)
             self.lock_file = lock_file
             self.shared = shared
@@ -432,9 +441,9 @@ class FlextTestsUtilitiesTestContext:
         def mode(self) -> str:
             """Lock mode name used in diagnostics."""
             return (
-                c.Tests.FILE_LOCK_MODE_SHARED
+                flext_tests.c.Tests.FILE_LOCK_MODE_SHARED
                 if self.shared
-                else c.Tests.FILE_LOCK_MODE_EXCLUSIVE
+                else flext_tests.c.Tests.FILE_LOCK_MODE_EXCLUSIVE
             )
 
         def __enter__(self) -> None:
@@ -477,13 +486,13 @@ class FlextTestsUtilitiesTestContext:
                     fcntl.flock(descriptor, self._posix_flags() | fcntl.LOCK_NB)
                 except BlockingIOError:
                     if time.monotonic() >= deadline:
-                        msg = c.Tests.ERR_FILE_LOCK_TIMEOUT.format(
+                        msg = flext_tests.c.Tests.ERR_FILE_LOCK_TIMEOUT.format(
                             mode=self.mode,
                             path=self.lock_file,
                             timeout=timeout,
                         )
                         raise TimeoutError(msg) from None
-                    time.sleep(c.Tests.FILE_LOCK_POLL_SECONDS)
+                    time.sleep(flext_tests.c.Tests.FILE_LOCK_POLL_SECONDS)
                 else:
                     return
 
