@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import flext_infra
 from flext_infra import u as infra_u
 
 import tests
@@ -99,7 +100,9 @@ class TestsFlextTestsEnforcementDispatcher:
             f"dependencies = [\n{declared}]\n",
             encoding="utf-8",
         )
-        u.Cli.run([*c.Cli.GIT_INIT_COMMAND, str(project)]).unwrap()
+        flext_infra.u.Infra.git_init(
+            flext_infra.m.Infra.GitRepoRequest(repo_root=project),
+        ).unwrap()
         (project / ".venv").symlink_to(Path(sys.prefix), target_is_directory=True)
         (project / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
         (project / "test_probe.py").write_text(

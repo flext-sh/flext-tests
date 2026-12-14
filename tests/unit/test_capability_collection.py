@@ -10,6 +10,7 @@ from __future__ import annotations
 import socket
 from collections.abc import Generator
 
+import flext_infra
 from flext_infra import config
 
 import tests
@@ -31,8 +32,8 @@ class TestsFlextTestsCapabilityCollection:
 
         """
         pytester.makepyprojecttoml("[tool.pytest.ini_options]\n")
-        u.Cli.run(
-            [*c.Cli.GIT_INIT_COMMAND, str(pytester.path)],
+        flext_infra.u.Infra.git_init(
+            flext_infra.m.Infra.GitRepoRequest(repo_root=pytester.path),
         ).unwrap()
         pytester.makeconftest(
             "import pytest\n"

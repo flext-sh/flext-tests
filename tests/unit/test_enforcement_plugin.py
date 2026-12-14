@@ -20,6 +20,7 @@ from importlib.metadata import EntryPoint, distribution
 from inspect import getattr_static
 from pathlib import Path
 
+import flext_infra
 import pytest
 from flext_infra import config
 
@@ -355,7 +356,9 @@ class TestsFlextTestsEnforcementPlugin:
             "dependencies = []\n",
             encoding="utf-8",
         )
-        u.Cli.run([*c.Cli.GIT_INIT_COMMAND, str(project)]).unwrap()
+        flext_infra.u.Infra.git_init(
+            flext_infra.m.Infra.GitRepoRequest(repo_root=project),
+        ).unwrap()
         (project / ".venv").symlink_to(Path(sys.prefix), target_is_directory=True)
         missing = u.Tests.infra_rule_findings(
             project, required_rule_ids=frozenset({"no-such-rule"})
