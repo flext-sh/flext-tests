@@ -1,4 +1,8 @@
-"""Lazy imports for _starlette."""
+"""Starlette types for deferred annotations.
+
+Copyright (c) 2026 FLEXT Team. All rights reserved.
+SPDX-License-Identifier: MIT
+"""
 
 from __future__ import annotations
 
