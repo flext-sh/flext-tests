@@ -31,7 +31,7 @@ overrides = [
     { name = "flext-cli", git = "https://github.com/flext-sh/flext-cli.git?rev=0.12.0-dev" },
     { name = "flext-core", git = "https://github.com/flext-sh/flext-core.git?rev=0.12.0-dev" },
     { name = "flext-infra", git = "https://github.com/flext-sh/flext-infra.git?rev=0.12.0-dev" },
-    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=fcfb49b1506c81e28635576017a9733a4b884b8d" },
+    { name = "rope", git = "https://github.com/marlon-costa-dc/rope.git?rev=f55a60d85ae54767f5211b6b608730b2c0542cd1" },
 ]
 excludes = [
     { package = { name = "flext-cli" }, dependencies = ["flext-tests"] },
@@ -1722,7 +1722,7 @@ wheels = [
 [[package]]
 name = "rope"
 version = "1.15.2+dc.13"
-source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=fcfb49b1506c81e28635576017a9733a4b884b8d#fcfb49b1506c81e28635576017a9733a4b884b8d" }
+source = { git = "https://github.com/marlon-costa-dc/rope.git?rev=f55a60d85ae54767f5211b6b608730b2c0542cd1#f55a60d85ae54767f5211b6b608730b2c0542cd1" }
 dependencies = [
     { name = "pytoolconfig", extra = ["global"] },
 ]
