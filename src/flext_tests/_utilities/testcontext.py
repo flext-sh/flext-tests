@@ -20,7 +20,7 @@ from pathlib import Path
 from threading import current_thread, get_ident, main_thread
 from typing import TYPE_CHECKING, BinaryIO
 
-import pytest
+import flext_infra
 from flext_cli import u as flext_cli_u
 
 import flext_tests
@@ -41,9 +41,9 @@ class FlextTestsUtilitiesTestContext:
 
     @staticmethod
     def pytest_subprocess(
-        pytester: pytest.Pytester,
+        pytester: flext_infra.FlextInfraTestRunner.nodes.Pytester,
         *args: str | Path,
-    ) -> pytest.RunResult:
+    ) -> flext_infra.FlextInfraTestRunner.nodes.RunResult:
         """Run an isolated pytest consumer through the canonical process owner.
 
         Preserve pytester's sandbox, interpreter, explicit plugins, inherited
@@ -89,7 +89,7 @@ class FlextTestsUtilitiesTestContext:
                 },
             ),
         ).unwrap()
-        return pytest.RunResult(
+        return flext_infra.FlextInfraTestRunner.nodes.RunResult(
             output.outcome.raw_return_code,
             stdout.read_text(encoding="utf-8").splitlines(),
             stderr.read_text(encoding="utf-8").splitlines(),

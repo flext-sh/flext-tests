@@ -8,19 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Sized
 from operator import ge, gt, le, lt
-from typing import TYPE_CHECKING, Final
-
-import pytest
+from typing import TYPE_CHECKING
 
 import flext_tests
 from flext_tests import _utilities
 
 if TYPE_CHECKING:
     from flext_tests import p
-
-
-ApproxBase: Final[type] = type(pytest.approx(0))
-"""Approximation sentinel base resolved through pytest's public ``approx`` API."""
 
 
 class FlextTestsUtilitiesMatchersTypeguards:

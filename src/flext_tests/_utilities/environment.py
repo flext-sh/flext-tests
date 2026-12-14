@@ -10,7 +10,7 @@ import socket
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-import pytest
+import flext_infra
 from dotenv import dotenv_values
 from flext_cli import u
 
@@ -86,9 +86,9 @@ class FlextTestsUtilitiesEnvironment:
                 host = url.hostname
                 port = url.port
             except ValueError:
-                raise pytest.UsageError(msg) from None
+                raise flext_infra.FlextInfraTestRunner.nodes.UsageError(msg) from None
             if not url.scheme or not host:
-                raise pytest.UsageError(msg)
+                raise flext_infra.FlextInfraTestRunner.nodes.UsageError(msg)
             if port is None:
                 port = {
                     "http": flext_tests.c.HTTP_PORT,
@@ -100,7 +100,7 @@ class FlextTestsUtilitiesEnvironment:
                 port is None
                 or not flext_tests.c.MIN_PORT <= port <= flext_tests.c.MAX_PORT
             ):
-                raise pytest.UsageError(msg)
+                raise flext_infra.FlextInfraTestRunner.nodes.UsageError(msg)
             endpoint = (host, port)
         if endpoint is None:
             return None

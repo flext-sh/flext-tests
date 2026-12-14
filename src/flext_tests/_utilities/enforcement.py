@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import pytest
 from flext_infra import p as infra_p, u as infra_u
 from flext_infra.codemod import FlextInfraModGateEngine
 
@@ -19,6 +18,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
     from typing import ClassVar
+
+    import pytest
 
     from flext_tests import p
 
