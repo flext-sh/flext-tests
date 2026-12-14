@@ -9,10 +9,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Sized
-from typing import Never
+from typing import TYPE_CHECKING
 
-from flext_tests import c, p
-from flext_tests._utilities import FlextTestsUtilitiesPayload
+import flext_tests
+from flext_tests import _utilities
+
+if TYPE_CHECKING:
+    from typing import Never
+
+    from flext_tests import p
 
 
 class FlextTestsUtilitiesMatchersAssertions:
@@ -57,7 +62,7 @@ class FlextTestsUtilitiesMatchersAssertions:
             AssertionError: Always.
 
         """
-        native = FlextTestsUtilitiesPayload.to_match_value(
+        native = _utilities.FlextTestsUtilitiesPayload.to_match_value(
             payload,
         )
         if isinstance(native, Sized):
@@ -75,7 +80,7 @@ class FlextTestsUtilitiesMatchersAssertions:
             case int() as exact_length:
                 raise AssertionError(
                     msg
-                    or c.Tests.ERR_LEN_EXACT_FAILED.format(
+                    or flext_tests.c.Tests.ERR_LEN_EXACT_FAILED.format(
                         expected=exact_length,
                         actual=actual_len,
                     ),
@@ -83,7 +88,7 @@ class FlextTestsUtilitiesMatchersAssertions:
             case (min_length, max_length):
                 raise AssertionError(
                     msg
-                    or c.Tests.ERR_LEN_RANGE_FAILED.format(
+                    or flext_tests.c.Tests.ERR_LEN_RANGE_FAILED.format(
                         min=min_length,
                         max=max_length,
                         actual=actual_len,

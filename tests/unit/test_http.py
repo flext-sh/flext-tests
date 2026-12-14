@@ -6,7 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import t, tm, u
+from typing import TYPE_CHECKING
+
+import tests
+
+if TYPE_CHECKING:
+    from tests import t
 
 
 class TestsFlextTestsHttp:
@@ -15,22 +20,22 @@ class TestsFlextTestsHttp:
     @staticmethod
     def test_get_captures_json_status_and_content_type() -> None:
         """A JSON route returns the typed body, text and media type."""
-        response = u.Tests.http_get(TestsFlextTestsHttp._json_app, "/health")
+        response = tests.u.Tests.http_get(TestsFlextTestsHttp._json_app, "/health")
 
-        tm.that(response.status_code, eq=200)
-        tm.that(response.content_type, eq="application/json")
-        tm.that(response.text, eq='{"status": "ok"}')
-        tm.that(response.json_body, eq={"status": "ok"})
+        tests.tm.that(response.status_code, eq=200)
+        tests.tm.that(response.content_type, eq="application/json")
+        tests.tm.that(response.text, eq='{"status": "ok"}')
+        tests.tm.that(response.json_body, eq={"status": "ok"})
 
     @staticmethod
     def test_get_leaves_json_empty_for_plain_text() -> None:
         """A text route keeps the parsed JSON body unset."""
-        response = u.Tests.http_get(TestsFlextTestsHttp._text_app, "/info")
+        response = tests.u.Tests.http_get(TestsFlextTestsHttp._text_app, "/info")
 
-        tm.that(response.status_code, eq=200)
-        tm.that(response.content_type, eq="text/plain")
-        tm.that(response.text, eq="ready")
-        tm.that(response.json_body, none=True)
+        tests.tm.that(response.status_code, eq=200)
+        tests.tm.that(response.content_type, eq="text/plain")
+        tests.tm.that(response.text, eq="ready")
+        tests.tm.that(response.json_body, none=True)
 
     @staticmethod
     async def _lifespan(

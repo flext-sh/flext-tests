@@ -10,13 +10,17 @@ import sys
 from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Annotated, ClassVar, Self, TypeAliasType, cast
+from typing import TYPE_CHECKING, Annotated, ClassVar, TypeAliasType, cast
 
 from flext_cli import m
 
 from flext_tests import c, p, t
 from flext_tests._models import FlextTestsModelsFlextBase
 from flext_tests._utilities import FlextTestsUtilitiesPayload
+
+if TYPE_CHECKING:
+    from typing import Self
+
 
 type MatchExpectedValue = (
     FlextTestsModelsFlextBase.Payload

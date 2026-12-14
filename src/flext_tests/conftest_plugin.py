@@ -17,11 +17,10 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableMapping
-from importlib import import_module
-from inspect import getmembers, isclass
 from typing import TYPE_CHECKING
 
-from flext_tests import c
+from flext_tests import _constants, _fixtures
+from flext_tests._fixtures import _enforcement
 
 if TYPE_CHECKING:
     import pytest
@@ -34,7 +33,7 @@ class FlextTestsConftestPlugin:
     def pytest_addoption(parser: pytest.Parser) -> None:
         """Register shared runner configuration before pytest validates it."""
         parser.addini(
-            c.Tests.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION,
+            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION,
             "Config-owned timeout in seconds for items explicitly marked slow.",
             default="",
         )
@@ -45,9 +44,7 @@ class FlextTestsConftestPlugin:
         items: list[pytest.Item],
     ) -> None:
         """Apply the shared slow policy through its existing timing owner."""
-        dispatcher = import_module(
-            c.Tests.ENFORCEMENT_DISPATCHER_MODULE,
-        ).FlextTestsEnforcementDispatcher
+        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
         dispatcher.apply_slow_budget(config, items)
 
     @staticmethod
@@ -67,43 +64,28 @@ class FlextTestsConftestPlugin:
 
     @staticmethod
     def pytest_configure(config: pytest.Config) -> None:
-        """Register fixture plugins after startup instrumentation is active.
+        """Register the declared fixture owners after coverage starts.
 
         Raises:
-            ValueError: If a fixture module declares more than one owner or a
-                required fixture plugin is blocked from registration.
+            ValueError: If a required fixture plugin is blocked.
 
         """
-        # Import at configure time, after pytest-cov starts measuring. The module
-        # name avoids the settings fixture shadowing its submodule attribute.
-        for fixture_module in c.Tests.FIXTURE_PLUGIN_MODULES:
-            module = import_module(fixture_module)
-            owners = [
-                owner
-                for _, owner in getmembers(module, isclass)
-                if owner.__module__ == module.__name__
-            ]
-            if len(owners) != 1:
-                msg = (
-                    f"{fixture_module} must declare exactly one plugin owner; "
-                    f"found {len(owners)}"
-                )
-                raise ValueError(msg)
-            owner = owners[0]
-            # Pytest owns fixture descriptor binding. Rewriting its private
-            # function removes staticmethod semantics and binds a false `self`.
-            if isinstance(config.pluginmanager.get_plugin(fixture_module), owner):
+        manager = config.pluginmanager
+        for owner in (
+            _fixtures.FlextTestsSettingsFixtures,
+            _fixtures.FlextTestsNamespaceFixtures,
+            _fixtures.FlextTestsScratchStoragePlugin,
+            _fixtures.FlextTestsFixtureTreesFixtures,
+        ):
+            name = owner.__module__
+            if isinstance(manager.get_plugin(name), owner):
                 continue
-            if config.pluginmanager.register(owner(), fixture_module) is None:
-                msg = f"required fixture plugin is blocked: {fixture_module}"
+            if manager.register(owner(), name) is None:
+                msg = f"required fixture plugin is blocked: {name}"
                 raise ValueError(msg)
-        # Prerequisites skip before fixtures; real service failures stay failures.
-        if not config.pluginmanager.hasplugin(c.Tests.CAPABILITY_PLUGIN_MODULE):
-            capability = import_module(c.Tests.CAPABILITY_PLUGIN_MODULE)
-            config.pluginmanager.register(
-                capability.FlextTestsCapabilityPlugin(),
-                c.Tests.CAPABILITY_PLUGIN_MODULE,
-            )
+        capability = _fixtures.FlextTestsCapabilityPlugin
+        if not manager.hasplugin(capability.__module__):
+            manager.register(capability(), capability.__module__)
 
 
 # The optional static-enforcement adapter owns its own hooks and options;

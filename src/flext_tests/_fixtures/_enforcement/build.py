@@ -6,14 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from flext_tests import m, p, u
-from flext_tests._fixtures._enforcement import (
-    FlextTestsEnforcementValidators,
-    FlextTestsFixturesEnforcementCollector,
-)
+import flext_tests
+from flext_tests import m
+from flext_tests._fixtures import _enforcement
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_tests import p
+
 
 if TYPE_CHECKING:
     import pytest
@@ -34,7 +37,7 @@ class FlextTestsEnforcementBuilder:
         repository_root = cfg.repository_root
         if repository_root is None:
             return []
-        project_names = u.Tests.collected_project_names(
+        project_names = flext_tests.u.Tests.collected_project_names(
             items=collected_items,
             repository_root=repository_root,
         )
@@ -42,7 +45,7 @@ class FlextTestsEnforcementBuilder:
         # rule catalog read; building it otherwise feeds nothing.
         if not project_names:
             return []
-        rules = u.Tests.active_rules(cfg)
+        rules = flext_tests.u.Tests.active_rules(cfg)
         # Catalog rows naming engine rules, plus included ids the catalog does
         # not own (engine rule ids), must all be declared by the engine.
         required_rule_ids = frozenset({
@@ -56,7 +59,7 @@ class FlextTestsEnforcementBuilder:
         })
         engine_selected = not cfg.include or bool(required_rule_ids)
         context = m.Tests.EnforcementBuildContext(
-            infra_findings=u.Tests.infra_rule_findings(
+            infra_findings=flext_tests.u.Tests.infra_rule_findings(
                 repository_root,
                 project_names=project_names,
                 required_rule_ids=required_rule_ids,
@@ -65,12 +68,12 @@ class FlextTestsEnforcementBuilder:
             else None,
             project_names=project_names,
         )
-        collector = FlextTestsFixturesEnforcementCollector.from_parent(
+        collector = _enforcement.FlextTestsFixturesEnforcementCollector.from_parent(
             parent=session,
             name="flext-enforcement",
         )
         return [
-            *FlextTestsEnforcementValidators.build_infra_rule_items(
+            *_enforcement.FlextTestsEnforcementValidators.build_infra_rule_items(
                 collector,
                 cfg,
                 context,

@@ -6,15 +6,22 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-import pytest
 from flext_infra import p as infra_p, u as infra_u
 from flext_infra.codemod import FlextInfraModGateEngine
 
-from flext_tests import c, m, p, r
+import flext_tests
+from flext_tests import m
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+    from typing import ClassVar
+
+    import pytest
+
+    from flext_tests import p
 
 
 class FlextTestsUtilitiesEnforcement:
@@ -95,11 +102,11 @@ class FlextTestsUtilitiesEnforcement:
             if (repository_root / "pyproject.toml").exists():
                 project_names = frozenset({""})
             else:
-                return r[infra_p.Infra.ModScanReport].fail(
+                return flext_tests.r[infra_p.Infra.ModScanReport].fail(
                     "enforcement requires at least one collected project to scan",
                 )
         elif not project_names:
-            return r[infra_p.Infra.ModScanReport].fail(
+            return flext_tests.r[infra_p.Infra.ModScanReport].fail(
                 "enforcement requires at least one collected project to scan",
             )
         reports: list[infra_p.Infra.ModScanReport] = []
@@ -114,7 +121,9 @@ class FlextTestsUtilitiesEnforcement:
                 with infra_u.Infra.codemod_workspace_snapshot(project_root) as snapshot:
                     planned = infra_u.Infra.codemod_rule_plan(snapshot)
                 if planned.failure:
-                    return r[infra_p.Infra.ModScanReport].from_failure(planned)
+                    return flext_tests.r[infra_p.Infra.ModScanReport].from_failure(
+                        planned
+                    )
                 plan = planned.value
                 cls._plan_cache[cache_key] = plan
             missing = sorted(
@@ -122,7 +131,7 @@ class FlextTestsUtilitiesEnforcement:
             )
             if missing:
                 display_name = project_name or project_root.name
-                return r[infra_p.Infra.ModScanReport].fail(
+                return flext_tests.r[infra_p.Infra.ModScanReport].fail(
                     "enforcement names flext-infra rules that config/rules does not "
                     f"declare for {display_name}: {', '.join(missing)}",
                 )
@@ -132,9 +141,9 @@ class FlextTestsUtilitiesEnforcement:
                 selection=plan,
             )
             if scanned.failure:
-                return r[infra_p.Infra.ModScanReport].from_failure(scanned)
+                return flext_tests.r[infra_p.Infra.ModScanReport].from_failure(scanned)
             reports.append(scanned.value)
-        return r[infra_p.Infra.ModScanReport].ok(
+        return flext_tests.r[infra_p.Infra.ModScanReport].ok(
             FlextInfraModGateEngine.recounted(
                 tuple(entry for report in reports for entry in report.entries),
                 native_artifacts=tuple(
@@ -157,9 +166,9 @@ class FlextTestsUtilitiesEnforcement:
             return None
         project_root = repository_root / parts[0]
         if (
-            parts[0].startswith(c.Tests.ENFORCEMENT_PROJECT_PREFIX)
+            parts[0].startswith(flext_tests.c.Tests.ENFORCEMENT_PROJECT_PREFIX)
             and project_root.is_dir()
-            and (project_root / c.PYPROJECT_FILENAME).is_file()
+            and (project_root / flext_tests.c.PYPROJECT_FILENAME).is_file()
         ):
             return parts[0]
         return None

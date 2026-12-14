@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING
 import pytest
 from flext_core import FlextContainer, FlextContext, FlextSettings
 
-from flext_tests import FlextTestsSettings, c, m, t, u
+import flext_tests
+from flext_tests import FlextTestsSettings, t
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -46,7 +47,7 @@ class FlextTestsSettingsFixtures:
 
         """
         directory = tmp_path_factory.mktemp(run_namespace.token)
-        runtime = u.Tests.SessionRuntime(directory, storage=scratch_root)
+        runtime = flext_tests.u.Tests.SessionRuntime(directory, storage=scratch_root)
         try:
             yield runtime
         finally:
@@ -185,19 +186,19 @@ class FlextTestsSettingsFixtures:
             None: While the DEBUG selection is active.
 
         """
-        original_settings = u.logging_settings()
-        original_options = u.logging_options()
+        original_settings = flext_tests.u.logging_settings()
+        original_options = flext_tests.u.logging_options()
         try:
-            selected = u.resolve_logging_settings(
-                log_level=c.LogLevel.DEBUG, trace=logging_trace
+            selected = flext_tests.u.resolve_logging_settings(
+                log_level=flext_tests.c.LogLevel.DEBUG, trace=logging_trace
             )
-            u.configure_structlog(
-                settings=m.StructlogOptions(async_logging=False),
+            flext_tests.u.configure_structlog(
+                settings=flext_tests.m.StructlogOptions(async_logging=False),
                 runtime_settings=selected,
             )
             yield
         finally:
-            u.configure_structlog(
+            flext_tests.u.configure_structlog(
                 settings=original_options, runtime_settings=original_settings
             )
 

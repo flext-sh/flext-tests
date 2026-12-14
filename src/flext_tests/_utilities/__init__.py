@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from flext_tests._utilities.matchers import FlextTestsUtilitiesMatchers
     from flext_tests._utilities.namespace import FlextTestsUtilitiesNamespace
     from flext_tests._utilities.payload import FlextTestsUtilitiesPayload
-    from flext_tests._utilities.pytest_surface import FlextTestsUtilitiesPytest
     from flext_tests._utilities.result import FlextTestsUtilitiesResult
     from flext_tests._utilities.scratch_storage import FlextTestsUtilitiesScratchStorage
     from flext_tests._utilities.settings import FlextTestsUtilitiesConfigHelpers
@@ -53,7 +52,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsUtilitiesMatchers": ".matchers",
     "FlextTestsUtilitiesNamespace": ".namespace",
     "FlextTestsUtilitiesPayload": ".payload",
-    "FlextTestsUtilitiesPytest": ".pytest_surface",
     "FlextTestsUtilitiesResult": ".result",
     "FlextTestsUtilitiesScratchStorage": ".scratch_storage",
     "FlextTestsUtilitiesTestContext": ".testcontext",
@@ -75,7 +73,6 @@ __all__ = (
     "FlextTestsUtilitiesMatchers",
     "FlextTestsUtilitiesNamespace",
     "FlextTestsUtilitiesPayload",
-    "FlextTestsUtilitiesPytest",
     "FlextTestsUtilitiesResult",
     "FlextTestsUtilitiesScratchStorage",
     "FlextTestsUtilitiesTestContext",

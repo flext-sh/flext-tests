@@ -10,7 +10,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import (
-    Callable,
     Iterable,
     KeysView,
     Mapping,
@@ -31,14 +30,19 @@ from types import (
     ModuleType,
     UnionType,
 )
-from typing import TYPE_CHECKING, ClassVar, TypeAliasType, cast
+from typing import TYPE_CHECKING, TypeAliasType, cast
 
 from flext_cli import m
 from flext_core import u
 
 import flext_tests
-from flext_tests import c, p, t
+from flext_tests import p, t
 from flext_tests._models import FlextTestsModelsFlextBase
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import ClassVar
+
 
 if TYPE_CHECKING:
     from flext_tests._models import FlextTestsModelsMatchers
@@ -246,7 +250,7 @@ class FlextTestsUtilitiesPayload:
                     key=deterministic_key,
                 ),
             )
-        for kind, sequence_type in c.Tests.PAYLOAD_COLLECTION_TYPES.items():
+        for kind, sequence_type in flext_tests.c.Tests.PAYLOAD_COLLECTION_TYPES.items():
             if isinstance(value, sequence_type):
                 return FlextTestsModelsFlextBase.Payload(
                     kind=cast("t.Tests.PayloadKind", kind),

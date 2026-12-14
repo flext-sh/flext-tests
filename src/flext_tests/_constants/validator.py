@@ -6,8 +6,11 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import ClassVar
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import ClassVar
 
 
 class FlextTestsConstantsValidator:
@@ -57,19 +60,6 @@ class FlextTestsConstantsValidator:
     """pytest-timeout option carrying the ordinary per-item limit in seconds."""
     ENFORCEMENT_CALL_PHASE: ClassVar[str] = "call"
     """Report phase whose native duration the slow report measures."""
-    ENFORCEMENT_DISPATCHER_MODULE: ClassVar[str] = (
-        "flext_tests._fixtures._enforcement.dispatcher"
-    )
-    """Module the ``pytest11`` enforcement adapter resolves inside its hooks."""
-    FIXTURE_PLUGIN_MODULES: ClassVar[Sequence[str]] = (
-        "flext_tests._fixtures.settings",
-        "flext_tests._fixtures.namespace",
-        "flext_tests._fixtures.scratch_storage",
-        "flext_tests._fixtures.fixture_trees",
-    )
-    """Fixture modules the ``pytest11`` fixture adapter registers at configure."""
-    CAPABILITY_PLUGIN_MODULE: ClassVar[str] = "flext_tests._fixtures.connectivity"
-    """Module owning the capability-gating plugin and its registration name."""
 
 
 __all__: list[str] = ["FlextTestsConstantsValidator"]

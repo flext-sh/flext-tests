@@ -16,13 +16,21 @@ import importlib
 import importlib.metadata
 import importlib.util
 import inspect
-from collections.abc import Iterator, Mapping, MutableMapping
+from collections.abc import Mapping, MutableMapping
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 from flext_cli import u
 
-from flext_tests import c, p, tm
+import flext_tests
+from flext_tests import c
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from typing import ClassVar
+
+    from flext_tests import p
+
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -178,7 +186,7 @@ class FlextTestsUtilitiesFlextGovernance:
                             str(module_path.relative_to(self._package_root().parent)),
                         )
                         break
-            tm.that(
+            flext_tests.tm.that(
                 violations,
                 eq=[],
                 msg=f"Module-level logger assignments are forbidden: {violations}",
@@ -202,7 +210,7 @@ class FlextTestsUtilitiesFlextGovernance:
                         f"{module_path.relative_to(self._package_root().parent)}: "
                         f"{unexpected_functions}",
                     )
-            tm.that(
+            flext_tests.tm.that(
                 violations,
                 eq=[],
                 msg=(

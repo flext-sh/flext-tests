@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, override
 
 import pytest
 
-from flext_tests._fixtures._enforcement import FlextTestsFixturesEnforcementError
-from flext_tests._protocols.enforcement import FlextTestsProtocolsEnforcement
+from flext_tests._fixtures import _enforcement
+from flext_tests._protocols import FlextTestsProtocolsEnforcement
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -50,7 +50,7 @@ class FlextTestsEnforcementItem(
             f"{self._rule_id} ({self._severity}) in {self._project}: "
             f"{len(self._violations)} violation(s)"
         )
-        raise FlextTestsFixturesEnforcementError(
+        raise _enforcement.FlextTestsFixturesEnforcementError(
             "\n".join([header, *(f"  - {line}" for line in self._violations)]),
         )
 

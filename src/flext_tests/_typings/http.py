@@ -6,19 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from starlette.types import ASGIApp, Receive, Scope, Send
+from flext_tests import _typings
 
 
 class FlextTestsTypesHttp:
     """ASGI contracts the test toolkit accepts without importing a client."""
 
-    type AsgiApp = ASGIApp
-    type AsgiScope = Scope
-    type AsgiReceive = Receive
-    type AsgiSend = Send
+    type AsgiApp = _typings.ASGIApp
+    type AsgiScope = _typings.Scope
+    type AsgiReceive = _typings.Receive
+    type AsgiSend = _typings.Send
 
 
 __all__ = ["FlextTestsTypesHttp"]

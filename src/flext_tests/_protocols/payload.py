@@ -6,12 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from flext_core import p
 
 from flext_tests._typings import FlextTestsTypesBase
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
 
 
 class FlextTestsProtocolsPayload:

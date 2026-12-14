@@ -9,15 +9,17 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_cli import u
 
-from flext_tests import c, m, p, r, t
-from flext_tests._utilities._files import (
-    FlextTestsUtilitiesFilesAssertions,
-    FlextTestsUtilitiesFilesSize,
-)
+import flext_tests
+from flext_tests import m, p, t
+from flext_tests._utilities import _files
+from flext_tests._utilities._files import FlextTestsUtilitiesFilesAssertions
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class FlextTestsUtilitiesFilesInfo(FlextTestsUtilitiesFilesAssertions):
@@ -53,19 +55,21 @@ class FlextTestsUtilitiesFilesInfo(FlextTestsUtilitiesFilesAssertions):
                 "parse_content": parse_content,
                 "validate_model": validate_model,
             })
-        except c.EXC_BASIC_TYPE as exc:
-            return r[p.Tests.FileInfo].fail(
+        except flext_tests.c.EXC_BASIC_TYPE as exc:
+            return flext_tests.r[p.Tests.FileInfo].fail(
                 f"Invalid parameters for file info: {exc}",
                 exception=exc,
             )
         if not params.path.exists():
-            return r[p.Tests.FileInfo].ok(
+            return flext_tests.r[p.Tests.FileInfo].ok(
                 m.Tests.FileInfo(exists=False, path=params.path),
             )
         try:
-            return r[p.Tests.FileInfo].ok(self._build_file_info(params))
+            return flext_tests.r[p.Tests.FileInfo].ok(self._build_file_info(params))
         except OSError as e:
-            return r[p.Tests.FileInfo].fail(c.Tests.ERROR_INFO.format(error=e))
+            return flext_tests.r[p.Tests.FileInfo].fail(
+                flext_tests.c.Tests.ERROR_INFO.format(error=e)
+            )
 
     def _build_file_info(self, params: p.Tests.InfoParams) -> p.Tests.FileInfo:
         """Build a ``FileInfo`` model for an existing path.
@@ -76,7 +80,7 @@ class FlextTestsUtilitiesFilesInfo(FlextTestsUtilitiesFilesAssertions):
         """
         stat = params.path.stat()
         size = stat.st_size
-        size_human = FlextTestsUtilitiesFilesSize.format_size(size)
+        size_human = _files.FlextTestsUtilitiesFilesSize.format_size(size)
         text, lines, is_empty, first_line, encoding = self._read_info_text(
             params.path,
             size,
@@ -84,7 +88,9 @@ class FlextTestsUtilitiesFilesInfo(FlextTestsUtilitiesFilesAssertions):
         fmt: str = "unknown"
         if params.detect_fmt:
             detected = u.Cli.files_detect_format_from_path(params.path, "auto")
-            fmt = detected if detected in c.Tests.KNOWN_FORMATS else "unknown"
+            fmt = (
+                detected if detected in flext_tests.c.Tests.KNOWN_FORMATS else "unknown"
+            )
         permissions = stat.st_mode
         is_readonly = not permissions & 128
         sha256 = u.Cli.sha256_file(params.path) if params.compute_hash else None
@@ -123,15 +129,22 @@ class FlextTestsUtilitiesFilesInfo(FlextTestsUtilitiesFilesAssertions):
         """
         try:
             text = path.read_text(
-                encoding=c.Tests.DEFAULT_ENCODING, errors=c.MergeStrategy.REPLACE
+                encoding=flext_tests.c.Tests.DEFAULT_ENCODING,
+                errors=flext_tests.c.MergeStrategy.REPLACE,
             )
             lines = text.count("\n") + 1 if text else 0
             is_empty = not text.strip()
             first_line = text.split("\n")[0] if text else ""
         except UnicodeDecodeError:
-            return ("", 0, size == 0, "", c.Tests.DEFAULT_BINARY_ENCODING)
+            return ("", 0, size == 0, "", flext_tests.c.Tests.DEFAULT_BINARY_ENCODING)
         else:
-            return (text, lines, is_empty, first_line, c.Tests.DEFAULT_ENCODING)
+            return (
+                text,
+                lines,
+                is_empty,
+                first_line,
+                flext_tests.c.Tests.DEFAULT_ENCODING,
+            )
 
     def _parse_content_metadata(
         self,

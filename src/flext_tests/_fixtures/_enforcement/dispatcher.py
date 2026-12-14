@@ -3,7 +3,7 @@
 Activation resolves from the pytest options, the rootdir, the workspace
 markers and, outside a workspace, the project manifest. The module itself stays
 import-light: the enforcement catalog, its models and the builder load through
-the deferred ``import_module`` form
+the generated package exports
 only once a governed session reaches them, so every pytest process that
 enforcement does not govern (a nested runner project, a sandbox, a worker
 outside the workspace) starts without importing the full facade tree.
@@ -17,16 +17,21 @@ from __future__ import annotations
 import math
 import re
 import tomllib
-from importlib import import_module
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import pytest
 
 # The letter facades are imported only by the methods of a governed session:
 # an ungoverned pytest process must not compose the utilities facade, which
 # would load flext_infra (see the module docstring).
-from flext_tests._constants.validator import FlextTestsConstantsValidator
+import flext_tests
+from flext_tests import _constants
+from flext_tests._fixtures import _enforcement
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
 
 if TYPE_CHECKING:
     import warnings
@@ -62,7 +67,9 @@ class FlextTestsEnforcementDispatcher:
         for candidate in (start, *start.parents):
             if all(
                 (candidate / marker).exists()
-                for marker in FlextTestsConstantsValidator.ENFORCEMENT_WORKSPACE_MARKERS
+                for marker in (
+                    _constants.FlextTestsConstantsValidator
+                ).ENFORCEMENT_WORKSPACE_MARKERS
             ):
                 return candidate
         return None
@@ -79,7 +86,7 @@ class FlextTestsEnforcementDispatcher:
             ``True`` when the manifest declares the internal project contract.
 
         """
-        constants = FlextTestsConstantsValidator
+        constants = _constants.FlextTestsConstantsValidator
         manifest = root / constants.ENFORCEMENT_PROJECT_MANIFEST
         if not manifest.is_file():
             return False
@@ -161,7 +168,7 @@ class FlextTestsEnforcementDispatcher:
             The resulting ``m.Tests.EnforcementDispatcherConfig``.
 
         """
-        models = import_module("flext_tests").m
+        models = flext_tests.m
 
         stashed = config.stash.get(cls.stash_config, None)
         if stashed is not None:
@@ -189,14 +196,18 @@ class FlextTestsEnforcementDispatcher:
         """
         raw_timeout = str(
             config.getini(
-                FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
+                _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
             )
         ).strip()
         if not raw_timeout:
             return None
         msg = (
             "FLEXT slow timeout policy: "
-            f"{FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION} must "
+            f"{
+                (
+                    _constants.FlextTestsConstantsValidator
+                ).ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
+            } must "
             f"be a positive "
             "finite number"
         )
@@ -223,8 +234,8 @@ class FlextTestsEnforcementDispatcher:
 
         """
         return (
-            FlextTestsConstantsValidator.ENFORCEMENT_SLOW_MARKER,
-            *FlextTestsConstantsValidator.ENFORCEMENT_HEAVY_TIER_MARKERS,
+            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_MARKER,
+            *_constants.FlextTestsConstantsValidator.ENFORCEMENT_HEAVY_TIER_MARKERS,
         )
 
     @classmethod
@@ -269,9 +280,7 @@ class FlextTestsEnforcementDispatcher:
         repository_root = cls.active_root(config)
         if repository_root is None or hasattr(config, "workerinput"):
             return
-        builder = import_module(
-            "flext_tests._fixtures._enforcement.build",
-        ).FlextTestsEnforcementBuilder
+        builder = _enforcement.FlextTestsEnforcementBuilder
         items.extend(
             builder.build_items(
                 session,
@@ -302,7 +311,8 @@ class FlextTestsEnforcementDispatcher:
         config = cls.session_config
         if (
             config is None
-            or report.when != FlextTestsConstantsValidator.ENFORCEMENT_CALL_PHASE
+            or report.when
+            != _constants.FlextTestsConstantsValidator.ENFORCEMENT_CALL_PHASE
             or not report.passed
         ):
             return
@@ -318,10 +328,12 @@ class FlextTestsEnforcementDispatcher:
         config: pytest.Config,
     ) -> None:
         """Print every passed item near its ordinary or slow limit."""
-        ratio = FlextTestsConstantsValidator.ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO
+        ratio = (
+            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO
+        )
         ordinary = float(
             config.getoption(
-                FlextTestsConstantsValidator.ENFORCEMENT_TIMEOUT_OPTION, None
+                _constants.FlextTestsConstantsValidator.ENFORCEMENT_TIMEOUT_OPTION, None
             )
             or 0
         )
@@ -343,7 +355,9 @@ class FlextTestsEnforcementDispatcher:
                 line = f"  {share:.0%} of the {limit:.2f}s {kind} limit "
                 near.append((share, marked, f"{line}({duration:.2f}s): {nodeid}"))
         terminalreporter.write_sep(
-            "-", FlextTestsConstantsValidator.ENFORCEMENT_SLOW_REPORT_TITLE, yellow=True
+            "-",
+            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_REPORT_TITLE,
+            yellow=True,
         )
         if not near:
             terminalreporter.write_line("no test near the ordinary or slow limit")
@@ -383,7 +397,7 @@ class FlextTestsEnforcementDispatcher:
         cfg = cls.resolve_config(config, repository_root)
         terminalreporter.write_sep("-", "flext-enforce", yellow=True)
         if not config.stash[cls.stash_standalone]:
-            active = import_module("flext_tests").u.Tests.active_rules(cfg)
+            active = flext_tests.u.Tests.active_rules(cfg)
             kinds: dict[str, int] = {}
             for rule in active:
                 kinds[rule.source.kind] = kinds.get(rule.source.kind, 0) + 1

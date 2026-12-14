@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Annotated, override
 
+import tests
 from flext_tests import FlextTestsServiceBase, FlextTestsUtilities
-from tests import m, p, r, t
+from tests import m, p, t
 
 
 class TestsFlextTestsUtilities(FlextTestsUtilities):
@@ -44,7 +45,7 @@ class TestsFlextTestsUtilities(FlextTestsUtilities):
                     The resulting ``p.Result[str]``.
 
                 """
-                return r.ok(self.port.echo("hi"))
+                return tests.r.ok(self.port.echo("hi"))
 
 
 u = TestsFlextTestsUtilities

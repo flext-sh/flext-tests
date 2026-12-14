@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from flext_tests import c, p
-from flext_tests._utilities import FlextTestsUtilitiesPayload
-from flext_tests._utilities._matchers import FlextTestsUtilitiesMatchersAssertions
+import flext_tests
+from flext_tests import _utilities, p
+from flext_tests._utilities import _matchers
 
 
 class FlextTestsUtilitiesMatchersContainment:
@@ -31,23 +31,23 @@ class FlextTestsUtilitiesMatchersContainment:
         target = (
             value
             if isinstance(value, Mapping) and not as_str
-            else FlextTestsUtilitiesPayload.to_match_value(
-                FlextTestsUtilitiesPayload.to_payload(value),
+            else _utilities.FlextTestsUtilitiesPayload.to_match_value(
+                _utilities.FlextTestsUtilitiesPayload.to_payload(value),
             )
         )
         for expectation, required in ((has, True), (lacks, False)):
             if expectation is None:
                 continue
-            operand = FlextTestsUtilitiesPayload.to_payload(
+            operand = _utilities.FlextTestsUtilitiesPayload.to_payload(
                 expectation,
             )
             items = (
                 operand.items
-                if operand.kind in {c.Action.LIST, "tuple"}
+                if operand.kind in {flext_tests.c.Action.LIST, "tuple"}
                 else (operand,)
             )
             for item in items:
-                expected = FlextTestsUtilitiesPayload.to_match_value(
+                expected = _utilities.FlextTestsUtilitiesPayload.to_match_value(
                     item,
                 )
                 if as_str:
@@ -63,19 +63,23 @@ class FlextTestsUtilitiesMatchersContainment:
                 elif isinstance(target, p.Tests.NativeSequence):
                     present = any(candidate == expected for candidate in target)
                 else:
-                    FlextTestsUtilitiesMatchersAssertions.raise_match_assertion(
-                        c.Tests.ERR_CONTAINS_FAILED
+                    (
+                        _matchers.FlextTestsUtilitiesMatchersAssertions
+                    ).raise_match_assertion(
+                        flext_tests.c.Tests.ERR_CONTAINS_FAILED
                         if required
-                        else c.Tests.ERR_LACKS_FAILED,
+                        else flext_tests.c.Tests.ERR_LACKS_FAILED,
                         msg=msg,
                         container=target,
                         item=expected,
                     )
                 if present is not required:
-                    FlextTestsUtilitiesMatchersAssertions.raise_match_assertion(
-                        c.Tests.ERR_CONTAINS_FAILED
+                    (
+                        _matchers.FlextTestsUtilitiesMatchersAssertions
+                    ).raise_match_assertion(
+                        flext_tests.c.Tests.ERR_CONTAINS_FAILED
                         if required
-                        else c.Tests.ERR_LACKS_FAILED,
+                        else flext_tests.c.Tests.ERR_LACKS_FAILED,
                         msg=msg,
                         container=target,
                         item=expected,
