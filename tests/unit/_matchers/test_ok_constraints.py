@@ -10,7 +10,8 @@ from collections.abc import Mapping
 from copy import deepcopy
 from types import UnionType
 
-from tests import c, p, r, t, tm, u
+import tests
+from tests import c, p, t, u
 
 
 class TestsFlextTestsMatchersOkConstraints:
@@ -52,13 +53,13 @@ class TestsFlextTestsMatchersOkConstraints:
     ) -> None:
         """Validate native criteria without normalizing the successful payload."""
         expected = deepcopy(payload)
-        result = r[t.JsonValue].ok(payload)
+        result = tests.r[t.JsonValue].ok(payload)
         missing = c.Tests.MatcherMissing.OMITTED
-        actual = tm.ok(
+        actual = tests.tm.ok(
             result, path=None, eq=missing, ne=missing, where=None, **criteria
         )
-        tm.that(actual is payload, truth=True)
-        tm.that(actual, eq=expected)
+        tests.tm.that(actual is payload, truth=True)
+        tests.tm.that(actual, eq=expected)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -81,10 +82,12 @@ class TestsFlextTestsMatchersOkConstraints:
         criteria: Mapping[str, p.Tests.MatcherOption],
     ) -> None:
         """Reject violated value constraints even when the result is successful."""
-        result = r[t.JsonValue].ok(payload)
+        result = tests.r[t.JsonValue].ok(payload)
         missing = c.Tests.MatcherMissing.OMITTED
         with u.Tests.raises(AssertionError):
-            tm.ok(result, path=None, eq=missing, ne=missing, where=None, **criteria)
+            tests.tm.ok(
+                result, path=None, eq=missing, ne=missing, where=None, **criteria
+            )
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -93,49 +96,55 @@ class TestsFlextTestsMatchersOkConstraints:
     def test_ok_with_type_predicate(expected_type: type[str] | UnionType) -> None:
         """Accept predicates against individual types and unions."""
         payload = "test"
-        result = r[str].ok(payload)
-        value = tm.ok(result, where=lambda value: isinstance(value, expected_type))
-        tm.that(value is payload, truth=True)
-        tm.that(value, eq="test")
+        result = tests.r[str].ok(payload)
+        value = tests.tm.ok(
+            result, where=lambda value: isinstance(value, expected_type)
+        )
+        tests.tm.that(value is payload, truth=True)
+        tests.tm.that(value, eq="test")
 
     @staticmethod
     def test_ok_with_where_parameter() -> None:
         """Preserve the value for a true predicate and reject a false predicate."""
         payload = 42
-        result = r[int].ok(payload)
-        value = tm.ok(result, where=lambda value: isinstance(value, int) and value > 0)
-        tm.that(value is payload, truth=True)
-        tm.that(value, eq=42)
+        result = tests.r[int].ok(payload)
+        value = tests.tm.ok(
+            result, where=lambda value: isinstance(value, int) and value > 0
+        )
+        tests.tm.that(value is payload, truth=True)
+        tests.tm.that(value, eq=42)
         with u.Tests.raises(AssertionError):
-            tm.ok(result, where=lambda value: isinstance(value, int) and value < 0)
+            tests.tm.ok(
+                result, where=lambda value: isinstance(value, int) and value < 0
+            )
 
     @staticmethod
     def test_ok_with_false_payload() -> None:
         """Retain a false success value and reject equality with true."""
         payload = False
-        result = r[bool].ok(payload)
-        value = tm.ok(result, eq=False)
-        tm.that(value is payload, truth=True)
-        tm.that(value, eq=False)
+        result = tests.r[bool].ok(payload)
+        value = tests.tm.ok(result, eq=False)
+        tests.tm.that(value is payload, truth=True)
+        tests.tm.that(value, eq=False)
         with u.Tests.raises(AssertionError):
-            tm.ok(result, eq=True)
+            tests.tm.ok(result, eq=True)
 
     @staticmethod
     def test_ok_with_missing_deep_predicate_path_fails_cleanly() -> None:
         """Preserve a matching deep value and report a missing predicate path."""
         payload: t.JsonMapping = {c.ContextScope.USER: {"email": "test@example.com"}}
         expected = deepcopy(payload)
-        result = r[t.JsonMapping].ok(payload)
-        actual = tm.ok(
+        result = tests.r[t.JsonMapping].ok(payload)
+        actual = tests.tm.ok(
             result,
             deep={f"{c.ContextScope.USER}.email": lambda value: isinstance(value, str)},
         )
-        tm.that(actual is payload, truth=True)
-        tm.that(actual, eq=expected)
+        tests.tm.that(actual is payload, truth=True)
+        tests.tm.that(actual, eq=expected)
         with u.Tests.raises(
             AssertionError, match=rf"Path not found: {c.ContextScope.USER}.missing"
         ):
-            tm.ok(
+            tests.tm.ok(
                 result,
                 deep={
                     f"{c.ContextScope.USER}.missing": lambda value: isinstance(
@@ -147,5 +156,8 @@ class TestsFlextTestsMatchersOkConstraints:
     @staticmethod
     def test_ok_with_path_parameter() -> None:
         """Return the selected value instead of its parent when a path is given."""
-        result = r[t.JsonMapping].ok({c.ContextScope.USER: {"name": "John"}})
-        tm.that(tm.ok(result, path=f"{c.ContextScope.USER}.name", eq="John"), eq="John")
+        result = tests.r[t.JsonMapping].ok({c.ContextScope.USER: {"name": "John"}})
+        tests.tm.that(
+            tests.tm.ok(result, path=f"{c.ContextScope.USER}.name", eq="John"),
+            eq="John",
+        )

@@ -10,9 +10,15 @@ import hashlib
 import secrets
 import threading
 import time
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
-from flext_tests import c, m, p
+import flext_tests
+
+if TYPE_CHECKING:
+    from typing import ClassVar
+
+    from flext_tests import p
+
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -47,7 +53,7 @@ class FlextTestsUtilitiesNamespace:
             The resulting ``m.Tests.TestNamespace``.
 
         """
-        namespace_constants = c.Tests
+        namespace_constants = flext_tests.c.Tests
         issued_ms = time.time_ns() // 1_000_000
         epoch_stamp = FlextTestsUtilitiesNamespace._base36(issued_ms)
         checkout_digest = hashlib.sha256(
@@ -60,7 +66,7 @@ class FlextTestsUtilitiesNamespace:
         run_digest = hashlib.sha256(testrun_uid.encode(encoding="utf-8")).hexdigest()[
             :6
         ]
-        return m.Tests.TestNamespace(
+        return flext_tests.m.Tests.TestNamespace(
             token=f"{prefix}{tail}",
             run_token=f"{checkout_digest}{run_digest}",
             worker=worker_id,
@@ -77,7 +83,7 @@ class FlextTestsUtilitiesNamespace:
             OverflowError: If namespace tail space exhausted within.
 
         """
-        space = len(c.Tests.NAMESPACE_BASE36_ALPHABET) ** width
+        space = len(flext_tests.c.Tests.NAMESPACE_BASE36_ALPHABET) ** width
         with cls._issue_lock:
             last = cls._last_issue
             if last is not None and last[0] >= issued_ms:
@@ -90,7 +96,7 @@ class FlextTestsUtilitiesNamespace:
             cls._last_issue = (stamp_ms, value)
         return cls._base36(value).rjust(
             width,
-            c.Tests.NAMESPACE_BASE36_ALPHABET[0],
+            flext_tests.c.Tests.NAMESPACE_BASE36_ALPHABET[0],
         )
 
     @staticmethod
@@ -101,7 +107,7 @@ class FlextTestsUtilitiesNamespace:
             The resulting ``str``.
 
         """
-        alphabet = c.Tests.NAMESPACE_BASE36_ALPHABET
+        alphabet = flext_tests.c.Tests.NAMESPACE_BASE36_ALPHABET
         if value == 0:
             return alphabet[0]
         encoded: list[str] = []
@@ -118,9 +124,9 @@ class FlextTestsUtilitiesNamespace:
             The resulting ``str``.
 
         """
-        alphabet = c.Tests.NAMESPACE_BASE36_ALPHABET
+        alphabet = flext_tests.c.Tests.NAMESPACE_BASE36_ALPHABET
         digest = hashlib.sha256(worker_id.encode(encoding="utf-8")).hexdigest()
-        width = c.Tests.NAMESPACE_WORKER_CODE_LENGTH
+        width = flext_tests.c.Tests.NAMESPACE_WORKER_CODE_LENGTH
         return "".join(
             alphabet[int(digest[index * 8 : (index + 1) * 8], 16) % len(alphabet)]
             for index in range(width)

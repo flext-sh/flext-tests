@@ -9,7 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from tests import FlextTestsFiles, c, p, tm, u
+import tests
+from tests import c, p, u
 
 
 class TestsFlextTestsFilesInfoCleanup:
@@ -50,15 +51,15 @@ class TestsFlextTestsFilesInfoCleanup:
         expected: Mapping[str, p.Tests.MatcherOption],
     ) -> None:
         """Report metadata for missing, empty and multiline public file inputs."""
-        with FlextTestsFiles(base_dir=tmp_path) as manager:
+        with tests.FlextTestsFiles(base_dir=tmp_path) as manager:
             path = (
                 tmp_path / "test.txt"
                 if content is None
                 else manager.create(content, "test.txt")
             )
-            tm.that(
-                tm.ok(manager.info(path)),
-                is_=FlextTestsFiles.FileInfo,
+            tests.tm.that(
+                tests.tm.ok(manager.info(path)),
+                is_=tests.FlextTestsFiles.FileInfo,
                 attrs_match=expected,
             )
 
@@ -70,30 +71,30 @@ class TestsFlextTestsFilesInfoCleanup:
         tmp_path: Path, *, already_removed: bool
     ) -> None:
         """Remove every owned file and accept files already removed."""
-        manager = FlextTestsFiles(base_dir=tmp_path)
+        manager = tests.FlextTestsFiles(base_dir=tmp_path)
         paths = [
             manager.create(f"content{index}", f"file{index}.txt") for index in range(2)
         ]
-        tm.that([path.exists() for path in paths], eq=[True, True])
+        tests.tm.that([path.exists() for path in paths], eq=[True, True])
         if already_removed:
             for path in paths:
                 path.unlink()
         manager.cleanup()
         manager.cleanup()
-        tm.that([path.exists() for path in paths], eq=[False, False])
-        tm.that(manager.created_files, empty=True)
-        tm.that(tmp_path.is_dir(), eq=True)
+        tests.tm.that([path.exists() for path in paths], eq=[False, False])
+        tests.tm.that(manager.created_files, empty=True)
+        tests.tm.that(tmp_path.is_dir(), eq=True)
 
     @staticmethod
     def test_cleanup_owned_directory() -> None:
         """Track and remove the temporary directory allocated without a base."""
-        manager = FlextTestsFiles()
+        manager = tests.FlextTestsFiles()
         directory = manager.create("content", "test.txt").parent
-        tm.that(directory.is_dir(), eq=True)
-        tm.that(manager.created_dirs, has=directory, length_gte=1)
+        tests.tm.that(directory.is_dir(), eq=True)
+        tests.tm.that(manager.created_dirs, has=directory, length_gte=1)
         manager.cleanup()
-        tm.that(directory.exists(), eq=False)
-        tm.that(manager.created_dirs, empty=True)
+        tests.tm.that(directory.exists(), eq=False)
+        tests.tm.that(manager.created_dirs, empty=True)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -104,11 +105,11 @@ class TestsFlextTestsFilesInfoCleanup:
     def test_create_directory_precedence(tmp_path: Path, relative: str | None) -> None:
         """Honor an explicit directory over the base and create missing parents."""
         directory = tmp_path / relative if relative is not None else None
-        with FlextTestsFiles(base_dir=tmp_path) as manager:
+        with tests.FlextTestsFiles(base_dir=tmp_path) as manager:
             path = manager.create("content", "test.txt", directory=directory)
-            tm.that(path.parent, eq=directory or tmp_path)
-            tm.that(path.is_file(), eq=True)
-        tm.that(path.exists(), eq=False)
+            tests.tm.that(path.parent, eq=directory or tmp_path)
+            tests.tm.that(path.is_file(), eq=True)
+        tests.tm.that(path.exists(), eq=False)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -123,16 +124,18 @@ class TestsFlextTestsFilesInfoCleanup:
             target.write_text("external", encoding=c.Tests.DEFAULT_ENCODING)
             target.chmod(c.Tests.PERMISSION_READONLY_FILE)
         original_mode = target.stat().st_mode if target_exists else None
-        with FlextTestsFiles(base_dir=tmp_path) as manager:
+        with tests.FlextTestsFiles(base_dir=tmp_path) as manager:
             path = manager.create("owned", "owned.txt")
             path.unlink()
             path.symlink_to(target)
-        tm.that(path.is_symlink(), eq=False)
-        tm.that(target.exists(), eq=target_exists)
+        tests.tm.that(path.is_symlink(), eq=False)
+        tests.tm.that(target.exists(), eq=target_exists)
         if target_exists:
-            tm.that(target.stat().st_mode, eq=original_mode)
-            tm.that(target.read_text(encoding=c.Tests.DEFAULT_ENCODING), eq="external")
-        tm.that(manager.created_files, empty=True)
+            tests.tm.that(target.stat().st_mode, eq=original_mode)
+            tests.tm.that(
+                target.read_text(encoding=c.Tests.DEFAULT_ENCODING), eq="external"
+            )
+        tests.tm.that(manager.created_files, empty=True)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -148,35 +151,35 @@ class TestsFlextTestsFilesInfoCleanup:
             (target / "owned.txt").write_text(
                 "external", encoding=c.Tests.DEFAULT_ENCODING
             )
-        with FlextTestsFiles() as manager:
+        with tests.FlextTestsFiles() as manager:
             path = manager.create("owned", "owned.txt")
             directory = path.parent
             path.unlink()
             directory.rmdir()
             directory.symlink_to(target, target_is_directory=True)
-        tm.that(directory.is_symlink(), eq=False)
-        tm.that(target.exists(), eq=target_exists)
+        tests.tm.that(directory.is_symlink(), eq=False)
+        tests.tm.that(target.exists(), eq=target_exists)
         if target_exists:
-            tm.that(
+            tests.tm.that(
                 (target / "owned.txt").read_text(encoding=c.Tests.DEFAULT_ENCODING),
                 eq="external",
             )
-        tm.that(manager.created_files, empty=True)
-        tm.that(manager.created_dirs, empty=True)
+        tests.tm.that(manager.created_files, empty=True)
+        tests.tm.that(manager.created_dirs, empty=True)
 
     @staticmethod
     def test_cleanup_failure_preserves_pending_path(tmp_path: Path) -> None:
         """Propagate a real filesystem failure and retain pending ownership."""
-        manager = FlextTestsFiles(base_dir=tmp_path)
+        manager = tests.FlextTestsFiles(base_dir=tmp_path)
         path = manager.create("owned", "owned.txt")
         path.unlink()
         path.mkdir()
         completed = manager.create("removed before failure", "completed.txt")
         with u.Tests.raises(OSError):
             manager.cleanup()
-        tm.that(manager.created_files, eq=[path])
-        tm.that(path.is_dir(), eq=True)
-        tm.that(completed.exists(), eq=False)
+        tests.tm.that(manager.created_files, eq=[path])
+        tests.tm.that(path.is_dir(), eq=True)
+        tests.tm.that(completed.exists(), eq=False)
         path.rmdir()
         manager.cleanup()
-        tm.that(manager.created_files, empty=True)
+        tests.tm.that(manager.created_files, empty=True)

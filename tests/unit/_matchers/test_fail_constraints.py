@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from tests import c, m, p, r, tm, u
+import tests
+from tests import c, p, u
 
 
 class TestsFlextTestsMatchersFailConstraints:
@@ -59,10 +60,10 @@ class TestsFlextTestsMatchersFailConstraints:
         rejected: Mapping[str, p.Tests.MatcherOption],
     ) -> None:
         """Accept matching text constraints and reject mismatches on the same error."""
-        result = r[str].fail(message)
-        tm.that(tm.fail(result, **criteria), eq=message)
+        result = tests.r[str].fail(message)
+        tests.tm.that(tests.tm.fail(result, **criteria), eq=message)
         with u.Tests.raises(AssertionError):
-            tm.fail(result, **rejected)
+            tests.tm.fail(result, **rejected)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -85,10 +86,10 @@ class TestsFlextTestsMatchersFailConstraints:
         rejected: Mapping[str, p.Tests.MatcherOption],
     ) -> None:
         """Check the result's public error code against matching and wrong criteria."""
-        result = r[str].fail("error", error_code=code)
-        tm.that(tm.fail(result, **criteria), eq="error")
+        result = tests.r[str].fail("error", error_code=code)
+        tests.tm.that(tests.tm.fail(result, **criteria), eq="error")
         with u.Tests.raises(AssertionError):
-            tm.fail(result, **rejected)
+            tests.tm.fail(result, **rejected)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -96,7 +97,9 @@ class TestsFlextTestsMatchersFailConstraints:
     )
     def test_fail_data_criteria(*, expected: str | bool | int) -> None:
         """Accept falsy error data and reject a missing field."""
-        result = r[str].fail("error", error_data=m.ConfigMap(root={"field": expected}))
-        tm.that(tm.fail(result, data={"field": expected}), eq="error")
+        result = tests.r[str].fail(
+            "error", error_data=tests.m.ConfigMap(root={"field": expected})
+        )
+        tests.tm.that(tests.tm.fail(result, data={"field": expected}), eq="error")
         with u.Tests.raises(AssertionError):
-            tm.fail(result, data={"missing": expected})
+            tests.tm.fail(result, data={"missing": expected})

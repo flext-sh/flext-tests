@@ -13,7 +13,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import c, p, r, tm, u
+import tests
+from tests import c, p, r, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,7 +38,7 @@ class TestsFlextTestsUtilities:
         with u.Tests.FileLock(lock_path):
             second_inode = lock_path.stat().st_ino
 
-        tm.that(second_inode, eq=first_inode)
+        tests.tm.that(second_inode, eq=first_inode)
 
     @staticmethod
     def test_file_lock_releases_after_body_failure(tmp_path: Path) -> None:
@@ -52,7 +53,7 @@ class TestsFlextTestsUtilities:
             raise body_failure
 
         with u.Tests.FileLock(lock_path):
-            tm.ok(lock_path.is_file())
+            tests.tm.ok(lock_path.is_file())
 
     # ------------------------------------------------------------------
     # assert_success / assert_failure — return values on the happy path
@@ -87,7 +88,7 @@ class TestsFlextTestsUtilities:
             if assertion == "success"
             else u.Tests.assert_failure(result)
         )
-        tm.that(actual, eq=expected)
+        tests.tm.that(actual, eq=expected)
 
     @staticmethod
     @c.Tests.MARK.parametrize(
@@ -124,7 +125,7 @@ class TestsFlextTestsUtilities:
         """A matching expected-error substring returns the full error text."""
         result: p.Result[str] = r[str].fail("validation error occurred")
         error = u.Tests.assert_failure(result, "validation")
-        tm.that(error, has="validation")
+        tests.tm.that(error, has="validation")
 
     @staticmethod
     def test_assert_failure_rejects_non_matching_error_substring() -> None:
@@ -138,7 +139,7 @@ class TestsFlextTestsUtilities:
         """A matching expected_value passes and yields the unwrapped value."""
         result = r[str].ok("expected")
         returned = u.Tests.assert_success(result, expected_value="expected")
-        tm.that(returned, eq="expected")
+        tests.tm.that(returned, eq="expected")
 
     @staticmethod
     def test_assert_success_rejects_non_matching_expected_value() -> None:

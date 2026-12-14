@@ -17,12 +17,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from pathlib import Path
-from types import TracebackType
-from typing import Annotated, ClassVar, Self, override
+from typing import TYPE_CHECKING, Annotated, ClassVar, Self, override
 
-from flext_tests import m, p, r, s
+import flext_tests
+from flext_tests import m, p, s
 from flext_tests._utilities import FlextTestsUtilitiesFiles
 from flext_tests._utilities._files import FlextTestsUtilitiesFilesComparison
+
+if TYPE_CHECKING:
+    from types import TracebackType
 
 
 class FlextTestsFiles(
@@ -83,7 +86,7 @@ class FlextTestsFiles(
             The resulting ``p.Result[p.Base]``.
 
         """
-        return r[p.Base].fail(
+        return flext_tests.r[p.Base].fail(
             "Use specific file methods: create, compare, read, info, ...",
         )
 

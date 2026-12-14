@@ -7,11 +7,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import shutil
-from collections.abc import Sequence
-from pathlib import Path
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-from flext_tests import c
+import flext_tests
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+    from typing import ClassVar
 
 
 class FlextTestsUtilitiesFixturesDSL:
@@ -134,7 +137,9 @@ class FlextTestsUtilitiesFixturesDSL:
 
         """
         if not trees_root:
-            msg = f"pytest ini {c.Tests.FIXTURE_TREES_INI} is not configured"
+            msg = (
+                f"pytest ini {flext_tests.c.Tests.FIXTURE_TREES_INI} is not configured"
+            )
             raise ValueError(msg)
         return rootpath / trees_root
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import FlextTestsFiles, m, u
+import tests
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,30 +22,30 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() succeeds for existing file."""
         path = tmp_path / "test.txt"
         _ = path.write_text("content")
-        _ = FlextTestsFiles.assert_exists(path)
+        _ = tests.FlextTestsFiles.assert_exists(path)
 
     @staticmethod
     def test_assert_exists_file_failure(tmp_path: Path) -> None:
         """Test assert_exists() fails for non-existing file."""
         path = tmp_path / "nonexistent.txt"
-        with u.Tests.raises(AssertionError):
-            _ = FlextTestsFiles.assert_exists(path)
+        with tests.u.Tests.raises(AssertionError):
+            _ = tests.FlextTestsFiles.assert_exists(path)
 
     @staticmethod
     def test_assert_exists_directory_success(tmp_path: Path) -> None:
         """Test assert_exists() succeeds for existing directory."""
         subdir = tmp_path / "subdir"
         subdir.mkdir()
-        _ = FlextTestsFiles.assert_exists(subdir)
+        _ = tests.FlextTestsFiles.assert_exists(subdir)
 
     @staticmethod
     def test_assert_exists_is_file_check(tmp_path: Path) -> None:
         """Test assert_exists() with is_file=True."""
         file_path = tmp_path / "test.txt"
         _ = file_path.write_text("content")
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             file_path,
-            options=m.Tests.AssertExistsParams(is_file=True),
+            options=tests.m.Tests.AssertExistsParams(is_file=True),
         )
 
     @staticmethod
@@ -53,9 +53,9 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() with is_dir=True."""
         subdir = tmp_path / "subdir"
         subdir.mkdir()
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             subdir,
-            options=m.Tests.AssertExistsParams(is_dir=True),
+            options=tests.m.Tests.AssertExistsParams(is_dir=True),
         )
 
     @staticmethod
@@ -63,9 +63,9 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() with not_empty=True."""
         path = tmp_path / "test.txt"
         _ = path.write_text("content")
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             path,
-            options=m.Tests.AssertExistsParams(not_empty=True),
+            options=tests.m.Tests.AssertExistsParams(not_empty=True),
         )
 
     @staticmethod
@@ -73,10 +73,10 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() fails for empty file with not_empty=True."""
         path = tmp_path / "empty.txt"
         _ = path.write_text("")
-        with u.Tests.raises(AssertionError):
-            _ = FlextTestsFiles.assert_exists(
+        with tests.u.Tests.raises(AssertionError):
+            _ = tests.FlextTestsFiles.assert_exists(
                 path,
-                options=m.Tests.AssertExistsParams(not_empty=True),
+                options=tests.m.Tests.AssertExistsParams(not_empty=True),
             )
 
     @staticmethod
@@ -85,9 +85,9 @@ class TestsFlextTestsFilesAssertExists:
         path = tmp_path / "readable.txt"
         _ = path.write_text("content")
         path.chmod(420)
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             path,
-            options=m.Tests.AssertExistsParams(readable=True),
+            options=tests.m.Tests.AssertExistsParams(readable=True),
         )
 
     @staticmethod
@@ -96,9 +96,9 @@ class TestsFlextTestsFilesAssertExists:
         path = tmp_path / "writable.txt"
         _ = path.write_text("content")
         path.chmod(420)
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             path,
-            options=m.Tests.AssertExistsParams(writable=True),
+            options=tests.m.Tests.AssertExistsParams(writable=True),
         )
 
     @staticmethod
@@ -107,17 +107,19 @@ class TestsFlextTestsFilesAssertExists:
         subdir = tmp_path / "writable_dir"
         subdir.mkdir()
         subdir.chmod(493)
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             subdir,
-            options=m.Tests.AssertExistsParams(writable=True),
+            options=tests.m.Tests.AssertExistsParams(writable=True),
         )
 
     @staticmethod
     def test_assert_exists_custom_error_message(tmp_path: Path) -> None:
         """Test assert_exists() with custom error message."""
         path = tmp_path / "nonexistent.txt"
-        with u.Tests.raises(AssertionError, match="Custom error"):
-            _ = FlextTestsFiles.assert_exists(path, msg="Custom error: file not found")
+        with tests.u.Tests.raises(AssertionError, match="Custom error"):
+            _ = tests.FlextTestsFiles.assert_exists(
+                path, msg="Custom error: file not found"
+            )
 
     @staticmethod
     def test_assert_exists_combined_validations(tmp_path: Path) -> None:
@@ -125,9 +127,9 @@ class TestsFlextTestsFilesAssertExists:
         path = tmp_path / "test.txt"
         _ = path.write_text("content")
         path.chmod(420)
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             path,
-            options=m.Tests.AssertExistsParams(
+            options=tests.m.Tests.AssertExistsParams(
                 is_file=True,
                 not_empty=True,
                 readable=True,
@@ -140,9 +142,9 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() with is_file=False (should not be a file)."""
         subdir = tmp_path / "subdir"
         subdir.mkdir()
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             subdir,
-            options=m.Tests.AssertExistsParams(is_file=False),
+            options=tests.m.Tests.AssertExistsParams(is_file=False),
         )
 
     @staticmethod
@@ -150,9 +152,9 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() with is_dir=False (should not be a directory)."""
         path = tmp_path / "test.txt"
         _ = path.write_text("content")
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             path,
-            options=m.Tests.AssertExistsParams(is_dir=False),
+            options=tests.m.Tests.AssertExistsParams(is_dir=False),
         )
 
     @staticmethod
@@ -160,10 +162,10 @@ class TestsFlextTestsFilesAssertExists:
         """Test assert_exists() fails for empty directory with not_empty=True."""
         subdir = tmp_path / "empty_dir"
         subdir.mkdir()
-        with u.Tests.raises(AssertionError):
-            _ = FlextTestsFiles.assert_exists(
+        with tests.u.Tests.raises(AssertionError):
+            _ = tests.FlextTestsFiles.assert_exists(
                 subdir,
-                options=m.Tests.AssertExistsParams(not_empty=True),
+                options=tests.m.Tests.AssertExistsParams(not_empty=True),
             )
 
     @staticmethod
@@ -172,7 +174,7 @@ class TestsFlextTestsFilesAssertExists:
         subdir = tmp_path / "non_empty_dir"
         subdir.mkdir()
         _ = (subdir / "file.txt").write_text("content")
-        _ = FlextTestsFiles.assert_exists(
+        _ = tests.FlextTestsFiles.assert_exists(
             subdir,
-            options=m.Tests.AssertExistsParams(not_empty=True),
+            options=tests.m.Tests.AssertExistsParams(not_empty=True),
         )

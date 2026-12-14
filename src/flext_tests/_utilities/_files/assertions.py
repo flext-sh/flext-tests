@@ -8,12 +8,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_cli import u
 
-from flext_tests import c, m, p
+import flext_tests
 from flext_tests._utilities._files import FlextTestsUtilitiesFilesContexts
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from flext_tests import p
 
 
 class FlextTestsUtilitiesFilesAssertions(FlextTestsUtilitiesFilesContexts):
@@ -47,15 +52,17 @@ class FlextTestsUtilitiesFilesAssertions(FlextTestsUtilitiesFilesContexts):
         params = (
             options
             if options is not None
-            else m.Tests.AssertExistsParams.model_validate({})
+            else flext_tests.m.Tests.AssertExistsParams.model_validate({})
         )
         if not path.exists():
-            error_msg = msg or c.Tests.ERROR_FILE_NOT_FOUND.format(path=path)
+            error_msg = msg or flext_tests.c.Tests.ERROR_FILE_NOT_FOUND.format(
+                path=path
+            )
             raise AssertionError(error_msg)
         try:
             u.Cli.files_assert_exists(
                 path,
-                options=m.Cli.FileAssertionOptions(
+                options=flext_tests.m.Cli.FileAssertionOptions(
                     is_file=params.is_file,
                     is_dir=params.is_dir,
                     not_empty=params.not_empty,

@@ -11,7 +11,8 @@ import re
 
 import pytest
 
-from tests import m, tm, u
+import tests
+from tests import m
 
 
 class TestsFlextTestsFrozen(m.BaseModel):
@@ -55,7 +56,7 @@ class TestsFlextTestsMatchersRejectsAssignment:
     @staticmethod
     def test_rejects_assignment_on_frozen_model() -> None:
         """A frozen pydantic model rejects field assignment."""
-        tm.rejects_assignment(
+        tests.tm.rejects_assignment(
             TestsFlextTestsFrozen(host="h"),
             "host",
             "other",
@@ -65,7 +66,7 @@ class TestsFlextTestsMatchersRejectsAssignment:
     @staticmethod
     def test_rejects_assignment_matches_error_text() -> None:
         """The rejection reason is assertable through ``match``."""
-        tm.rejects_assignment(
+        tests.tm.rejects_assignment(
             TestsFlextTestsFrozen(host="h"),
             "host",
             "other",
@@ -76,7 +77,7 @@ class TestsFlextTestsMatchersRejectsAssignment:
     @staticmethod
     def test_rejects_assignment_on_enum_member() -> None:
         """Enum members cannot be reassigned through the public class."""
-        tm.rejects_assignment(
+        tests.tm.rejects_assignment(
             TestsFlextTestsPluginType,
             "EXTRACTORS",
             "mutated",
@@ -86,8 +87,8 @@ class TestsFlextTestsMatchersRejectsAssignment:
     @staticmethod
     def test_rejects_assignment_reports_a_mutable_target() -> None:
         """A target that accepts the assignment fails the test (pytest outcome)."""
-        with u.Tests.raises(pytest.fail.Exception):
-            tm.rejects_assignment(
+        with tests.u.Tests.raises(pytest.fail.Exception):
+            tests.tm.rejects_assignment(
                 TestsFlextTestsMutable(host="h"),
                 "host",
                 "other",
@@ -99,23 +100,25 @@ class TestsFlextTestsMatchersRejectsAssignment:
         """An unexpected descriptor error escapes without normalization."""
         rejection = ValueError("assignment rejected")
 
-        with u.Tests.raises(ValueError, match=re.escape(str(rejection))) as caught:
-            tm.rejects_assignment(
+        with tests.u.Tests.raises(
+            ValueError, match=re.escape(str(rejection))
+        ) as caught:
+            tests.tm.rejects_assignment(
                 TestsFlextTestsRejectedAssignment(rejection),
                 "host",
                 "other",
                 expected=TypeError,
             )
 
-        tm.ok(caught.value is rejection)
+        tests.tm.ok(caught.value is rejection)
 
     @staticmethod
     def test_rejects_assignment_keeps_original_on_regex_mismatch() -> None:
         """A mismatched rejection message keeps the original as its context."""
         rejection = ValueError("assignment rejected")
 
-        with u.Tests.raises(AssertionError) as caught:
-            tm.rejects_assignment(
+        with tests.u.Tests.raises(AssertionError) as caught:
+            tests.tm.rejects_assignment(
                 TestsFlextTestsRejectedAssignment(rejection),
                 "host",
                 "other",
@@ -123,4 +126,4 @@ class TestsFlextTestsMatchersRejectsAssignment:
                 match="^a different rejection$",
             )
 
-        tm.ok(caught.value.__context__ is rejection)
+        tests.tm.ok(caught.value.__context__ is rejection)

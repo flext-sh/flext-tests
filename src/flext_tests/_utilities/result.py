@@ -6,9 +6,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from types import EllipsisType
+from typing import TYPE_CHECKING
 
-from flext_tests import c, p
+import flext_tests
+
+if TYPE_CHECKING:
+    from types import EllipsisType
+
+    from flext_tests import p
 
 
 class FlextTestsUtilitiesResult:
@@ -60,7 +65,8 @@ class FlextTestsUtilitiesResult:
         # mro-p68a.17.3.2.1.7: observation stays covariant across result payloads.
         if not result.success:
             raise AssertionError(
-                error_msg or c.Tests.ERR_OK_FAILED.format(error=result.error),
+                error_msg
+                or flext_tests.c.Tests.ERR_OK_FAILED.format(error=result.error),
             )
         value: TResult = result.value
         if expected_value is not ... and value != expected_value:

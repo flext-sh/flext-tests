@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from tests import r, tm
+import tests
 
 
 class TestsFlextTestsMypyMatcherRepro:
@@ -19,4 +19,4 @@ class TestsFlextTestsMypyMatcherRepro:
         Without recursive alias expansion.
         """
         # Mypy must accept this nested paths mapping without recursive alias expansion.
-        tm.ok(r[int].ok(1), eq="wrong", paths={"value": {"eq": 2}})
+        tests.tm.ok(tests.r[int].ok(1), eq="wrong", paths={"value": {"eq": 2}})

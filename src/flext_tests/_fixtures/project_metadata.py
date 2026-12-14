@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from flext_tests import c, p, u
+import flext_tests
+from flext_tests import p
 
 
 def _find_project_root() -> Path:
@@ -32,7 +33,7 @@ def _find_project_root() -> Path:
     """
     cwd = Path.cwd().resolve()
     for parent in (cwd, *cwd.parents):
-        pyproject = parent / c.PYPROJECT_FILENAME
+        pyproject = parent / flext_tests.c.PYPROJECT_FILENAME
         if pyproject.is_file():
             return parent
     msg = f"no pyproject.toml found above {cwd}"
@@ -47,8 +48,8 @@ def project_metadata() -> p.ProjectMetadata:
         The resulting ``p.ProjectMetadata``.
 
     """
-    document = u.read_project_document_cached(_find_project_root())
-    return u.build_project_metadata(_find_project_root(), document)
+    document = flext_tests.u.read_project_document_cached(_find_project_root())
+    return flext_tests.u.build_project_metadata(_find_project_root(), document)
 
 
 @pytest.fixture
@@ -59,8 +60,8 @@ def project_tool_flext() -> p.ProjectToolFlext:
         The resulting ``p.ProjectToolFlext``.
 
     """
-    document = u.read_project_document_cached(_find_project_root())
-    return u.build_project_metadata(_find_project_root(), document).flext
+    document = flext_tests.u.read_project_document_cached(_find_project_root())
+    return flext_tests.u.build_project_metadata(_find_project_root(), document).flext
 
 
 __all__: list[str] = ["project_metadata", "project_tool_flext"]

@@ -12,7 +12,8 @@ from collections.abc import Generator
 
 from flext_infra import config
 
-from tests import c, p, t, tm, u
+import tests
+from tests import c, p, t, u
 
 pytest_plugins = ["pytester"]
 
@@ -78,7 +79,7 @@ class TestsFlextTestsCapabilityCollection:
             "*test_remote_gate PASSED*",
             "*External test endpoint is not declared*",
         ])
-        tm.that(result.ret, eq=0)
+        tests.tm.that(result.ret, eq=0)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -105,7 +106,7 @@ class TestsFlextTestsCapabilityCollection:
             )
         result.assert_outcomes(skipped=len(c.Tests.CONNECTIVITY_MARKERS))
         result.stdout.fnmatch_lines([f"*{c.Tests.DOCKER_NOT_CONFIGURED_REASON}*"])
-        tm.that(result.ret, eq=0)
+        tests.tm.that(result.ret, eq=0)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -133,7 +134,7 @@ class TestsFlextTestsCapabilityCollection:
                 )
         result.assert_outcomes(skipped=len(c.Tests.CONNECTIVITY_MARKERS))
         result.stdout.fnmatch_lines(["*Docker test environment is unreachable*"])
-        tm.that(result.ret, eq=0)
+        tests.tm.that(result.ret, eq=0)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -144,7 +145,7 @@ class TestsFlextTestsCapabilityCollection:
         pytestconfig: t.Tests.Config,
     ) -> None:
         """With Docker configured and up, the test runs on an isolated .env."""
-        endpoint = tm.ok(u.Tests.docker_endpoint(pytestconfig.rootpath))
+        endpoint = tests.tm.ok(u.Tests.docker_endpoint(pytestconfig.rootpath))
         _ = (consumer.path / c.Tests.DOCKER_LOCAL_ENV_FILE).write_text(
             f"{c.Tests.DOCKER_HOST_VARIABLE}{c.Tests.DOCKER_ENV_SEPARATOR}{endpoint}\n",
             encoding="utf-8",
@@ -155,7 +156,7 @@ class TestsFlextTestsCapabilityCollection:
         )
         result = TestsFlextTestsCapabilityCollection._run(consumer, str(tree))
         result.assert_outcomes(passed=1)
-        tm.that(result.ret, eq=0)
+        tests.tm.that(result.ret, eq=0)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -185,8 +186,8 @@ class TestsFlextTestsCapabilityCollection:
             }):
                 result = TestsFlextTestsCapabilityCollection._run(consumer)
         result.assert_outcomes(passed=1)
-        tm.that(result.ret, eq=0)
-        tm.that((consumer.path / ".env").exists(), eq=False)
+        tests.tm.that(result.ret, eq=0)
+        tests.tm.that((consumer.path / ".env").exists(), eq=False)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -224,7 +225,7 @@ class TestsFlextTestsCapabilityCollection:
             with u.Tests.env_vars_context(environment):
                 result = TestsFlextTestsCapabilityCollection._run(consumer)
         result.assert_outcomes(passed=len(mutations), skipped=2, errors=1)
-        tm.that(result.ret, eq=1)
+        tests.tm.that(result.ret, eq=1)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -243,7 +244,7 @@ class TestsFlextTestsCapabilityCollection:
         result = TestsFlextTestsCapabilityCollection._run(consumer)
         result.assert_outcomes(passed=1, skipped=1)
         result.stdout.fnmatch_lines([f"*Host executable is unavailable: {absent}*"])
-        tm.that(result.ret, eq=0)
+        tests.tm.that(result.ret, eq=0)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -315,7 +316,7 @@ class TestsFlextTestsCapabilityCollection:
         result.stdout.fnmatch_lines_random([
             f"*UsageError: {message}*" for _, message in declarations
         ])
-        tm.that(result.ret, eq=1)
+        tests.tm.that(result.ret, eq=1)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -360,7 +361,7 @@ class TestsFlextTestsCapabilityCollection:
             }):
                 result = TestsFlextTestsCapabilityCollection._run(consumer)
             result.assert_outcomes(passed=case_count + 1, failed=case_count + 1)
-            tm.that(result.ret, eq=1)
+            tests.tm.that(result.ret, eq=1)
 
     @staticmethod
     @c.Tests.MARK.slow
@@ -405,11 +406,11 @@ class TestsFlextTestsCapabilityCollection:
             u.Tests.raises(c.Tests.UsageError) as error,
         ):
             u.Tests.external_environment_reason(url_var="TEST_ENDPOINT")
-        tm.that(
+        tests.tm.that(
             str(error.value),
             eq="External test endpoint is invalid or lacks a transport port",
         )
-        tm.that(str(error.value), lacks="secret")
+        tests.tm.that(str(error.value), lacks="secret")
 
     @staticmethod
     @c.Tests.MARK.parametrize("scheme", ["http", "https", "ldap", "ldaps", "custom"])
@@ -424,7 +425,7 @@ class TestsFlextTestsCapabilityCollection:
             with u.Tests.env_vars_context({
                 "TEST_ENDPOINT": f"{scheme}://127.0.0.1:{port}",
             }):
-                tm.that(
+                tests.tm.that(
                     u.Tests.external_environment_reason(url_var="TEST_ENDPOINT"),
                     eq=None,
                 )
@@ -453,4 +454,4 @@ class TestsFlextTestsCapabilityCollection:
             }):
                 result = TestsFlextTestsCapabilityCollection._run(consumer)
             result.assert_outcomes(passed=1, failed=1, errors=1)
-            tm.that(result.ret, eq=1)
+            tests.tm.that(result.ret, eq=1)

@@ -18,8 +18,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import tests
 from flext_tests import FlextTestsDocker
-from tests import c, m, tm, u
+from tests import c, tm
 
 
 class TestsFlextTestsDockerIntegration:
@@ -77,7 +78,9 @@ class TestsFlextTestsDockerIntegration:
             for root in (workspace, standalone)
         ]
 
-        expected = u.Tests.docker_shared_assets_dir() / str(settings["compose_file"])
+        expected = tests.u.Tests.docker_shared_assets_dir() / str(
+            settings["compose_file"]
+        )
         tm.ok(expected.is_absolute())
         tm.that(resolved, eq=[expected, expected])
 
@@ -96,7 +99,9 @@ class TestsFlextTestsDockerIntegration:
         tmp_path: Path,
     ) -> None:
         """An unknown shared name is a caller contract error, not a silent value."""
-        with u.Tests.raises(ValueError, match="Unknown shared container: not-a-name"):
+        with tests.u.Tests.raises(
+            ValueError, match="Unknown shared container: not-a-name"
+        ):
             FlextTestsDocker.shared(
                 "not-a-name",
                 repository_root=tmp_path / "flext-docker-contract",
@@ -143,11 +148,11 @@ class TestsFlextTestsDockerIntegration:
         ).compose_file
 
         tm.that(
-            u.Tests.docker_compose_project(tm.not_none(oracle_file)),
+            tests.u.Tests.docker_compose_project(tm.not_none(oracle_file)),
             eq="docker-compose-oracle-db",
         )
         tm.that(
-            u.Tests.docker_compose_project(tm.not_none(openldap_file)),
+            tests.u.Tests.docker_compose_project(tm.not_none(openldap_file)),
             eq="docker-compose-openldap",
         )
 
@@ -188,7 +193,7 @@ class TestsFlextTestsDockerIntegration:
         tmp_path: Path,
     ) -> None:
         """A compose-only target (no container name) cannot be inspected by execute."""
-        config = m.Tests.ContainerConfig(compose_file=tmp_path / "stack.yml")
+        config = tests.m.Tests.ContainerConfig(compose_file=tmp_path / "stack.yml")
         docker = FlextTestsDocker(
             repository_root=tmp_path / "flext-docker-contract",
             target_config=config,

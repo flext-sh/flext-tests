@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_tests import c
+import flext_tests
 
 
 class FlextTestsUtilitiesFilesSize:
@@ -25,10 +25,10 @@ class FlextTestsUtilitiesFilesSize:
 
         """
         value = size
-        for unit in c.Tests.SIZE_UNITS:
-            if value < c.Tests.SIZE_THRESHOLD:
+        for unit in flext_tests.c.Tests.SIZE_UNITS:
+            if value < flext_tests.c.Tests.SIZE_THRESHOLD:
                 return f"{value:.1f} {unit}" if unit != "B" else f"{value} {unit}"
-            value //= c.Tests.SIZE_THRESHOLD
+            value //= flext_tests.c.Tests.SIZE_THRESHOLD
         return f"{value:.1f} PB"
 
 

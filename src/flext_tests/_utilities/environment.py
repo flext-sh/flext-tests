@@ -7,15 +7,20 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import socket
-from collections.abc import Mapping, Sequence
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 import pytest
 from dotenv import dotenv_values
 from flext_cli import u
 
-from flext_tests import c, t
+import flext_tests
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from pathlib import Path
+
+    from flext_tests import t
 
 
 class FlextTestsUtilitiesEnvironment:
@@ -86,12 +91,15 @@ class FlextTestsUtilitiesEnvironment:
                 raise pytest.UsageError(msg)
             if port is None:
                 port = {
-                    "http": c.HTTP_PORT,
-                    "https": c.HTTPS_PORT,
-                    "ldap": c.LDAP_PORT,
-                    "ldaps": c.LDAPS_PORT,
+                    "http": flext_tests.c.HTTP_PORT,
+                    "https": flext_tests.c.HTTPS_PORT,
+                    "ldap": flext_tests.c.LDAP_PORT,
+                    "ldaps": flext_tests.c.LDAPS_PORT,
                 }.get(url.scheme)
-            if port is None or not c.MIN_PORT <= port <= c.MAX_PORT:
+            if (
+                port is None
+                or not flext_tests.c.MIN_PORT <= port <= flext_tests.c.MAX_PORT
+            ):
                 raise pytest.UsageError(msg)
             endpoint = (host, port)
         if endpoint is None:
@@ -99,7 +107,7 @@ class FlextTestsUtilitiesEnvironment:
         try:
             with socket.create_connection(
                 endpoint,
-                timeout=c.Tests.CONNECTIVITY_PROBE_TIMEOUT_SECONDS,
+                timeout=flext_tests.c.Tests.CONNECTIVITY_PROBE_TIMEOUT_SECONDS,
             ):
                 pass
         except OSError:

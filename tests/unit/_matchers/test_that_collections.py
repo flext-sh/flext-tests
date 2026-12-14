@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from types import MappingProxyType, SimpleNamespace
 from typing import Final
 
-from tests import c, m, r, tm, u
+import tests
 
 _GREATER_THAN_TWO_THRESHOLD: Final[int] = 2
 
@@ -21,112 +21,114 @@ class TestsFlextTestsTypesMatchersThat:
     @staticmethod
     def test_that_with_eq_parameter() -> None:
         """eq= accepts a computed equal value and rejects a different one."""
-        tm.that(sum((40, 2)), eq=42)
-        with u.Tests.raises(AssertionError, match="did not satisfy constraints"):
-            tm.that(sum((40, 2)), eq=43)
+        tests.tm.that(sum((40, 2)), eq=42)
+        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+            tests.tm.that(sum((40, 2)), eq=43)
 
     @staticmethod
     def test_that_mapping_containment_reads_keys_only() -> None:
         """has/lacks on a mapping check its keys without projecting its values."""
         cells = {"Sheet!D8": SimpleNamespace(rule="block"), "Sheet!D15": object()}
-        tm.that(cells, has="Sheet!D15", lacks="Sheet!D99")
-        with u.Tests.raises(AssertionError):
-            tm.that(cells, has="Sheet!D99")
-        with u.Tests.raises(AssertionError):
-            tm.that(cells, lacks="Sheet!D8")
+        tests.tm.that(cells, has="Sheet!D15", lacks="Sheet!D99")
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.that(cells, has="Sheet!D99")
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.that(cells, lacks="Sheet!D8")
 
     @staticmethod
     def test_that_with_ne_parameter() -> None:
         """Test tm.that() with ne parameter."""
-        tm.that(42, ne=43)
+        tests.tm.that(42, ne=43)
 
     @staticmethod
     def test_that_with_is_parameter() -> None:
         """Test tm.that() with is_ parameter."""
-        tm.that("test", is_=str)
+        tests.tm.that("test", is_=str)
 
     @staticmethod
     def test_that_with_is_tuple_parameter() -> None:
         """Test tm.that() with is_ tuple parameter."""
-        tm.that("test", is_=(str, bytes))
+        tests.tm.that("test", is_=(str, bytes))
 
     @staticmethod
     def test_that_with_not_parameter() -> None:
         """Test tm.that() with not_ parameter."""
-        tm.that("test", not_=int)
+        tests.tm.that("test", not_=int)
 
     @staticmethod
     def test_that_with_none_parameter() -> None:
         """Test tm.that() with none parameter."""
-        tm.that("test", none=False)
-        tm.that(None, none=True)
+        tests.tm.that("test", none=False)
+        tests.tm.that(None, none=True)
 
     @staticmethod
     def test_that_none_false_rejects_none() -> None:
         """none=False narrowing is fail-closed for None values."""
-        with u.Tests.raises(AssertionError, match="did not satisfy constraints"):
-            tm.that(None, none=False)
+        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+            tests.tm.that(None, none=False)
 
     @staticmethod
     def test_that_is_type_rejects_none() -> None:
         """is_=type narrowing is fail-closed for None values."""
-        with u.Tests.raises(AssertionError, match=r"Expected type .* but got NoneType"):
-            tm.that(None, is_=dict)
+        with tests.u.Tests.raises(
+            AssertionError, match=r"Expected type .* but got NoneType"
+        ):
+            tests.tm.that(None, is_=dict)
 
     @staticmethod
     def test_that_eq_value_rejects_none() -> None:
         """eq=<value> narrowing is fail-closed for None values."""
-        with u.Tests.raises(AssertionError, match="did not satisfy constraints"):
-            tm.that(None, eq="x")
+        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+            tests.tm.that(None, eq="x")
 
     @staticmethod
     def test_that_eq_none_requires_none() -> None:
         """eq=None asserts the value is None instead of passing silently."""
         absent: Mapping[str, str] = {}
-        tm.that(absent.get("missing"), eq=None)
-        with u.Tests.raises(AssertionError, match="did not satisfy constraints"):
-            tm.that("x", eq=None)
+        tests.tm.that(absent.get("missing"), eq=None)
+        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+            tests.tm.that("x", eq=None)
 
     @staticmethod
     def test_that_ne_none_requires_value() -> None:
         """ne=None asserts the value is not None instead of passing silently."""
-        tm.that("x", ne=None)
-        with u.Tests.raises(AssertionError, match="did not satisfy constraints"):
-            tm.that(None, ne=None)
+        tests.tm.that("x", ne=None)
+        with tests.u.Tests.raises(AssertionError, match="did not satisfy constraints"):
+            tests.tm.that(None, ne=None)
 
     @staticmethod
     def test_not_none_returns_the_narrowed_value() -> None:
         """not_none returns the original value with its optional removed."""
         value: str | None = "test"
-        tm.that(tm.not_none(value), eq="test")
+        tests.tm.that(tests.tm.not_none(value), eq="test")
 
     @staticmethod
     def test_not_none_preserves_generic_collection_identity() -> None:
         """The narrowed collection is the same mutable subject, not a projection."""
         subject: list[str] = []
         value: list[str] | None = subject
-        narrowed = tm.not_none(value)
-        tm.that(narrowed is subject, truth=True)
+        narrowed = tests.tm.not_none(value)
+        tests.tm.that(narrowed is subject, truth=True)
         narrowed.append("value")
-        tm.that(subject, eq=["value"])
+        tests.tm.that(subject, eq=["value"])
 
     @staticmethod
     def test_not_none_rejects_none_with_context() -> None:
         """not_none raises the caller-provided assertion context for None."""
-        with u.Tests.raises(AssertionError, match="missing channel"):
-            tm.not_none(None, msg="missing channel")
+        with tests.u.Tests.raises(AssertionError, match="missing channel"):
+            tests.tm.not_none(None, msg="missing channel")
 
     @staticmethod
     def test_instance_returns_the_same_narrowed_subject() -> None:
         """Instance returns the original subject narrowed to the declared kind."""
         subject: list[str] = []
-        tm.that(tm.instance(subject, list) is subject, truth=True)
+        tests.tm.that(tests.tm.instance(subject, list) is subject, truth=True)
 
     @staticmethod
     def test_instance_rejects_another_kind_with_context() -> None:
         """Instance raises the caller-provided assertion context on a kind mismatch."""
-        with u.Tests.raises(AssertionError, match="wrong kind"):
-            tm.instance("text", int, msg="wrong kind")
+        with tests.u.Tests.raises(AssertionError, match="wrong kind"):
+            tests.tm.instance("text", int, msg="wrong kind")
 
 
 class TestsFlextTestsMatchersThatSequences(TestsFlextTestsTypesMatchersThat):
@@ -135,87 +137,93 @@ class TestsFlextTestsMatchersThatSequences(TestsFlextTestsTypesMatchersThat):
     @staticmethod
     def test_that_with_empty_parameter() -> None:
         """Test tm.that() with empty parameter."""
-        tm.that(["a"], empty=False)
+        tests.tm.that(["a"], empty=False)
         empty: list[str] = []
-        tm.that(empty, empty=True)
+        tests.tm.that(empty, empty=True)
 
     @staticmethod
     def test_that_with_has_parameter() -> None:
         """Test tm.that() with has parameter."""
-        tm.that(["a", "b", "c"], has="a")
+        tests.tm.that(["a", "b", "c"], has="a")
 
     @staticmethod
     def test_that_rule_declarations_resolve_at_public_ingress() -> None:
         """Containment and nested rules validate without rebuilding models."""
         subject: Mapping[str, str] = {"entry": "value"}
-        tm.that(subject, has="entry", paths={"entry": {"eq": subject["entry"]}})
-        tm.that([subject["entry"]], items=[{"eq": subject["entry"]}])
-        tm.ok(
-            r[Mapping[str, str]].ok(subject), paths={"entry": {"eq": subject["entry"]}}
+        tests.tm.that(subject, has="entry", paths={"entry": {"eq": subject["entry"]}})
+        tests.tm.that([subject["entry"]], items=[{"eq": subject["entry"]}])
+        tests.tm.ok(
+            tests.r[Mapping[str, str]].ok(subject),
+            paths={"entry": {"eq": subject["entry"]}},
         )
-        with u.Tests.raises(AssertionError):
-            tm.that(subject, paths={"entry": {"ne": subject["entry"]}})
+        with tests.u.Tests.raises(AssertionError):
+            tests.tm.that(subject, paths={"entry": {"ne": subject["entry"]}})
 
     @staticmethod
     def test_payload_default_entries_are_immutable_at_public_ingress() -> None:
         """Omitted entries retain the same immutable contract as explicit entries."""
-        defaulted = m.Tests.Payload.model_validate({"kind": "mapping"})
-        explicit = m.Tests.Payload.model_validate({"kind": "mapping", "entries": {}})
-        tm.that(defaulted.entries, is_=MappingProxyType, empty=True)
-        tm.that(explicit.entries, is_=MappingProxyType, empty=True)
+        defaulted = tests.m.Tests.Payload.model_validate({"kind": "mapping"})
+        explicit = tests.m.Tests.Payload.model_validate({
+            "kind": "mapping",
+            "entries": {},
+        })
+        tests.tm.that(defaulted.entries, is_=MappingProxyType, empty=True)
+        tests.tm.that(explicit.entries, is_=MappingProxyType, empty=True)
 
     @staticmethod
     def test_that_with_has_parameter_supports_strenum_sets() -> None:
         """Test tm.that() containment with sets of StrEnum values."""
-        tm.that(
-            {c.Tests.FILE_FORMAT_TEXT, c.Tests.FILE_FORMAT_BIN},
-            has=c.Tests.FILE_FORMAT_TEXT,
+        tests.tm.that(
+            {tests.c.Tests.FILE_FORMAT_TEXT, tests.c.Tests.FILE_FORMAT_BIN},
+            has=tests.c.Tests.FILE_FORMAT_TEXT,
         )
 
     @staticmethod
     def test_that_with_has_sequence_parameter() -> None:
         """Test tm.that() with has sequence parameter."""
-        tm.that(["a", "b", "c"], has=["a", "b"])
+        tests.tm.that(["a", "b", "c"], has=["a", "b"])
 
     @staticmethod
     def test_that_with_lacks_parameter() -> None:
         """Test tm.that() with lacks parameter."""
-        tm.that(["a", "b", "c"], lacks="d")
+        tests.tm.that(["a", "b", "c"], lacks="d")
 
     @staticmethod
     def test_that_with_lacks_preserves_whitespace_only_string() -> None:
         """Keep whitespace-only exclusion needles unchanged by model parsing."""
-        tm.that("a\n\nb", lacks="\n\n\n\n")
+        tests.tm.that("a\n\nb", lacks="\n\n\n\n")
 
     @staticmethod
     def test_that_with_first_parameter() -> None:
         """Test tm.that() with first parameter."""
-        tm.that(["a", "b", "c"], first="a")
+        tests.tm.that(["a", "b", "c"], first="a")
 
     @staticmethod
     def test_that_with_last_parameter() -> None:
         """Test tm.that() with last parameter."""
-        tm.that(["a", "b", "c"], last="c")
+        tests.tm.that(["a", "b", "c"], last="c")
 
     @staticmethod
     def test_that_with_all_type_parameter() -> None:
         """Test tm.that() with all_ type parameter."""
-        tm.that(["a", "b", "c"], all_=str)
+        tests.tm.that(["a", "b", "c"], all_=str)
 
     @staticmethod
     def test_that_with_all_predicate_parameter() -> None:
         """Test tm.that() with all_ predicate parameter."""
-        tm.that([1, 2, 3], all_=lambda value: isinstance(value, int) and value > 0)
+        tests.tm.that(
+            [1, 2, 3], all_=lambda value: isinstance(value, int) and value > 0
+        )
 
     @staticmethod
     def test_that_with_any_type_parameter() -> None:
         """Test tm.that() with any_ type parameter."""
-        tm.that(["a", 1, "c"], any_=int)
+        tests.tm.that(["a", 1, "c"], any_=int)
 
     @staticmethod
     def test_that_with_any_predicate_parameter() -> None:
         """Test tm.that() with any_ predicate parameter."""
-        tm.that(
+        tests.tm.that(
             [1, 2, 3],
             any_=lambda value: (
                 isinstance(value, int) and value > _GREATER_THAN_TWO_THRESHOLD
@@ -225,12 +233,12 @@ class TestsFlextTestsMatchersThatSequences(TestsFlextTestsTypesMatchersThat):
     @staticmethod
     def test_that_with_sorted_parameter() -> None:
         """Test tm.that() with sorted parameter."""
-        tm.that([1, 2, 3], sorted=True)
+        tests.tm.that([1, 2, 3], sorted=True)
 
     @staticmethod
     def test_that_with_unique_parameter() -> None:
         """Test tm.that() with unique parameter."""
-        tm.that([1, 2, 3], unique=True)
+        tests.tm.that([1, 2, 3], unique=True)
 
 
 class TestsFlextTestsMatchersThatCollections(
@@ -241,24 +249,24 @@ class TestsFlextTestsMatchersThatCollections(
     @staticmethod
     def test_that_with_keys_parameter() -> None:
         """Test tm.that() with keys parameter."""
-        tm.that({"a": 1, "b": 2}, keys=["a", "b"])
+        tests.tm.that({"a": 1, "b": 2}, keys=["a", "b"])
 
     @staticmethod
     def test_that_with_lacks_keys_parameter() -> None:
         """Test tm.that() with lacks_keys parameter."""
-        tm.that({"a": 1}, lacks_keys=["b"])
+        tests.tm.that({"a": 1}, lacks_keys=["b"])
 
     @staticmethod
     def test_that_with_values_parameter() -> None:
         """Test tm.that() with values parameter."""
-        tm.that({"a": 1, "b": 2}, values=[1, 2])
+        tests.tm.that({"a": 1, "b": 2}, values=[1, 2])
 
     @staticmethod
     def test_that_with_kv_tuple_parameter() -> None:
         """Test tm.that() with kv tuple parameter."""
-        tm.that({"a": 1}, kv=("a", 1))
+        tests.tm.that({"a": 1}, kv=("a", 1))
 
     @staticmethod
     def test_that_with_kv_mapping_parameter() -> None:
         """Test tm.that() with kv mapping parameter."""
-        tm.that({"a": 1, "b": 2}, kv={"a": 1, "b": 2})
+        tests.tm.that({"a": 1, "b": 2}, kv={"a": 1, "b": 2})
