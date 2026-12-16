@@ -6,7 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
+from collections.abc import Generator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import flext_tests
@@ -14,6 +17,64 @@ import flext_tests
 
 class FlextTestsUtilitiesDockerState:
     """Resolve the native assets and host service lease paths."""
+
+    @staticmethod
+    def docker_session_lock_file(state_dir: Path, name: str) -> Path:
+        """Return the session claim path, separate from the mutation lease."""
+        return state_dir / f"{name}{flext_tests.c.Tests.DOCKER_SESSION_LOCK_SUFFIX}"
+
+    @staticmethod
+    @contextmanager
+    def docker_session_release(state_dir: Path, name: str) -> Generator[bool]:
+        """Elect the last claimant without waiting for an existing service user.
+
+        Yields:
+            Whether this caller holds both exclusive locks.
+
+        """
+        with ExitStack() as locks:
+            try:
+                for path in (
+                    FlextTestsUtilitiesDockerState.docker_session_lock_file(
+                        state_dir, name
+                    ),
+                    FlextTestsUtilitiesDockerState.docker_lease_lock_file(
+                        state_dir, name
+                    ),
+                ):
+                    locks.enter_context(
+                        flext_tests.u.Tests.FileLock(path, timeout_seconds=0)
+                    )
+            except TimeoutError:
+                yield False
+            else:
+                yield True
+
+    @staticmethod
+    def docker_session_proof(
+        inspect: flext_tests.p.Tests.ContainerInspect,
+    ) -> str | None:
+        """Bind the session nonce to one immutable ID and daemon start.
+
+        Returns:
+            A digest only when all three facts are unambiguous.
+
+        """
+        prefix = f"{flext_tests.c.Tests.DOCKER_SESSION_NONCE}="
+        matches = [
+            entry.removeprefix(prefix)
+            for entry in inspect.config.env or ()
+            if entry.startswith(prefix)
+        ]
+        if (
+            len(matches) != 1
+            or not matches[0]
+            or not inspect.id
+            or not inspect.state.started_at
+        ):
+            return None
+        identity = f"{inspect.id}\n{inspect.state.started_at}\n{matches[0]}"
+        return hashlib.sha256(identity.encode()).hexdigest()
 
     @staticmethod
     def host_state_root() -> Path:

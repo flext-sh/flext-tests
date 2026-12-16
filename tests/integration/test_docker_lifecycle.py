@@ -74,7 +74,7 @@ class TestsFlextTestsDockerLifecycle:
                 startup_timeout=startup_timeout,
                 lock_timeout_seconds=float(startup_timeout),
             ),
-            repository_root=compose_file.parent,
+            repository_root=Path(__file__).resolve().parents[2],
             state_dir=state_dir,
         )
 
@@ -125,6 +125,40 @@ class TestsFlextTestsDockerLifecycle:
         name = f"flext-tests-lc-{secrets.token_hex(4)}"
         yield name
         tests.tm.ok(self._docker(name, tmp_path / "teardown").down())
+
+    def test_session_stops_only_after_last_claim_and_resumes_same_id(
+        self, project: str, tmp_path: Path
+    ) -> None:
+        """Exercise native session release and reuse on a unique Compose project."""
+        docker = self._docker(project, tmp_path)
+        peer = self._docker(project, tmp_path)
+        endpoint = tests.tm.ok(u.Tests.docker_endpoint(docker.repository_root))
+        with docker.session() as first:
+            with peer.session() as second:
+                tests.tm.that(second.container_id, eq=first.container_id)
+            active = tests.tm.ok(docker.fetch_container_info(first.name))
+            tests.tm.that(active.status, eq=c.Tests.ContainerStatus.RUNNING)
+        released = tests.tm.ok(docker.fetch_container_info(first.name))
+        expected = (
+            c.Tests.ContainerStatus.EXITED
+            if endpoint.startswith("unix://")
+            else c.Tests.ContainerStatus.RUNNING
+        )
+        tests.tm.that(released.status, eq=expected)
+        with peer.session() as resumed:
+            tests.tm.that(resumed.container_id, eq=first.container_id)
+            tests.tm.that(resumed.status, eq=c.Tests.ContainerStatus.RUNNING)
+
+    def test_session_preserves_preexisting_service(
+        self, project: str, tmp_path: Path
+    ) -> None:
+        """A caller's service is still running after a borrowing session exits."""
+        docker = self._docker(project, tmp_path)
+        initial = tests.tm.ok(docker.execute())
+        with docker.session() as borrowed:
+            tests.tm.that(borrowed.container_id, eq=initial.container_id)
+        current = tests.tm.ok(docker.fetch_container_info(initial.name))
+        tests.tm.that(current.status, eq=c.Tests.ContainerStatus.RUNNING)
 
     def test_reuse_preserves_container_data(
         self,
