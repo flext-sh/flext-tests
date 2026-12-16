@@ -9,7 +9,7 @@ from __future__ import annotations
 import socket
 import time
 from collections.abc import Generator, Mapping
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, override
 
@@ -141,9 +141,13 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
                 f"Compose file does not exist: {compose_path}",
                 error_code=flext_tests.c.ErrorCode.NOT_FOUND,
             )
-        client = u.Tests.docker_compose_client(compose_path, project)
+        client = u.Tests.docker_compose_client(
+            compose_path, project, root=self.repository_root
+        )
+        if client.failure:
+            return flext_tests.r[str].from_failure(client)
         try:
-            client.compose.down(volumes=True, remove_orphans=True)
+            client.value.compose.down(volumes=True, remove_orphans=True)
         except flext_tests.c.Tests.DOCKER_COMPOSE_ERRORS as exc:
             return flext_tests.r[str].fail_op("Compose down", exc)
         return flext_tests.r[str].ok("Compose down successful")
@@ -160,13 +164,17 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             The resulting ``p.Result[str]``.
 
         """
-        client = u.Tests.docker_compose_client(compose_path, project)
+        client = u.Tests.docker_compose_client(
+            compose_path, project, root=self.repository_root
+        )
+        if client.failure:
+            return flext_tests.r[str].from_failure(client)
         try:
             # An EMPTY service list is a python-on-whales no-op; None is every
             # service. `wait` returns only once started services are healthy
             # (or running without a healthcheck); `quiet` keeps compose output
             # in the raised exception.
-            client.compose.up(
+            client.value.compose.up(
                 services=[service] if service else None,
                 detach=True,
                 recreate=False,
@@ -408,6 +416,119 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         ))
 
     @contextmanager
+    def session(self) -> Generator[p.Tests.ContainerInfo]:
+        """Claim a selected service until the session's last use.
+
+        The claim is separate from the mutation lease: concurrent workers
+        must still be able to inspect and prepare an already claimed target.
+
+        Yields:
+            The inspected service after health and port readiness checks.
+
+        """
+        target, name = self._validated_container().unwrap()
+        endpoint = u.Tests.docker_endpoint(self.repository_root).unwrap()
+        if not endpoint.startswith("unix://"):
+            # Host file locks cannot elect a last user of a remote daemon.
+            yield self.execute().unwrap()
+            return
+        claim = u.Tests.docker_session_lock_file(self.state_dir, name)
+        nonce = flext_tests.c.Tests.DOCKER_SESSION_NONCE
+        with (
+            ExitStack() as stack,
+            u.Tests.FileLock(
+                claim, shared=True, timeout_seconds=target.lock_timeout_seconds
+            ),
+        ):
+            with self.lease():
+                existing = self.fetch_container_info(name)
+            if (
+                existing.success
+                and existing.value.status == flext_tests.c.Tests.ContainerStatus.RUNNING
+            ):
+                info = self.verify().unwrap()
+            else:
+                info = self.execute(
+                    creation_environment=u.Tests.generate_creation_secrets((nonce,))
+                ).unwrap()
+            stack.callback(self._release_session, info)
+            yield info
+
+    def _owner_file(self, name: str) -> Path:
+        """Return the host path of the non-secret creation receipt."""
+        suffix = flext_tests.c.Tests.DOCKER_SESSION_OWNER_SUFFIX
+        return self.state_dir / f"{name}{suffix}"
+
+    def _owns_start(self, name: str, inspect: p.Tests.ContainerInspect) -> bool:
+        """Match the original creation and most recent session start.
+
+        Returns:
+            Whether the receipt still identifies this running instance.
+
+        """
+        proof = u.Tests.docker_session_proof(inspect)
+        if proof is None:
+            return False
+        try:
+            return self._owner_file(name).read_text(encoding="utf-8") == proof
+        except FileNotFoundError:
+            return False
+
+    def _release_session(self, info: p.Tests.ContainerInfo) -> None:
+        """Stop only this run by ID, preserving credentials and named volumes."""
+        name = info.name
+        with u.Tests.docker_session_release(self.state_dir, name) as last:
+            if not last or not self._owner_file(name).is_file():
+                return
+            inspected = self._inspect(name)
+            if (
+                inspected.failure
+                and inspected.error_code
+                == flext_tests.c.Tests.DockerErrorCode.NOT_PROVISIONED
+            ):
+                return
+            current = inspected.unwrap()
+            if (
+                current.id == info.container_id
+                and current.state.status == flext_tests.c.Tests.ContainerStatus.RUNNING
+                and self._owns_start(name, current)
+            ):
+                _ = u.Tests.docker_stop_session(
+                    self.client.unwrap(), current.id
+                ).unwrap()
+
+    def _record_start(
+        self, name: str, expected_id: str, nonce: t.SecretStr | None = None
+    ) -> p.Result[p.Tests.ContainerInfo]:
+        """Require matching live creation evidence before recording authority.
+
+        Returns:
+            The authenticated service or a failure without environment values.
+
+        """
+        inspected = self._inspect(name)
+        if inspected.failure:
+            return flext_tests.r[p.Tests.ContainerInfo].from_failure(inspected)
+        current = inspected.value
+        proof = u.Tests.docker_session_proof(current)
+        key = flext_tests.c.Tests.DOCKER_SESSION_NONCE
+        if (
+            current.id != expected_id
+            or not proof
+            or (
+                nonce is not None
+                and f"{key}={nonce.get_secret_value()}"
+                not in (current.config.env or ())
+            )
+        ):
+            return flext_tests.r[p.Tests.ContainerInfo].fail(
+                f"Cannot authenticate Docker session creation for {name}"
+            )
+        return u.Cli.atomic_write_text_file(self._owner_file(name), proof).map(
+            lambda _: u.Tests.container_info(name, current)
+        )
+
+    @contextmanager
     def lease(self) -> Generator[None]:
         """Hold the shared session lease of the configured container.
 
@@ -510,6 +631,19 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             flext_tests.c.Tests.ContainerStatus.EXITED,
             flext_tests.c.Tests.ContainerStatus.CREATED,
         }:
+            if flext_tests.c.Tests.DOCKER_SESSION_NONCE in environment:
+                current = self._inspect(name)
+                if current.failure:
+                    return flext_tests.r[p.Tests.ContainerInfo].from_failure(current)
+                if (
+                    current.value.id == fetched.value.container_id
+                    and current.value.state.status
+                    == flext_tests.c.Tests.ContainerStatus.EXITED
+                    and self._owns_start(name, current.value)
+                ):
+                    return u.Tests.docker_resume_session(
+                        self.client.unwrap(), current.value.id
+                    ).flat_map(lambda _: self._record_start(name, current.value.id))
             return self._start_existing(target, name)
         return fetched
 
@@ -531,10 +665,15 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             name,
             {**environment, **u.Tests.generate_creation_secrets(target.secret_keys)},
         ) as env_files:
-            created = u.Tests.docker_compose_up(target, env_files)
+            created = u.Tests.docker_compose_up(
+                target, env_files, root=self.repository_root
+            )
         if created.failure:
             return flext_tests.r[p.Tests.ContainerInfo].from_failure(created)
         fetched = self.fetch_container_info(name)
+        nonce = environment.get(flext_tests.c.Tests.DOCKER_SESSION_NONCE)
+        if fetched.success and nonce is not None:
+            fetched = self._record_start(name, fetched.value.container_id, nonce)
         if fetched.failure or initializer is None:
             return fetched
         return initializer(fetched.value).map(lambda _: fetched.value)
@@ -561,7 +700,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             container_name,
             kept.value,
         ) as env_files:
-            started = u.Tests.docker_compose_up(target, env_files)
+            started = u.Tests.docker_compose_up(
+                target, env_files, root=self.repository_root
+            )
         return started.flat_map(lambda _: self.fetch_container_info(container_name))
 
     def _check_declaration(
@@ -592,9 +733,12 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             client = u.Tests.docker_compose_client(
                 compose_file,
                 target.project_name or u.Tests.docker_compose_project(compose_file),
+                root=self.repository_root,
             )
+            if client.failure:
+                return flext_tests.r[bool].from_failure(client)
             try:
-                declared = client.compose.config()
+                declared = client.value.compose.config()
             except flext_tests.c.Tests.DOCKER_COMPOSE_ERRORS as exc:
                 return flext_tests.r[bool].fail_op("Resolve Compose declaration", exc)
         service = (declared.services or {}).get(target.service)

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Generator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,13 @@ class FlextTestsCapabilityPlugin:
             tuple[BaseException, pytest.Mark, str]
         ]()
         self._prerequisite_report_key = pytest.StashKey[bool]()
+        self._sessions = ExitStack()
+        self._claimed: dict[str, flext_tests.FlextTestsDocker] = {}
+
+    def pytest_sessionfinish(self) -> None:
+        """Release every claim, including when setup or an assertion failed."""
+        self._claimed.clear()
+        self._sessions.close()
 
     @staticmethod
     def pytest_addoption(parser: pytest.Parser) -> None:
@@ -152,8 +160,8 @@ class FlextTestsCapabilityPlugin:
             )
         )
 
-    @staticmethod
     def _resolve_marker_reason(
+        self,
         root: Path,
         marker: pytest.Mark,
         required: tuple[str, ...],
@@ -165,7 +173,7 @@ class FlextTestsCapabilityPlugin:
             reason = FlextTestsCapabilityPlugin._docker_reason(root)
             if reason is not None or marker.name == c.Tests.DOCKER_CONNECTIVITY_MARKER:
                 return reason
-            return FlextTestsCapabilityPlugin._provisioned_reason(marker)
+            return self._provisioned_reason(root, marker)
         return FlextTestsCapabilityPlugin._container_reason(marker, required, url_var)
 
     @staticmethod
@@ -184,8 +192,7 @@ class FlextTestsCapabilityPlugin:
         client.value.close()
         return None
 
-    @staticmethod
-    def _provisioned_reason(marker: pytest.Mark) -> str | None:
+    def _provisioned_reason(self, root: Path, marker: pytest.Mark) -> str | None:
         """Resolve a shared container's published endpoint and probe it.
 
         Returns:
@@ -202,7 +209,15 @@ class FlextTestsCapabilityPlugin:
             raise ValueError(msg)
         # A selected capability invokes its provisioning owner explicitly.
         # That owner creates an absent service and preserves existing data.
-        info = flext_tests.FlextTestsDocker.shared(container).execute().unwrap()
+        manager = self._claimed.get(container)
+        if manager is None:
+            manager = flext_tests.FlextTestsDocker.shared(
+                container, repository_root=root
+            )
+            info = self._sessions.enter_context(manager.session())
+            self._claimed[container] = manager
+        else:
+            info = manager.verify().unwrap()
         port = flext_tests.u.Tests.resolve_host_port(info, declared.port)
         if port.failure:
             return "External test service port is unavailable"

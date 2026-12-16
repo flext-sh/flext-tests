@@ -180,28 +180,67 @@ class FlextTestsUtilitiesDockerClient:
         )
 
     @staticmethod
+    def docker_stop_session(
+        client: t.Tests.DockerSdkClient, identity: str
+    ) -> p.Result[bool]:
+        """Stop the authenticated container by ID without removing any data.
+
+        Returns:
+            Success or the daemon's stop failure.
+
+        """
+        try:
+            client.api.stop(identity)
+        except (DockerException, OSError) as exc:
+            return flext_tests.r[bool].fail_op("Stop session container", exc)
+        return flext_tests.r[bool].ok(value=True)
+
+    @staticmethod
+    def docker_resume_session(
+        client: t.Tests.DockerSdkClient, identity: str
+    ) -> p.Result[bool]:
+        """Resume the same container with its original creation environment.
+
+        Returns:
+            Success or the daemon's restart failure.
+
+        """
+        try:
+            client.api.start(identity)
+        except (DockerException, OSError) as exc:
+            return flext_tests.r[bool].fail_op("Restart session container", exc)
+        return flext_tests.r[bool].ok(value=True)
+
+    @staticmethod
     def docker_compose_client(
         compose_file: Path,
         project: str,
         env_files: tuple[Path, ...] = (),
-    ) -> t.Tests.ComposeClient:
+        *,
+        root: Path,
+    ) -> p.Result[t.Tests.ComposeClient]:
         """Bind one compose file, its project and its env files to a client.
 
         Returns:
             The compose client for that project.
 
         """
-        return ComposeDockerClient(
-            client_type="docker",
-            compose_files=[compose_file],
-            compose_project_name=project,
-            compose_env_files=list(env_files),
+        return FlextTestsUtilitiesDockerClient.docker_endpoint(root).map(
+            lambda host: ComposeDockerClient(
+                client_type="docker",
+                host=host,
+                compose_files=[compose_file],
+                compose_project_name=project,
+                compose_env_files=list(env_files),
+            )
         )
 
     @staticmethod
     def docker_compose_up(
         target: p.Tests.ContainerConfig,
         env_files: tuple[Path, ...],
+        *,
+        root: Path,
     ) -> p.Result[bool]:
         """Run compose up with --wait bounded by the target's startup timeout.
 
@@ -221,9 +260,12 @@ class FlextTestsUtilitiesDockerClient:
                 compose_file,
             ),
             env_files,
+            root=root,
         )
+        if client.failure:
+            return flext_tests.r[bool].from_failure(client)
         try:
-            client.compose.up(
+            client.value.compose.up(
                 services=[target.service] if target.service else None,
                 detach=True,
                 recreate=False,

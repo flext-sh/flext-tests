@@ -41,10 +41,23 @@ class TestsFlextTestsDockerLifecycle:
         )
 
     @staticmethod
+    def test_compose_requires_the_same_endpoint_as_sdk(tmp_path: Path) -> None:
+        """An inherited host cannot make an unconfigured checkout eligible."""
+        tests.tm.fail(
+            tests.u.Tests.docker_compose_client(
+                tmp_path / "compose.yml", "probe", root=tmp_path
+            ),
+            has=c.Tests.DOCKER_NOT_CONFIGURED_REASON,
+        )
+
+    @staticmethod
     def test_generated_secrets_cover_declared_keys_and_are_writable() -> None:
         """Each declared key gets its own fresh value an env file can carry."""
         for name in c.Tests.SHARED_CONTAINERS:
-            keys = tests.FlextTestsDocker.shared_target_config(name).secret_keys
+            keys = (
+                *tests.FlextTestsDocker.shared_target_config(name).secret_keys,
+                c.Tests.DOCKER_SESSION_NONCE,
+            )
             first = tests.u.Tests.generate_creation_secrets(keys)
             second = tests.u.Tests.generate_creation_secrets(keys)
             tests.tm.that(tuple(first), eq=keys)
@@ -84,15 +97,39 @@ class TestsFlextTestsDockerLifecycle:
         )
 
     @staticmethod
+    def test_last_session_respects_other_claims_and_leases(tmp_path: Path) -> None:
+        """The last claimant must own both real lock files while releasing."""
+        name = next(iter(c.Tests.SHARED_CONTAINERS))
+        docker = tests.FlextTestsDocker.shared(name, state_dir=tmp_path)
+        claim = tests.u.Tests.docker_session_lock_file(tmp_path, name)
+        release = tests.u.Tests.docker_session_release
+        with (
+            tests.u.Tests.FileLock(claim, shared=True),
+            release(tmp_path, name) as last,
+        ):
+            tests.tm.that(last, truth=False)
+        with docker.lease(), release(tmp_path, name) as last:
+            tests.tm.that(last, truth=False)
+        with release(tmp_path, name) as last, release(tmp_path, name) as contender:
+            tests.tm.that(last, truth=True)
+            tests.tm.that(contender, truth=False)
+
+    @staticmethod
     def _inspect(
         health: Mapping[str, str] | None,
         env: Sequence[str] | None,
+        *,
+        identity: str = "0123456789ab",
+        started: str = "",
     ) -> p.Tests.ContainerInspect:
-        state: MutableMapping[str, str | Mapping[str, str]] = {"Status": "running"}
+        state: MutableMapping[str, str | Mapping[str, str]] = {
+            "Status": "running",
+            "StartedAt": started,
+        }
         if health is not None:
             state["Health"] = health
         return tests.m.Tests.ContainerInspect.model_validate({
-            "Id": "0123456789ab",
+            "Id": identity,
             "Image": "sha256:feedface",
             "Name": "/lifecycle-rule",
             "State": state,
@@ -104,6 +141,27 @@ class TestsFlextTestsDockerLifecycle:
                 },
             },
         })
+
+    def test_session_proof_requires_one_nonce_id_and_start(self) -> None:
+        """A replacement or independent restart cannot inherit stop authority."""
+        key = c.Tests.DOCKER_SESSION_NONCE
+        env = [f"{key}=owner"]
+        proof = tests.u.Tests.docker_session_proof
+        first = tests.tm.not_none(proof(self._inspect(None, env, started="first")))
+        tests.tm.that(first, lacks="owner")
+        tests.tm.that(proof(self._inspect(None, env, started="second")), ne=first)
+        tests.tm.that(
+            proof(self._inspect(None, env, identity="replacement", started="first")),
+            ne=first,
+        )
+        tests.tm.that(
+            proof(self._inspect(None, [f"{key}=other"], started="first")), ne=first
+        )
+        tests.tm.that(proof(self._inspect(None, env)) is None, truth=True)
+        for values in (None, [f"{key}="], env * 2):
+            tests.tm.that(
+                proof(self._inspect(None, values, started="first")) is None, truth=True
+            )
 
     def test_inspect_projects_onto_container_info(self) -> None:
         """Inspect data becomes the typed view: ids, image, published ports."""
