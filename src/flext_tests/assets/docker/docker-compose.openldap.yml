@@ -8,6 +8,7 @@ services:
     image: osixia/openldap:1.5.0
     container_name: flext-openldap-test
     environment:
+      FLEXT_TEST_SESSION_NONCE:
       # Core LDAP Configuration
       LDAP_ORGANISATION: "FLEXT Shared Test Organization"
       LDAP_DOMAIN: "flext.local"

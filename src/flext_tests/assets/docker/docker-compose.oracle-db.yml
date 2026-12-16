@@ -10,6 +10,7 @@ services:
       - "1521" # Oracle TNS (dynamic host port)
       - "2484" # Oracle TCPS (dynamic host port)
     environment:
+      FLEXT_TEST_SESSION_NONCE:
       ORACLE_PASSWORD: flext_oracle_test
       APP_USER: flext_test
       APP_USER_PASSWORD: flext_test_password

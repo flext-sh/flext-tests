@@ -30,7 +30,18 @@ Docker fixtures read credentials from the service's own creation environment thr
 fails by key name without printing its value. Generated secrets reach Compose through
 a temporary mode-0600 artifact and a matching process scope; inherited credentials do
 not override the selected provider. External service markers use their explicitly
-declared process inputs instead. No `.env` file or Git tracking state selects tests.
+declared process inputs instead. Docker connectivity requires the project's
+untracked `.env` to name a reachable `DOCKER_HOST` and stays disabled in CI.
+
+For a local Unix socket, the capability plugin holds a shared session claim
+from first provisioning until pytest finishes. Host leases cannot coordinate
+remote daemon users, so remote services remain running. Only the last local
+claimant can stop a service, and only
+while no other service lease exists. An exact Docker ID, start time and
+creation nonce bind that authority to a specific run. Missing proof, an
+external restart or a replacement leaves the service alone. A later session
+can start the same stopped container with its existing credentials and data.
+This cleanup never removes a container, a volume, a network or a sibling.
 
 Container ports belong to Compose; readiness and fixture connections resolve the
 published host port from live inspection. Tests own their isolated data namespaces.

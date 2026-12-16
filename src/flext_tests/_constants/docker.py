@@ -52,6 +52,9 @@ class FlextTestsConstantsDocker:
     HOST_STATE_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext",)
     DOCKER_STATE_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext", "docker")
     DOCKER_LEASE_LOCK_SUFFIX: ClassVar[str] = ".lease.lock"
+    DOCKER_SESSION_LOCK_SUFFIX: ClassVar[str] = ".session.lock"
+    DOCKER_SESSION_OWNER_SUFFIX: ClassVar[str] = ".session.owner"
+    DOCKER_SESSION_NONCE: ClassVar[str] = "FLEXT_TEST_SESSION_NONCE"
     # Scratch root for relocated caches (hypothesis, benchmarks): never
     # inside the checkout; keyed per checkout identity under this root.
     SCRATCH_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext", "scratch")
