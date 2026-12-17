@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from flext_tests._constants.files import FlextTestsConstantsFiles
     from flext_tests._constants.matcher import FlextTestsConstantsMatcher
     from flext_tests._constants.namespace import FlextTestsConstantsNamespace
+    from flext_tests._constants.pytest_surface import FlextTestsConstantsPytest
     from flext_tests._constants.validator import FlextTestsConstantsValidator
 
 
@@ -28,6 +29,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsConstantsFiles": ".files",
     "FlextTestsConstantsMatcher": ".matcher",
     "FlextTestsConstantsNamespace": ".namespace",
+    "FlextTestsConstantsPytest": ".pytest_surface",
     "FlextTestsConstantsValidator": ".validator",
 }
 __all__ = (
@@ -37,6 +39,7 @@ __all__ = (
     "FlextTestsConstantsFiles",
     "FlextTestsConstantsMatcher",
     "FlextTestsConstantsNamespace",
+    "FlextTestsConstantsPytest",
     "FlextTestsConstantsValidator",
 )
 
