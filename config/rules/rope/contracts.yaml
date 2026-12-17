@@ -1,16 +1,4 @@
-rules:
-- id: facade-surface-pytest
-  operation: materialize-facade-surface
-  phase: contract-normalization
-  scope:
-    targets:
-    - distribution: flext-tests
-      module: flext_tests.constants
-  pattern: '${facade}'
-  goal: '${facade}'
-  arguments: {}
-  bindings:
-    FlextInfraConstants.Infra.Pytest: flext_infra._constants.pytest_surface.FlextInfraConstantsPytest.Pytest
+rules: []
 method_transfers:
 - id: tests-handler-config-public-owner
   destination:
