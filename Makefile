@@ -1094,8 +1094,18 @@ _builtin_setup_submodules:
 		esac; \
 	done; \
 	IFS=' '; \
+	kept=""; \
 	for path in $${moved}; do \
 		member="$${root}/$${path}"; \
+		if [ -f "$${root}/.git" ]; then \
+			printf 'note: linked lane keeps its member WIP; not advancing it: %s\n' "$${path}" >&2; \
+			continue; \
+		fi; \
+		if git -C "$${member}" rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then \
+			printf 'note: governed member keeps an in-progress merge; not advancing it: %s\n' "$${path}" >&2; \
+			continue; \
+		fi; \
+		kept="$${kept} $${path}"; \
 		if [ -n "$$(git -C "$${member}" status --porcelain)" ]; then \
 			printf 'ERROR: governed member has local changes; commit them or move it to its recorded gitlink yourself: %s\n' "$${path}" >&2; exit 2; \
 		fi; \
@@ -1103,6 +1113,7 @@ _builtin_setup_submodules:
 			printf 'ERROR: governed member HEAD is on no ref; preserve it on a branch first: %s\n' "$${path}" >&2; exit 2; \
 		fi; \
 	done; \
+	moved="$${kept}"; \
 	if [ -n "$${moved}" ]; then \
 		set -- $${moved}; \
 		GIT_TERMINAL_PROMPT=0 timeout --signal=TERM --kill-after=5s "$$(( ($$# + 1 - 1) / 1 * 120 ))s" \
@@ -1191,6 +1202,9 @@ _builtin_require_environment: _builtin_require_interpreter
 # Only a full upgrade resolves new Mise versions across the workspace.
 .PHONY: _upg_toolchain _upg_lifecycle
 _upg_toolchain: _builtin_require_workspace
+ifneq ($(strip $(UPG_PACKAGES)),)
+	@test -s "$(PROJECT_ROOT)/mise.lock" || { printf 'ERROR: targeted upgrade requires mise.lock; run make upg\n' >&2; exit 2; }
+endif
 	+@set -eu; \
 	$(MISE_STAGED_TRAP) \
 	$(MISE_NETWORK_ADMISSION) \
