@@ -99,6 +99,19 @@ class TestsFlextTestsPublicFacade:
         tests.tm.fail("pytest_configure" in flext_tests.__all__)
 
     @staticmethod
+    def test_tests_constants_inherit_the_pytest_surface_from_infra() -> None:
+        """c.Tests publishes the pytest constants owned by c.Infra.Pytest."""
+        tests.tm.that(
+            (
+                c.Tests.MARK is pytest.mark,
+                c.Tests.ExitCode is pytest.ExitCode,
+                c.Tests.FixtureLookupError is pytest.FixtureLookupError,
+                c.Tests.UsageError is pytest.UsageError,
+            ),
+            eq=(True, True, True, True),
+        )
+
+    @staticmethod
     def test_consumer_facade_imports_without_container_lifecycle() -> None:
         """Test consumer facade imports without container lifecycle."""
         for name, exported in (
