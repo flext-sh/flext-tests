@@ -322,15 +322,13 @@ class FlextTestsEnforcementDispatcher:
         )
 
     @classmethod
-    def slow_report(
-        cls,
-        terminalreporter: pytest.TerminalReporter,
-        config: pytest.Config,
-    ) -> None:
-        """Print every passed item near its ordinary or slow limit."""
-        ratio = (
-            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO
-        )
+    def timeout_limits(cls, config: pytest.Config) -> tuple[float, float]:
+        """Ordinary and slow item budgets in force for this session.
+
+        Returns:
+            The ``(ordinary, slow)`` limits in seconds; zero means not set.
+
+        """
         ordinary = float(
             config.getoption(
                 _constants.FlextTestsConstantsValidator.ENFORCEMENT_TIMEOUT_OPTION, None
@@ -343,6 +341,22 @@ class FlextTestsEnforcementDispatcher:
             if cls.stash_slow_limit in config.stash
             else cls.slow_budget_seconds(config)
         ) or 0.0
+        return ordinary, slow
+
+    @classmethod
+    def near_limit_items(
+        cls, config: pytest.Config
+    ) -> list[tuple[float, bool, str]]:
+        """Every passed item at or above the declared share of its own limit.
+
+        Returns:
+            One ``(share, marked_slow, line)`` per near item, highest first.
+
+        """
+        ratio = (
+            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO
+        )
+        ordinary, slow = cls.timeout_limits(config)
         durations: dict[str, tuple[float, bool]] = (
             config.stash.get(cls.stash_durations, None) or {}
         )
@@ -354,6 +368,29 @@ class FlextTestsEnforcementDispatcher:
                 share = duration / limit
                 line = f"  {share:.0%} of the {limit:.2f}s {kind} limit "
                 near.append((share, marked, f"{line}({duration:.2f}s): {nodeid}"))
+        return sorted(near, reverse=True)
+
+    @classmethod
+    def session_finish(cls, session: pytest.Session, exitstatus: int) -> None:
+        """Fail a green suite that carries items near their timeout limit.
+
+        A near-limit item is one loaded minute away from a timeout flake: the
+        gate forces the item to be optimized or declared slow with measurement.
+        """
+        if exitstatus != pytest.ExitCode.OK:
+            return
+        if cls.near_limit_items(session.config):
+            session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+    @classmethod
+    def slow_report(
+        cls,
+        terminalreporter: pytest.TerminalReporter,
+        config: pytest.Config,
+    ) -> None:
+        """Print every passed item near its ordinary or slow limit."""
+        ordinary, _slow = cls.timeout_limits(config)
+        near = cls.near_limit_items(config)
         terminalreporter.write_sep(
             "-",
             _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_REPORT_TITLE,
@@ -371,7 +408,11 @@ class FlextTestsEnforcementDispatcher:
         terminalreporter.write_line(
             f"{ordinary_count}; {slow_count} near the slow limit",
         )
-        for _, _, line in sorted(near, reverse=True):
+        terminalreporter.write_line(
+            "near-limit is a gate: optimize the item or declare it slow "
+            "with measurement",
+        )
+        for _, _, line in near:
             terminalreporter.write_line(line)
 
     @classmethod

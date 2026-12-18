@@ -307,9 +307,17 @@ class TestsFlextTestsSlowTimeoutPolicy:
         )
 
         result.assert_outcomes(passed=4)
+        tests.tm.that(
+            result.ret,
+            ne=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK,
+        )
         result.stdout.fnmatch_lines([
             "*flext slow tests*",
             "1 near the ordinary limit; 1 near the slow limit",
+            (
+                "near-limit is a gate: optimize the item or declare it slow "
+                "with measurement"
+            ),
         ])
         result.stdout.fnmatch_lines_random([
             "*% of the 3.00s slow limit (*s): *::test_slow_near_limit",

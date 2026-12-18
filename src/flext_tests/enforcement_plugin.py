@@ -110,6 +110,12 @@ class FlextTestsEnforcementPlugin:
         dispatcher.session_config = session.config
 
     @staticmethod
+    def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+        """Delegate the near-limit gate."""
+        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher.session_finish(session, exitstatus)
+
+    @staticmethod
     def pytest_terminal_summary(
         terminalreporter: pytest.TerminalReporter,
         exitstatus: int,

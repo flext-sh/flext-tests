@@ -39,7 +39,7 @@ class FlextTestsConstantsValidator:
     ENFORCEMENT_SLOW_REPORT_TITLE: ClassVar[str] = "flext slow tests"
     """Title of the end-of-session section criticizing slow pytest items."""
     ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO: ClassVar[float] = 0.8
-    """Share of the slow budget from which a slow item is reported as near it."""
+    """Share of its budget from which a passed item is near it and fails the session."""
     ENFORCEMENT_SLOW_MARKER: ClassVar[str] = "slow"
     """Marker name declaring one pytest item explicitly slow."""
     ENFORCEMENT_HEAVY_TIER_MARKERS: ClassVar[Sequence[str]] = (
