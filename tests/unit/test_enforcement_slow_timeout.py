@@ -104,6 +104,10 @@ class TestsFlextTestsSlowTimeoutPolicy:
         result = self._run_pytest(pytester)
 
         result.assert_outcomes(passed=2)
+        tests.tm.that(
+            result.ret,
+            eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK,
+        )
         result.stdout.fnmatch_lines([
             "*flext slow tests*",
             "no test near the ordinary or slow limit",
@@ -272,6 +276,32 @@ class TestsFlextTestsSlowTimeoutPolicy:
         ])
 
     @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    def test_unbounded_run_keeps_a_green_slow_item_near_the_budget_ok(
+        self,
+        pytester: t.Tests.Pytester,
+    ) -> None:
+        """An unbounded run applies no timer, so near-limit never fails it."""
+        self._make_ini(pytester, slow_timeout="0.75")
+        pytester.makepyfile(
+            "import time\n"
+            "\n"
+            "import pytest\n"
+            "\n"
+            "\n"
+            "@pytest.mark.slow\n"
+            "def test_slow_near_limit() -> None:\n"
+            "    time.sleep(0.65)\n",
+        )
+
+        result = self._run_pytest(pytester, unbounded=True)
+
+        result.assert_outcomes(passed=1)
+        tests.tm.that(
+            result.ret,
+            eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK,
+        )
+
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_report_lists_passed_items_near_their_limit_by_share(
         self,
         pytester: t.Tests.Pytester,
@@ -309,15 +339,12 @@ class TestsFlextTestsSlowTimeoutPolicy:
         result.assert_outcomes(passed=4)
         tests.tm.that(
             result.ret,
-            ne=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK,
+            eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.TESTS_FAILED,
         )
         result.stdout.fnmatch_lines([
             "*flext slow tests*",
             "1 near the ordinary limit; 1 near the slow limit",
-            (
-                "near-limit is a gate: optimize the item or declare it slow "
-                "with measurement"
-            ),
+            "near-limit is a gate: optimize the item or keep it far from its limit",
         ])
         result.stdout.fnmatch_lines_random([
             "*% of the 3.00s slow limit (*s): *::test_slow_near_limit",

@@ -374,10 +374,15 @@ class FlextTestsEnforcementDispatcher:
     def session_finish(cls, session: pytest.Session, exitstatus: int) -> None:
         """Fail a green suite that carries items near their timeout limit.
 
-        A near-limit item is one loaded minute away from a timeout flake: the
-        gate forces the item to be optimized or declared slow with measurement.
+        A near-limit item is one loaded moment away from a timeout flake: the
+        gate forces the item to be optimized or kept far from its limit.
         """
         if exitstatus != pytest.ExitCode.OK:
+            return
+        ordinary, _slow = cls.timeout_limits(session.config)
+        # Without an ordinary budget no timer is applied at all, slow included:
+        # comparing against the slow ini then would fail a green unbounded run.
+        if not ordinary:
             return
         if cls.near_limit_items(session.config):
             session.exitstatus = pytest.ExitCode.TESTS_FAILED
@@ -409,8 +414,8 @@ class FlextTestsEnforcementDispatcher:
             f"{ordinary_count}; {slow_count} near the slow limit",
         )
         terminalreporter.write_line(
-            "near-limit is a gate: optimize the item or declare it slow "
-            "with measurement",
+            "near-limit is a gate: optimize the item or keep it far from "
+            "its limit",
         )
         for _, _, line in near:
             terminalreporter.write_line(line)
