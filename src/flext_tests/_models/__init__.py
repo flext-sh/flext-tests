@@ -19,7 +19,6 @@ if TYPE_CHECKING:
     from flext_tests._models.matchers import FlextTestsModelsMatchers
     from flext_tests._models.namespace import FlextTestsModelsNamespace
     from flext_tests._models.spec import FlextTestsModelsSpec
-    from flext_tests._models.validator import FlextTestsModelsValidator
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -30,7 +29,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsModelsMatchers": ".matchers",
     "FlextTestsModelsNamespace": ".namespace",
     "FlextTestsModelsSpec": ".spec",
-    "FlextTestsModelsValidator": ".validator",
 }
 __all__ = (
     "FlextTestsModelsDocker",
@@ -40,7 +38,6 @@ __all__ = (
     "FlextTestsModelsMatchers",
     "FlextTestsModelsNamespace",
     "FlextTestsModelsSpec",
-    "FlextTestsModelsValidator",
 )
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

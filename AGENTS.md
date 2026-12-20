@@ -53,14 +53,14 @@ is test tooling, not a runtime dependency.
 - Use `c/t/p/m/u` for typed fixtures and `FlextTestsUtilitiesMake` for the Make
   domain.
 - Config/settings canonical pattern: ADR-005 (SSOT) and ADR-024 (DI config contract).
-- Codemod governance (ast-grep + make mod): ADR-014.
 
 ## Anti-Patterns / Gotchas
 
 - `conftest_plugin.py` is the pytest11 entry point. Packages receive fixtures and
   shared pytest configuration through it and never duplicate them locally.
   It registers the runner's shared ini options independently of the optional
-  enforcement adapter. Disabling static enforcement must not make those options
+  timing adapter `flext_tests.enforcement_plugin` (slow budget, durations,
+  near-limit gate). Disabling that adapter by name must not make those options
   unknown or require a consumer-side warning filter.
 - `project.runtime_dependency_overlay` in `config/workspace.yaml` owns the additional
   pytest plugins shipped to installed consumers. `make check` projects those requirements

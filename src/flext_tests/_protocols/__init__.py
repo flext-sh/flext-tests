@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from flext_tests._protocols.namespace import FlextTestsProtocolsNamespace
     from flext_tests._protocols.payload import FlextTestsProtocolsPayload
     from flext_tests._protocols.spec import FlextTestsProtocolsSpec
-    from flext_tests._protocols.validator import FlextTestsProtocolsValidator
     from flext_tests._protocols.valuefactory import FlextTestsProtocolsValueFactory
 
 
@@ -37,7 +36,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsProtocolsNamespace": ".namespace",
     "FlextTestsProtocolsPayload": ".payload",
     "FlextTestsProtocolsSpec": ".spec",
-    "FlextTestsProtocolsValidator": ".validator",
     "FlextTestsProtocolsValueFactory": ".valuefactory",
 }
 __all__ = (
@@ -51,7 +49,6 @@ __all__ = (
     "FlextTestsProtocolsNamespace",
     "FlextTestsProtocolsPayload",
     "FlextTestsProtocolsSpec",
-    "FlextTestsProtocolsValidator",
     "FlextTestsProtocolsValueFactory",
 )
 
