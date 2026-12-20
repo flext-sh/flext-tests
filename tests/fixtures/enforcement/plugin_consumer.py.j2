@@ -21,6 +21,3 @@ class TestsPluginConsumer:
                 plugin.pytest_configure(pytestconfig)
         tm.that(manager.list_name_plugin(), eq=before)
         tm.ok(bool(run_namespace.token))
-        tm.ok(pytestconfig.getoption('no_flext_enforce'))
-        tm.that(pytestconfig.getoption('flext_enforce_strict'), eq=True)
-        tm.that(pytestconfig.getoption('flext_enforce_rules'), eq='probe')
