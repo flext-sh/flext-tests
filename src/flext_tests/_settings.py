@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 from flext_core import FlextSettings, FlextSettingsConfig, m, t
 
@@ -30,8 +30,8 @@ class FlextTestsSettings(FlextSettings):
     )
 
 
-if TYPE_CHECKING:
-    settings: FlextTestsSettings
+settings: FlextTestsSettings
+"""The process-wide validated settings singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextTestsSettings:
