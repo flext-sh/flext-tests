@@ -19,8 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, ClassVar, Self, override
 
-import flext_tests
-from flext_tests import m, p, s
+from flext_tests import m, p, r, s
 from flext_tests._utilities import FlextTestsUtilitiesFiles
 from flext_tests._utilities._files import FlextTestsUtilitiesFilesComparison
 
@@ -86,7 +85,7 @@ class FlextTestsFiles(
             The resulting ``p.Result[p.Base]``.
 
         """
-        return flext_tests.r[p.Base].fail(
+        return r[p.Base].fail(
             "Use specific file methods: create, compare, read, info, ...",
         )
 

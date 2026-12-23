@@ -13,8 +13,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_tests
-from flext_tests import _utilities, c, t
+from flext_tests import c, m, r, t
+from flext_tests._utilities import FlextTestsUtilitiesConfigHelpers
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -52,8 +52,8 @@ class FlextTestsUtilitiesDockerLifecycle:
             "",
         )
         if host_port.isdigit():
-            return flext_tests.r[int].ok(int(host_port))
-        return flext_tests.r[int].fail(
+            return r[int].ok(int(host_port))
+        return r[int].fail(
             c.Tests.ERR_DOCKER_PORT_NOT_PUBLISHED.format(
                 name=info.name,
                 port=container_port,
@@ -73,7 +73,7 @@ class FlextTestsUtilitiesDockerLifecycle:
 
         """
         bindings = inspect.network_settings.ports or {}
-        return flext_tests.m.Tests.ContainerInfo(
+        return m.Tests.ContainerInfo(
             name=container_name,
             status=c.Tests.ContainerStatus(inspect.state.status),
             ports={
@@ -110,14 +110,14 @@ class FlextTestsUtilitiesDockerLifecycle:
         )
         missing = [key for key in keys if key not in entries]
         if missing:
-            return flext_tests.r[Mapping[str, t.SecretStr]].fail(
+            return r[Mapping[str, t.SecretStr]].fail(
                 c.Tests.ERR_DOCKER_ENVIRONMENT_MISSING.format(
                     name=container_name,
                     keys=", ".join(missing),
                 ),
                 error_code=c.Tests.DockerErrorCode.ENVIRONMENT_MISSING,
             )
-        return flext_tests.r[Mapping[str, t.SecretStr]].ok({
+        return r[Mapping[str, t.SecretStr]].ok({
             key: t.SecretStr(entries[key]) for key in keys
         })
 
@@ -149,10 +149,8 @@ class FlextTestsUtilitiesDockerLifecycle:
         for key, secret in environment.items():
             value = secret.get_secret_value()
             if any(mark in value for mark in c.Tests.DOCKER_ENV_FORBIDDEN_MARKS):
-                return flext_tests.r[bool].fail(
-                    c.Tests.ERR_DOCKER_ENV_VALUE.format(key=key)
-                )
-        return flext_tests.r[bool].ok(value=True)
+                return r[bool].fail(c.Tests.ERR_DOCKER_ENV_VALUE.format(key=key))
+        return r[bool].ok(value=True)
 
     @staticmethod
     @contextmanager
@@ -196,7 +194,7 @@ class FlextTestsUtilitiesDockerLifecycle:
             _ = handle.write("".join(f"{line}\n" for line in lines))
         failure: BaseException | None = None
         try:
-            with _utilities.FlextTestsUtilitiesConfigHelpers.env_vars_context({
+            with FlextTestsUtilitiesConfigHelpers.env_vars_context({
                 key: secret.get_secret_value() for key, secret in environment.items()
             }):
                 yield (env_file,)

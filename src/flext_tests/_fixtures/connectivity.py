@@ -18,8 +18,7 @@ from pathlib import Path
 
 import pytest
 
-import flext_tests
-from flext_tests import c
+from flext_tests import FlextTestsDocker, c, m, t, u
 
 
 class FlextTestsCapabilityPlugin:
@@ -32,7 +31,7 @@ class FlextTestsCapabilityPlugin:
         ]()
         self._prerequisite_report_key = pytest.StashKey[bool]()
         self._sessions = ExitStack()
-        self._claimed: dict[str, flext_tests.FlextTestsDocker] = {}
+        self._claimed: dict[str, FlextTestsDocker] = {}
 
     def pytest_sessionfinish(self) -> None:
         """Release every claim, including when setup or an assertion failed."""
@@ -77,10 +76,10 @@ class FlextTestsCapabilityPlugin:
         required = marker.kwargs.get("required_vars", ())
         url_var = marker.kwargs.get("url_var")
         try:
-            names = flext_tests.u.type_adapter(
-                tuple[flext_tests.t.NonEmptyStr, ...] | list[flext_tests.t.NonEmptyStr]
+            names = u.type_adapter(
+                tuple[t.NonEmptyStr, ...] | list[t.NonEmptyStr]
             ).validate_python(required, strict=True)
-        except flext_tests.m.ValidationError as exc:
+        except m.ValidationError as exc:
             msg = "Connectivity required_vars must be names"
             raise pytest.UsageError(msg) from exc
         if any(not name.strip() for name in names):
@@ -95,10 +94,10 @@ class FlextTestsCapabilityPlugin:
         port = marker.kwargs.get("port")
         if host is not None or port is not None:
             try:
-                flext_tests.u.type_adapter(
-                    tuple[flext_tests.t.NonEmptyStr, flext_tests.t.PortNumber]
-                ).validate_python((host, port), strict=True)
-            except flext_tests.m.ValidationError as exc:
+                u.type_adapter(tuple[t.NonEmptyStr, t.PortNumber]).validate_python(
+                    (host, port), strict=True
+                )
+            except m.ValidationError as exc:
                 msg = "Connectivity host and port must be a string and an integer"
                 raise pytest.UsageError(msg) from exc
             if isinstance(host, str) and not host.strip():
@@ -138,10 +137,10 @@ class FlextTestsCapabilityPlugin:
 
         """
         try:
-            names = flext_tests.u.type_adapter(
-                tuple[flext_tests.t.NonEmptyStr, ...] | list[flext_tests.t.NonEmptyStr]
+            names = u.type_adapter(
+                tuple[t.NonEmptyStr, ...] | list[t.NonEmptyStr]
             ).validate_python(marker.kwargs.get("executables", ()), strict=True)
-        except flext_tests.m.ValidationError as exc:
+        except m.ValidationError as exc:
             msg = "Connectivity executables must be names"
             raise pytest.UsageError(msg) from exc
         if any(not name.strip() for name in names):
@@ -184,7 +183,7 @@ class FlextTestsCapabilityPlugin:
             The unmet prerequisite, or ``None`` when the named daemon answers.
 
         """
-        client = flext_tests.FlextTestsDocker(repository_root=root).client
+        client = FlextTestsDocker(repository_root=root).client
         if client.failure:
             if client.error == c.Tests.DOCKER_NOT_CONFIGURED_REASON:
                 return c.Tests.DOCKER_NOT_CONFIGURED_REASON
@@ -203,7 +202,7 @@ class FlextTestsCapabilityPlugin:
 
         """
         container = c.Tests.CONNECTIVITY_MARKER_CONTAINERS[marker.name]
-        declared = flext_tests.FlextTestsDocker.shared_target_config(container)
+        declared = FlextTestsDocker.shared_target_config(container)
         if declared.port is None:
             msg = f"Connectivity container declares no port: {container}"
             raise ValueError(msg)
@@ -211,17 +210,15 @@ class FlextTestsCapabilityPlugin:
         # That owner creates an absent service and preserves existing data.
         manager = self._claimed.get(container)
         if manager is None:
-            manager = flext_tests.FlextTestsDocker.shared(
-                container, repository_root=root
-            )
+            manager = FlextTestsDocker.shared(container, repository_root=root)
             info = self._sessions.enter_context(manager.session())
             self._claimed[container] = manager
         else:
             info = manager.verify().unwrap()
-        port = flext_tests.u.Tests.resolve_host_port(info, declared.port)
+        port = u.Tests.resolve_host_port(info, declared.port)
         if port.failure:
             return "External test service port is unavailable"
-        return flext_tests.u.Tests.endpoint_reason((declared.host, port.value))
+        return u.Tests.endpoint_reason((declared.host, port.value))
 
     @staticmethod
     def _container_reason(
@@ -236,7 +233,7 @@ class FlextTestsCapabilityPlugin:
             endpoint = (host, port_number)
         if endpoint is None and url_var is None:
             return "External test endpoint is not declared"
-        return flext_tests.u.Tests.external_environment_reason(
+        return u.Tests.external_environment_reason(
             required,
             endpoint=endpoint,
             url_var=url_var,
@@ -364,13 +361,11 @@ class FlextTestsCapabilityPlugin:
 
         """
         factory: pytest.TempPathFactory = request.getfixturevalue("tmp_path_factory")
-        env_file = flext_tests.u.Tests.docker_environment_file(
+        env_file = u.Tests.docker_environment_file(
             factory.mktemp(c.Tests.DOCKER_TEST_ENVIRONMENT_DIR),
             request.config.rootpath,
         ).unwrap()
-        with flext_tests.u.Tests.env_vars_context(
-            flext_tests.u.Tests.external_environment_values(env_file)
-        ):
+        with u.Tests.env_vars_context(u.Tests.external_environment_values(env_file)):
             yield env_file
 
 

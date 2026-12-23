@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
 if TYPE_CHECKING:
     from flext_tests import p
@@ -46,7 +46,7 @@ class FlextTestsUtilitiesMatchersImmutability:
         propagate unchanged.
 
         """
-        with flext_infra.FlextInfraTestRunner.nodes.raises(expected, match=match):
+        with FlextInfraTestRunner.nodes.raises(expected, match=match):
             setattr(target, field, value)
 
 

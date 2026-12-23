@@ -35,17 +35,12 @@ from typing import TYPE_CHECKING, TypeAliasType, cast
 from flext_cli import m
 from flext_core import u
 
-import flext_tests
-from flext_tests import p, t
+from flext_tests import c, p, t
 from flext_tests._models import FlextTestsModelsFlextBase
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import ClassVar
-
-
-if TYPE_CHECKING:
-    from flext_tests._models import FlextTestsModelsMatchers
 
 
 class FlextTestsUtilitiesPayload:
@@ -250,7 +245,7 @@ class FlextTestsUtilitiesPayload:
                     key=deterministic_key,
                 ),
             )
-        for kind, sequence_type in flext_tests.c.Tests.PAYLOAD_COLLECTION_TYPES.items():
+        for kind, sequence_type in c.Tests.PAYLOAD_COLLECTION_TYPES.items():
             if isinstance(value, sequence_type):
                 return FlextTestsModelsFlextBase.Payload(
                     kind=cast("t.Tests.PayloadKind", kind),
@@ -437,82 +432,6 @@ class FlextTestsUtilitiesPayload:
             msg = f"Path not found: {path}"
             raise AssertionError(msg)
         return node
-
-    @staticmethod
-    def deep_match(
-        subject: p.Tests.Payload,
-        spec: FlextTestsModelsMatchers.DeepSpec,
-        *,
-        path_sep: str = ".",
-    ) -> FlextTestsModelsMatchers.DeepMatchResult:
-        """Match an owned payload tree against a path -> expectation spec.
-
-        Literal expectations compare native projections; predicates receive the
-        native value found at the path.
-
-        Returns:
-            The resulting ``m.Tests.DeepMatchResult``.
-
-        """
-        # ``DeepMatchResult`` is owned by ``flext_tests._models.matchers``, whose
-        # module top-level imports this module: resolving the model through the
-        # lazy ``flext_tests.m`` attribute here (never an import statement)
-        # keeps both import orders cycle-free.
-        result_model = flext_tests.m.Tests.DeepMatchResult
-        project = FlextTestsUtilitiesPayload.to_match_value
-        for path, expected in spec.items():
-            node = FlextTestsUtilitiesPayload.path_node(
-                subject,
-                path,
-                path_sep=path_sep,
-            )
-            if node is None:
-                return result_model(
-                    path=path,
-                    expected=expected,
-                    actual=None,
-                    matched=False,
-                    reason=f"Path not found: {path}",
-                )
-            if isinstance(
-                expected,
-                FlextTestsModelsFlextBase.Payload,
-            ):
-                if project(node) != project(expected):
-                    return result_model(
-                        path=path,
-                        expected=expected,
-                        actual=cast(
-                            "FlextTestsModelsFlextBase.Payload",
-                            node,
-                        ),
-                        matched=False,
-                        reason="Value mismatch",
-                    )
-            elif not expected(project(node)):
-                return result_model(
-                    path=path,
-                    expected="<predicate>",
-                    actual=cast(
-                        "FlextTestsModelsFlextBase.Payload",
-                        node,
-                    ),
-                    matched=False,
-                    reason="Predicate failed",
-                )
-        return result_model(
-            path="",
-            expected=cast(
-                "FlextTestsModelsFlextBase.Payload",
-                subject,
-            ),
-            actual=cast(
-                "FlextTestsModelsFlextBase.Payload",
-                subject,
-            ),
-            matched=True,
-            reason="",
-        )
 
 
 __all__: list[str] = [

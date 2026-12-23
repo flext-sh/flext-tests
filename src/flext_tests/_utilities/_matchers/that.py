@@ -7,24 +7,103 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from flext_cli import u
 
 from flext_tests import c, m, p
-from flext_tests._utilities import FlextTestsUtilitiesPayload, _matchers
+from flext_tests._models import FlextTestsModelsFlextBase
+from flext_tests._utilities import FlextTestsUtilitiesPayload
+from flext_tests._utilities._matchers import (
+    FlextTestsUtilitiesMatchersAssertions,
+    FlextTestsUtilitiesMatchersContainment,
+    FlextTestsUtilitiesMatchersTypeguards,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import ClassVar, TypeAliasType
 
     from flext_tests import t
+    from flext_tests._models import FlextTestsModelsMatchers
 
 
 class FlextTestsUtilitiesMatchersThat:
     """Fluent matcher assertions."""
 
     _TUPLE_NAME_VALUE_PAIR_LEN: ClassVar[int] = 2
+
+    @staticmethod
+    def deep_match(
+        subject: p.Tests.Payload,
+        spec: FlextTestsModelsMatchers.DeepSpec,
+        *,
+        path_sep: str = ".",
+    ) -> FlextTestsModelsMatchers.DeepMatchResult:
+        """Match an owned payload tree against a path -> expectation spec.
+
+        Literal expectations compare native projections; predicates receive the
+        native value found at the path.
+
+        Returns:
+            The resulting ``m.Tests.DeepMatchResult``.
+
+        """
+        result_model = m.Tests.DeepMatchResult
+        project = FlextTestsUtilitiesPayload.to_match_value
+        for path, expected in spec.items():
+            node = FlextTestsUtilitiesPayload.path_node(
+                subject,
+                path,
+                path_sep=path_sep,
+            )
+            if node is None:
+                return result_model(
+                    path=path,
+                    expected=expected,
+                    actual=None,
+                    matched=False,
+                    reason=f"Path not found: {path}",
+                )
+            if isinstance(
+                expected,
+                FlextTestsModelsFlextBase.Payload,
+            ):
+                if project(node) != project(expected):
+                    return result_model(
+                        path=path,
+                        expected=expected,
+                        actual=cast(
+                            "FlextTestsModelsFlextBase.Payload",
+                            node,
+                        ),
+                        matched=False,
+                        reason="Value mismatch",
+                    )
+            elif not expected(project(node)):
+                return result_model(
+                    path=path,
+                    expected="<predicate>",
+                    actual=cast(
+                        "FlextTestsModelsFlextBase.Payload",
+                        node,
+                    ),
+                    matched=False,
+                    reason="Predicate failed",
+                )
+        return result_model(
+            path="",
+            expected=cast(
+                "FlextTestsModelsFlextBase.Payload",
+                subject,
+            ),
+            actual=cast(
+                "FlextTestsModelsFlextBase.Payload",
+                subject,
+            ),
+            matched=True,
+            reason="",
+        )
 
     @classmethod
     def _validate_declared_types(
@@ -162,7 +241,7 @@ class FlextTestsUtilitiesMatchersThat:
             )
         if params.has is not None:
             err = result_obj.error or ""
-            _matchers.FlextTestsUtilitiesMatchersContainment.check_has_lacks(
+            FlextTestsUtilitiesMatchersContainment.check_has_lacks(
                 err,
                 params.has,
                 None,
@@ -222,14 +301,14 @@ class FlextTestsUtilitiesMatchersThat:
         effective_has: p.Tests.Payload | None,
     ) -> None:
         """Validate containment and length predicates."""
-        _matchers.FlextTestsUtilitiesMatchersContainment.check_has_lacks(
+        FlextTestsUtilitiesMatchersContainment.check_has_lacks(
             subject_payload,
             effective_has,
             params.lacks,
             params.msg,
         )
         if params.len is not None:
-            _matchers.FlextTestsUtilitiesMatchersAssertions.assert_len_match(
+            FlextTestsUtilitiesMatchersAssertions.assert_len_match(
                 payload=subject_payload,
                 length_spec=params.len,
                 msg=params.msg,
@@ -726,7 +805,7 @@ class FlextTestsUtilitiesMatchersThat:
             "has",
             "lacks",
         }:
-            _matchers.FlextTestsUtilitiesMatchersContainment.check_has_lacks(
+            FlextTestsUtilitiesMatchersContainment.check_has_lacks(
                 value, params.has, params.lacks, params.msg
             )
             return
@@ -735,7 +814,7 @@ class FlextTestsUtilitiesMatchersThat:
             subject,
         )
         if cls._has_scalar_validation(params):
-            _matchers.FlextTestsUtilitiesMatchersTypeguards.assert_scalar_match(
+            FlextTestsUtilitiesMatchersTypeguards.assert_scalar_match(
                 subject_payload,
                 params,
             )
@@ -781,7 +860,7 @@ class FlextTestsUtilitiesMatchersThat:
         deep = m.Tests.ThatParams.model_validate(params).deep
         if deep is None:
             return
-        match_result = FlextTestsUtilitiesPayload.deep_match(
+        match_result = FlextTestsUtilitiesMatchersThat.deep_match(
             subject_payload,
             deep,
         )
