@@ -18,6 +18,12 @@
 .claude/settings.local.json.bak
 .harnesskit/
 .trigger-tree/
+.crewmarshal/
+.cto-toolkit/
+.forge/
+.githubclip/
+.hordev/
+.solofounder/
 
 # WHITELIST: Governed agent projections (every repository role)
 !.agents/
@@ -283,6 +289,7 @@ __pyrefly_virtual__/
 .omo/
 .pylance_cache/
 .pytest_cache/
+ragops-demo/
 .ropeproject/
 .ruff_cache/
 .scope/
@@ -303,7 +310,6 @@ node_modules/
 typings/
 site/
 target/
-.pyrefly_cache/
 .tox/
 venv/
 .sync.lock
