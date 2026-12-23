@@ -92,7 +92,11 @@ class FlextTestsProtocolsDocker:
 
         @property
         def project_name(self) -> str | None:
-            """Compose project; else from the container, service or file name."""
+            """Structural member projected from the owning model.
+
+            Compose project, normalized; when absent, derived from the container,
+            then service, then compose file name.
+            """
             ...
 
         @property
