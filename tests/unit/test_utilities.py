@@ -13,7 +13,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from tests import c, p, r, tm, u
+import flext_infra
+
+import tests
+from tests import p, r, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,7 +40,7 @@ class TestsFlextTestsUtilities:
         with u.Tests.FileLock(lock_path):
             second_inode = lock_path.stat().st_ino
 
-        tm.that(second_inode, eq=first_inode)
+        tests.tm.that(second_inode, eq=first_inode)
 
     @staticmethod
     def test_file_lock_releases_after_body_failure(tmp_path: Path) -> None:
@@ -46,29 +49,31 @@ class TestsFlextTestsUtilities:
 
         body_failure = ValueError("body failed")
         with (
-            u.Tests.raises(ValueError, match=str(body_failure)),
+            flext_infra.FlextInfraTestRunner.nodes.raises(
+                ValueError, match=str(body_failure)
+            ),
             u.Tests.FileLock(lock_path),
         ):
             raise body_failure
 
         with u.Tests.FileLock(lock_path):
-            tm.ok(lock_path.is_file())
+            tests.tm.ok(lock_path.is_file())
 
     # ------------------------------------------------------------------
     # assert_success / assert_failure — return values on the happy path
     # ------------------------------------------------------------------
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "assertion", "expected"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 r[str].ok("success"),
                 "success",
                 "success",
                 id="assert-success-returns-payload",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 r[str].fail("error message"),
                 "failure",
                 "error message",
@@ -87,19 +92,19 @@ class TestsFlextTestsUtilities:
             if assertion == "success"
             else u.Tests.assert_failure(result)
         )
-        tm.that(actual, eq=expected)
+        tests.tm.that(actual, eq=expected)
 
     @staticmethod
-    @c.Tests.MARK.parametrize(
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
         ("result", "assertion", "match"),
         [
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 r[str].fail("error"),
                 "success",
                 "Expected success but got failure",
                 id="assert-success-on-failure-raises",
             ),
-            u.Tests.param(
+            flext_infra.FlextInfraTestRunner.nodes.param(
                 r[str].ok("success"),
                 "failure",
                 "Expected failure but got success",
@@ -116,7 +121,7 @@ class TestsFlextTestsUtilities:
         assertion_fn = (
             u.Tests.assert_success if assertion == "success" else u.Tests.assert_failure
         )
-        with u.Tests.raises(AssertionError, match=match):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError, match=match):
             _ = assertion_fn(result)
 
     @staticmethod
@@ -124,13 +129,15 @@ class TestsFlextTestsUtilities:
         """A matching expected-error substring returns the full error text."""
         result: p.Result[str] = r[str].fail("validation error occurred")
         error = u.Tests.assert_failure(result, "validation")
-        tm.that(error, has="validation")
+        tests.tm.that(error, has="validation")
 
     @staticmethod
     def test_assert_failure_rejects_non_matching_error_substring() -> None:
         """A non-matching expected-error substring raises AssertionError."""
         result: p.Result[str] = r[str].fail("validation error occurred")
-        with u.Tests.raises(AssertionError, match="Expected error containing"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Expected error containing"
+        ):
             _ = u.Tests.assert_failure(result, "not found")
 
     @staticmethod
@@ -138,11 +145,13 @@ class TestsFlextTestsUtilities:
         """A matching expected_value passes and yields the unwrapped value."""
         result = r[str].ok("expected")
         returned = u.Tests.assert_success(result, expected_value="expected")
-        tm.that(returned, eq="expected")
+        tests.tm.that(returned, eq="expected")
 
     @staticmethod
     def test_assert_success_rejects_non_matching_expected_value() -> None:
         """A non-matching expected_value raises AssertionError."""
         result = r[str].ok("actual")
-        with u.Tests.raises(AssertionError, match="Expected success value"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match="Expected success value"
+        ):
             _ = u.Tests.assert_success(result, expected_value="expected")

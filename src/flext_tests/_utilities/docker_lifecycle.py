@@ -9,13 +9,18 @@ from __future__ import annotations
 import os
 import re
 import secrets
-import time
-from collections.abc import Callable, Generator, Mapping, Sequence
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_tests import c, m, p, r, t
-from flext_tests._utilities import FlextTestsUtilitiesConfigHelpers
+import flext_tests
+from flext_tests import _utilities, c, t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from flext_tests import p
 
 
 class FlextTestsUtilitiesDockerLifecycle:
@@ -27,17 +32,17 @@ class FlextTestsUtilitiesDockerLifecycle:
 
         An explicit ``project_name`` wins; otherwise the declared container,
         then service, names it, and only a target declaring none falls back to
-        its file name. Every source is normalized to Compose's project characters.
-        Compose itself names a project after the directory, and a file-name
-        project puts every consumer's ``docker-compose.yml``
-        in one project, where one consumer's ``up`` removes another's
-        container. A project per declared name keeps each consumer apart.
+        its file name. Every source is normalized to Compose's project
+        characters. Compose itself names a project after the directory, and a
+        file-name project puts every consumer's ``docker-compose.yml`` in one
+        project, where ``remove_orphans`` deletes another consumer's container.
+        A project per declared name keeps each consumer apart.
 
         Returns:
             A valid compose project name.
 
         Raises:
-            ValueError: If the target declares no name and no compose file.
+            ValueError: If the target declares no usable name.
 
         """
         declared = target.project_name or target.container_name or target.service
@@ -52,29 +57,6 @@ class FlextTestsUtilitiesDockerLifecycle:
         return normalized
 
     @staticmethod
-    def docker_inspect_with_retry(
-        inspect: Callable[[], p.Result[p.Tests.ContainerInfo]],
-        retries: int = c.Tests.DOCKER_CREATION_INSPECT_RETRIES,
-        delay_seconds: float = c.Tests.DOCKER_CREATION_INSPECT_DELAY_SECONDS,
-    ) -> p.Result[p.Tests.ContainerInfo]:
-        """Call ``inspect`` until it succeeds, at most ``retries`` extra times.
-
-        A container Compose just created can miss one inspection while the
-        daemon settles; the creation record needs its identity anyway.
-
-        Returns:
-            The first successful inspection, or the last failure.
-
-        """
-        inspected = inspect()
-        for _ in range(retries):
-            if inspected.success:
-                break
-            time.sleep(delay_seconds)
-            inspected = inspect()
-        return inspected
-
-    @staticmethod
     def resolve_host_port(
         info: p.Tests.ContainerInfo,
         container_port: int,
@@ -85,8 +67,8 @@ class FlextTestsUtilitiesDockerLifecycle:
             "",
         )
         if host_port.isdigit():
-            return r[int].ok(int(host_port))
-        return r[int].fail(
+            return flext_tests.r[int].ok(int(host_port))
+        return flext_tests.r[int].fail(
             c.Tests.ERR_DOCKER_PORT_NOT_PUBLISHED.format(
                 name=info.name,
                 port=container_port,
@@ -106,7 +88,7 @@ class FlextTestsUtilitiesDockerLifecycle:
 
         """
         bindings = inspect.network_settings.ports or {}
-        return m.Tests.ContainerInfo(
+        return flext_tests.m.Tests.ContainerInfo(
             name=container_name,
             status=c.Tests.ContainerStatus(inspect.state.status),
             ports={
@@ -143,14 +125,14 @@ class FlextTestsUtilitiesDockerLifecycle:
         )
         missing = [key for key in keys if key not in entries]
         if missing:
-            return r[Mapping[str, t.SecretStr]].fail(
+            return flext_tests.r[Mapping[str, t.SecretStr]].fail(
                 c.Tests.ERR_DOCKER_ENVIRONMENT_MISSING.format(
                     name=container_name,
                     keys=", ".join(missing),
                 ),
                 error_code=c.Tests.DockerErrorCode.ENVIRONMENT_MISSING,
             )
-        return r[Mapping[str, t.SecretStr]].ok({
+        return flext_tests.r[Mapping[str, t.SecretStr]].ok({
             key: t.SecretStr(entries[key]) for key in keys
         })
 
@@ -182,8 +164,10 @@ class FlextTestsUtilitiesDockerLifecycle:
         for key, secret in environment.items():
             value = secret.get_secret_value()
             if any(mark in value for mark in c.Tests.DOCKER_ENV_FORBIDDEN_MARKS):
-                return r[bool].fail(c.Tests.ERR_DOCKER_ENV_VALUE.format(key=key))
-        return r[bool].ok(value=True)
+                return flext_tests.r[bool].fail(
+                    c.Tests.ERR_DOCKER_ENV_VALUE.format(key=key)
+                )
+        return flext_tests.r[bool].ok(value=True)
 
     @staticmethod
     @contextmanager
@@ -200,11 +184,10 @@ class FlextTestsUtilitiesDockerLifecycle:
         files to pass to compose: none when there is nothing to expose.
 
         Yields:
-            The env files to pass to compose; empty when nothing is exposed.
+            Each ``tuple[Path, ...]``.
 
         Raises:
-            OSError: If a leftover env file from an interrupted run exists, the
-                file cannot be written, or its removal fails after a clean exit.
+            OSError: If ``failure is None``.
 
         """
         if not environment:
@@ -228,7 +211,7 @@ class FlextTestsUtilitiesDockerLifecycle:
             _ = handle.write("".join(f"{line}\n" for line in lines))
         failure: BaseException | None = None
         try:
-            with FlextTestsUtilitiesConfigHelpers.env_vars_context({
+            with _utilities.FlextTestsUtilitiesConfigHelpers.env_vars_context({
                 key: secret.get_secret_value() for key, secret in environment.items()
             }):
                 yield (env_file,)

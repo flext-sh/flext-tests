@@ -158,6 +158,7 @@ class FlextTestsProtocolsDocker:
     class ContainerInspectState(FlextCliProtocols.BaseModel, Protocol):
         """Structural data contract projected from the owning model."""
 
+        started_at: str
         status: c.Tests.ContainerStatus
 
         @property

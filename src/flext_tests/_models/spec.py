@@ -11,7 +11,7 @@ from typing import Annotated
 
 from flext_cli import m
 
-from flext_tests._models.docker import FlextTestsModelsDocker
+from flext_tests._models import FlextTestsModelsDocker
 
 
 class FlextTestsModelsSpec:

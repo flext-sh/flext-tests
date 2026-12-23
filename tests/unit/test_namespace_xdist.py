@@ -9,12 +9,18 @@ from __future__ import annotations
 import os
 import signal
 from pathlib import Path
-from types import FrameType
-from typing import Final, NoReturn
+from typing import TYPE_CHECKING, Final
 
+import flext_infra
 import pytest
 
-from tests import c, t, tm, u
+import tests
+from tests import t
+
+if TYPE_CHECKING:
+    from types import FrameType
+    from typing import NoReturn
+
 
 pytest_plugins = ["pytester"]
 
@@ -25,7 +31,7 @@ class TestsFlextTestsNamespaceXdist:
     """xdist-parallel namespace acceptance (T3)."""
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_pytest_subprocess_reaps_on_base_exception(
         pytester: t.Tests.Pytester,
     ) -> None:
@@ -52,18 +58,18 @@ class TestsFlextTestsNamespaceXdist:
         )
         previous = signal.signal(signal.SIGUSR1, cancel)
         try:
-            with u.Tests.raises(Cancelled) as raised:
-                u.Tests.pytest_subprocess(pytester)
+            with flext_infra.FlextInfraTestRunner.nodes.raises(Cancelled) as raised:
+                tests.u.Tests.pytest_subprocess(pytester)
         finally:
             signal.signal(signal.SIGUSR1, previous)
-        tm.ok(raised.value is cancellation)
+        tests.tm.ok(raised.value is cancellation)
         child_pid = int((pytester.path / "child.pid").read_text(encoding="utf-8"))
-        with u.Tests.raises(ProcessLookupError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ProcessLookupError):
             os.kill(child_pid, 0)
-        with u.Tests.raises(ChildProcessError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(ChildProcessError):
             os.waitpid(child_pid, os.WNOHANG)
 
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     @staticmethod
     def test_namespaces_unique_across_two_workers(pytester: t.Tests.Pytester) -> None:
         """Pytest -n 2 derives distinct tokens per worker (recorded to files)."""
@@ -101,7 +107,7 @@ class TestsFlextTestsNamespaceXdist:
                 assert record_token
             """,
         )
-        result = u.Tests.pytest_subprocess(
+        result = tests.u.Tests.pytest_subprocess(
             pytester,
             "-n",
             "2",
@@ -125,7 +131,9 @@ class TestsFlextTestsNamespaceXdist:
             path.read_text().splitlines() for path in pytester.path.glob("*.txt")
         ]
         tokens = {record[0] for record in records}
-        tm.that(len(tokens), eq=XDIST_WORKER_COUNT)
+        tests.tm.that(len(tokens), eq=XDIST_WORKER_COUNT)
         directories = {Path(record[1]) for record in records}
-        tm.that(len(directories), eq=XDIST_WORKER_COUNT)
-        tm.that(all(not directory.exists() for directory in directories), truth=True)
+        tests.tm.that(len(directories), eq=XDIST_WORKER_COUNT)
+        tests.tm.that(
+            all(not directory.exists() for directory in directories), truth=True
+        )

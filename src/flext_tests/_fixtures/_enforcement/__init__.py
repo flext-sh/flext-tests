@@ -12,41 +12,14 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_tests._fixtures._enforcement.build import FlextTestsEnforcementBuilder
-    from flext_tests._fixtures._enforcement.collector import (
-        FlextTestsFixturesEnforcementCollector,
-    )
     from flext_tests._fixtures._enforcement.dispatcher import (
         FlextTestsEnforcementDispatcher,
     )
-    from flext_tests._fixtures._enforcement.error import (
-        FlextTestsFixturesEnforcementError,
-    )
-    from flext_tests._fixtures._enforcement.items import FlextTestsEnforcementItem
-    from flext_tests._fixtures._enforcement.validators import (
-        FlextTestsEnforcementValidators,
-    )
 
 
-__all__: tuple[str, ...] = (
-    "FlextTestsEnforcementBuilder",
-    "FlextTestsEnforcementDispatcher",
-    "FlextTestsEnforcementItem",
-    "FlextTestsEnforcementValidators",
-    "FlextTestsFixturesEnforcementCollector",
-    "FlextTestsFixturesEnforcementError",
-)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTestsEnforcementDispatcher": ".dispatcher",
+}
+__all__ = ("FlextTestsEnforcementDispatcher",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTestsEnforcementBuilder": ".build",
-        "FlextTestsEnforcementDispatcher": ".dispatcher",
-        "FlextTestsEnforcementItem": ".items",
-        "FlextTestsEnforcementValidators": ".validators",
-        "FlextTestsFixturesEnforcementCollector": ".collector",
-        "FlextTestsFixturesEnforcementError": ".error",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

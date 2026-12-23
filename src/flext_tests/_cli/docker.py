@@ -12,10 +12,16 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from flext_tests import FlextTestsDocker, m, p, u
+import flext_tests
+from flext_tests import FlextTestsDocker
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from flext_tests import p
 
 
 class FlextTestsCliDocker:
@@ -34,16 +40,16 @@ class FlextTestsCliDocker:
 
         """
         encoded = (
-            u.Cli
+            flext_tests.u.Cli
             .files_read_text(path)
-            .flat_map(u.Cli.yaml_parse)
-            .flat_map(lambda data: u.Cli.json_dumps(dict(data)))
+            .flat_map(flext_tests.u.Cli.yaml_parse)
+            .flat_map(lambda data: flext_tests.u.Cli.json_dumps(dict(data)))
         )
         if encoded.failure:
             raise SystemExit(encoded.error or "Could not read the Docker spec.")
         try:
-            return m.Tests.ContainerSpec.model_validate_json(encoded.value)
-        except m.ValidationError as exc:
+            return flext_tests.m.Tests.ContainerSpec.model_validate_json(encoded.value)
+        except flext_tests.m.ValidationError as exc:
             raise SystemExit(str(exc)) from exc
 
     @staticmethod
@@ -85,7 +91,10 @@ class FlextTestsCliDocker:
         exit_code = 0
         for name in FlextTestsCliDocker.resolve_targets(spec, target):
             config = spec.containers[name].model_copy(update={"container_name": name})
-            manager = FlextTestsDocker(target_config=config, repository_root=Path.cwd())
+            manager = FlextTestsDocker(
+                target_config=FlextTestsDocker.canonical_target_config(config),
+                repository_root=Path.cwd(),
+            )
             if operation(manager).failure:
                 exit_code = 1
         return exit_code
@@ -125,7 +134,10 @@ class FlextTestsCliDocker:
             if config.compose_file is None:
                 exit_code = 1
                 continue
-            manager = FlextTestsDocker(target_config=config, repository_root=Path.cwd())
+            manager = FlextTestsDocker(
+                target_config=FlextTestsDocker.canonical_target_config(config),
+                repository_root=Path.cwd(),
+            )
             stopped = manager.compose_down(str(config.compose_file))
             if stopped.failure:
                 exit_code = 1

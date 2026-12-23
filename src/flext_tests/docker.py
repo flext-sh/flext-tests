@@ -8,13 +8,18 @@ from __future__ import annotations
 
 import socket
 import time
-from collections.abc import Generator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Generator, Mapping
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from typing import Annotated, Self, override
+from typing import TYPE_CHECKING, Annotated, override
 
-from flext_tests import c, m, p, r, s, t, u
+import flext_tests
+from flext_tests import m, p, s, t, u
 from flext_tests._docker import FlextTestsDockerSurface
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import Self
 
 
 class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
@@ -47,6 +52,20 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
     ] = None
 
     @staticmethod
+    def canonical_target_config(
+        target: p.Tests.ContainerConfig | None,
+    ) -> m.Tests.ContainerConfig | None:
+        """Parse the accepted interface into the canonical model exactly once.
+
+        Returns:
+            The canonical target configuration, or ``None``.
+
+        """
+        if target is None:
+            return None
+        return m.Tests.ContainerConfig.model_validate(target)
+
+    @staticmethod
     def shared_target_config(
         container_name: str,
     ) -> p.Tests.ContainerConfig:
@@ -62,7 +81,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             ValueError: If Unknown shared container; or if Shared container.
 
         """
-        settings = c.Tests.SHARED_CONTAINERS.get(container_name)
+        settings = flext_tests.c.Tests.SHARED_CONTAINERS.get(container_name)
         if settings is None:
             msg = f"Unknown shared container: {container_name}"
             raise ValueError(msg)
@@ -88,11 +107,11 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         if self.docker_client is None:
-            connected = u.Tests.docker_sdk_client()
+            connected = u.Tests.docker_sdk_client(self.repository_root)
             if connected.failure:
                 return connected
             self.docker_client = connected.value
-        return r[t.Tests.DockerSdkClient].ok(self.docker_client)
+        return flext_tests.r[t.Tests.DockerSdkClient].ok(self.docker_client)
 
     @override
     def _compose_path(self, compose_file: str) -> Path:
@@ -118,16 +137,54 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         if not compose_path.is_file():
-            return r[str].fail(
+            return flext_tests.r[str].fail(
                 f"Compose file does not exist: {compose_path}",
-                error_code=c.ErrorCode.NOT_FOUND,
+                error_code=flext_tests.c.ErrorCode.NOT_FOUND,
             )
-        client = u.Tests.docker_compose_client(compose_path, project)
+        client = u.Tests.docker_compose_client(
+            compose_path, project, root=self.repository_root
+        )
+        if client.failure:
+            return flext_tests.r[str].from_failure(client)
         try:
-            client.compose.down(volumes=True, remove_orphans=True)
-        except c.Tests.DOCKER_COMPOSE_ERRORS as exc:
-            return r[str].fail_op("Compose down", exc)
-        return r[str].ok("Compose down successful")
+            client.value.compose.down(volumes=True, remove_orphans=True)
+        except flext_tests.c.Tests.DOCKER_COMPOSE_ERRORS as exc:
+            return flext_tests.r[str].fail_op("Compose down", exc)
+        return flext_tests.r[str].ok("Compose down successful")
+
+    def _compose_up(
+        self,
+        compose_path: Path,
+        project: str,
+        service: str | None,
+    ) -> p.Result[str]:
+        """Start one compose project and wait for its health.
+
+        Returns:
+            The resulting ``p.Result[str]``.
+
+        """
+        client = u.Tests.docker_compose_client(
+            compose_path, project, root=self.repository_root
+        )
+        if client.failure:
+            return flext_tests.r[str].from_failure(client)
+        try:
+            # An EMPTY service list is a python-on-whales no-op; None is every
+            # service. `wait` returns only once started services are healthy
+            # (or running without a healthcheck); `quiet` keeps compose output
+            # in the raised exception.
+            client.value.compose.up(
+                services=[service] if service else None,
+                detach=True,
+                recreate=False,
+                wait=True,
+                quiet=True,
+            )
+        except flext_tests.c.Tests.DOCKER_COMPOSE_ERRORS as exc:
+            self.logger.exception("Compose up failed")
+            return flext_tests.r[str].fail_op("Compose up", exc)
+        return flext_tests.r[str].ok("Compose up successful")
 
     @override
     def _inspect(self, container_name: str) -> p.Result[p.Tests.ContainerInspect]:
@@ -139,7 +196,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         client = self.client
         if client.failure:
-            return r[p.Tests.ContainerInspect].from_failure(client)
+            return flext_tests.r[p.Tests.ContainerInspect].from_failure(client)
         return u.Tests.docker_inspect(client.value, container_name)
 
     @staticmethod
@@ -158,23 +215,25 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         probe_budget = (
-            max_wait if max_wait is not None else c.Tests.DOCKER_PROBE_MAX_WAIT_SECONDS
+            max_wait
+            if max_wait is not None
+            else flext_tests.c.Tests.DOCKER_PROBE_MAX_WAIT_SECONDS
         )
         deadline = time.monotonic() + probe_budget
         while True:
             try:
                 with socket.create_connection(
                     (host, port),
-                    timeout=c.Tests.DOCKER_TCP_CONNECT_TIMEOUT_SECONDS,
+                    timeout=flext_tests.c.Tests.DOCKER_TCP_CONNECT_TIMEOUT_SECONDS,
                 ):
-                    return r[bool].ok(value=True)
+                    return flext_tests.r[bool].ok(value=True)
             except OSError as exc:
                 if time.monotonic() >= deadline:
-                    return r[bool].fail(
+                    return flext_tests.r[bool].fail(
                         f"TCP {host}:{port} not ready within {probe_budget}s: {exc}",
                         exception=exc,
                     )
-            time.sleep(c.Tests.DOCKER_HEALTH_POLL_SECONDS)
+            time.sleep(flext_tests.c.Tests.DOCKER_HEALTH_POLL_SECONDS)
 
     @classmethod
     def shared(
@@ -193,7 +252,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         return cls(
             repository_root=repository_root or Path.cwd(),
             state_dir=state_dir or u.Tests.docker_state_dir(),
-            target_config=cls.shared_target_config(container_name),
+            target_config=cls.canonical_target_config(
+                cls.shared_target_config(container_name)
+            ),
         )
 
     @classmethod
@@ -219,183 +280,75 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         return cls(
             repository_root=resolved_root,
             state_dir=state_dir or u.Tests.docker_state_dir(),
-            target_config=base_target.model_copy(update={"compose_file": compose_path}),
+            target_config=cls.canonical_target_config(
+                base_target.model_copy(update={"compose_file": compose_path})
+            ),
         )
 
-    def _compose_target(self) -> p.Result[p.Tests.ContainerConfig]:
-        """Return the configured target when it declares a compose file.
+    @classmethod
+    def stack(
+        cls,
+        compose_file: str | Path,
+        *,
+        target: p.Tests.ContainerConfig | None = None,
+        repository_root: Path | None = None,
+        state_dir: Path | None = None,
+    ) -> Self:
+        """Build a DSL-configured service for a compose stack target.
 
         Returns:
-            The target, or why it cannot run Compose.
+            The resulting ``Self``.
+
+        """
+        return cls.compose(
+            compose_file,
+            target=target,
+            repository_root=repository_root,
+            state_dir=state_dir,
+        )
+
+    def _compose(self, *, up: bool) -> p.Result[str]:
+        """Run the configured compose target in the requested direction.
+
+        Returns:
+            The resulting ``p.Result[str]``.
 
         """
         target = self.target_config
         if target is None:
-            return r[p.Tests.ContainerConfig].fail(c.Tests.ERR_DOCKER_TARGET_MISSING)
+            return flext_tests.r[str].fail(
+                flext_tests.c.Tests.ERR_DOCKER_TARGET_MISSING
+            )
         if target.compose_file is None:
-            return r[p.Tests.ContainerConfig].fail(
+            return flext_tests.r[str].fail(
                 "Docker target has no compose file configured."
             )
-        return r[p.Tests.ContainerConfig].ok(target)
+        project = u.Tests.docker_compose_project(target)
+        if up:
+            return self._compose_up(
+                target.compose_file,
+                project,
+                target.service or None,
+            )
+        return self._compose_down(target.compose_file, project)
 
     def up(self) -> p.Result[str]:
-        """Start the configured target through the one compose-up owner.
-
-        Runs under the target's exclusive lease, like ``execute``, so it never
-        races a recreation another session holds.
+        """Start the configured compose target using the DSL state.
 
         Returns:
-            Success, or the lease or Compose failure.
+            The resulting ``p.Result[str]``.
 
         """
-        resolved = self._compose_target()
-        if resolved.failure:
-            return r[str].from_failure(resolved)
-        target = resolved.value
-        try:
-            with u.Tests.FileLock(
-                u.Tests.docker_lease_lock_file(
-                    self.state_dir,
-                    target.container_name or u.Tests.docker_compose_project(target),
-                ),
-                timeout_seconds=target.lock_timeout_seconds,
-            ):
-                return u.Tests.docker_compose_up(target, ()).map(
-                    lambda _: "Compose up successful"
-                )
-        except TimeoutError as exc:
-            return r[str].fail(
-                str(exc),
-                error_code=c.Tests.DockerErrorCode.LOCK_TIMEOUT,
-                exception=exc,
-            )
+        return self._compose(up=True)
 
     def down(self) -> p.Result[str]:
-        """Remove the configured target's compose project with its volumes.
+        """Stop the configured compose target using the DSL state.
 
         Returns:
-            The compose-down result.
+            The resulting ``p.Result[str]``.
 
         """
-        resolved = self._compose_target()
-        if resolved.failure:
-            return r[str].from_failure(resolved)
-        target = resolved.value
-        compose_file = target.compose_file
-        if compose_file is None:
-            return r[str].fail(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
-        return self._compose_down(compose_file, u.Tests.docker_compose_project(target))
-
-    @contextmanager
-    def claim(self) -> Generator[None]:
-        """Hold the session claim of the configured container until exit.
-
-        Every session using a shared container claims it before ``execute``
-        and keeps the claim to the end, so ``release`` of another session never
-        removes a project a live session still needs. The claim is its own
-        shared lock: it never contends with the exclusive lock ``execute``
-        takes on the lease file. A container absent at claim time gets a
-        creation marker (an existing one is kept, never truncated). Whenever
-        ``execute`` creates the container, it marks the creation pending
-        before ``compose up`` and then records the created container's ID,
-        whatever the claim saw. A container nobody creates in this session
-        (operator-started, or another session's) keeps the marker it has.
-
-        Raises:
-            ValueError: If the target cannot run the lifecycle, or the daemon
-                cannot say whether the container exists.
-
-        """
-        validated = self._validated_container()
-        if validated.failure:
-            raise ValueError(validated.error)
-        target, container_name = validated.value
-        with u.Tests.FileLock(
-            u.Tests.docker_claim_lock_file(self.state_dir, container_name),
-            shared=True,
-            timeout_seconds=target.lock_timeout_seconds,
-        ):
-            absent = self.fetch_container_info(container_name)
-            if absent.failure:
-                if absent.error_code != c.Tests.DockerErrorCode.NOT_PROVISIONED:
-                    # Without knowing whether it exists, the claim cannot say
-                    # who created it: fail loud instead of guessing.
-                    raise ValueError(absent.error)
-                marker = u.Tests.docker_owned_marker_file(
-                    self.state_dir, container_name
-                )
-                marker.parent.mkdir(parents=True, exist_ok=True)
-                # Never truncate: another session may have recorded its
-                # creation in this marker already.
-                marker.touch(exist_ok=True)
-            yield
-
-    def release(self) -> p.Result[str]:
-        """Remove a session-created compose project once no session claims it.
-
-        The last session out takes the claim lock exclusively. Only the
-        container whose ID a session recorded at creation is removed; a project
-        no session created (operator-started, present before any session, or
-        replaced since the marker was written) is left running and its stale
-        marker dropped. The caller must have dropped its own claim first. A
-        project orphaned by a killed session keeps its marker and is removed
-        by the next session that is last out.
-
-        Returns:
-            The compose-down result, or success naming why nothing was removed.
-
-        """
-        validated = self._validated_container()
-        if validated.failure:
-            return r[str].fail(validated.error)
-        _, container_name = validated.value
-        try:
-            with u.Tests.FileLock(
-                u.Tests.docker_claim_lock_file(self.state_dir, container_name),
-                timeout_seconds=0,
-            ):
-                return self._remove_if_created(container_name)
-        except TimeoutError:
-            return r[str].ok(c.Tests.MSG_DOCKER_STILL_CLAIMED)
-
-    def _remove_if_created(self, container_name: str) -> p.Result[str]:
-        """Remove the project a session created, and nothing else.
-
-        A pending marker (creation interrupted before its ID was recorded)
-        removes the project by name; a recorded ID removes the container only
-        while it is still the one running. Called under the exclusive claim
-        lock, so no live session claims it.
-
-        Returns:
-            The compose-down result, or success naming why nothing was removed.
-
-        """
-        marker = u.Tests.docker_owned_marker_file(self.state_dir, container_name)
-        recorded = (
-            marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
-        )
-        if recorded == c.Tests.DOCKER_CREATION_PENDING:
-            # A creation was interrupted before its ID was recorded: remove
-            # the project it started, by name.
-            pending = self.down()
-            if pending.success:
-                marker.unlink(missing_ok=True)
-            return pending
-        current = self.fetch_container_info(container_name)
-        if (
-            current.failure
-            and current.error_code != c.Tests.DockerErrorCode.NOT_PROVISIONED
-        ):
-            return r[str].from_failure(current)
-        if not recorded or current.failure or current.value.container_id != recorded:
-            # No creation recorded, or the container running now is not the
-            # one a session created: never remove it, drop the stale marker.
-            marker.unlink(missing_ok=True)
-            return r[str].ok(c.Tests.MSG_DOCKER_NOT_SESSION_CREATED)
-        removed = self.down()
-        if removed.success:
-            marker.unlink(missing_ok=True)
-        return removed
+        return self._compose(up=False)
 
     def ready(
         self,
@@ -411,10 +364,12 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         target = self.target_config
         if target is None:
-            return r[bool].fail(c.Tests.ERR_DOCKER_TARGET_MISSING)
+            return flext_tests.r[bool].fail(
+                flext_tests.c.Tests.ERR_DOCKER_TARGET_MISSING
+            )
         resolved_port = target.port if port is None else port
         if resolved_port is None:
-            return r[bool].fail(
+            return flext_tests.r[bool].fail(
                 f"Docker target {target.container_name} has no configured "
                 f"readiness port.",
             )
@@ -433,9 +388,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         target = self.target_config
         if target is None:
-            return c.Tests.ERR_DOCKER_TARGET_MISSING
+            return flext_tests.c.Tests.ERR_DOCKER_TARGET_MISSING
         if not target.container_name or target.compose_file is None:
-            return c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE
+            return flext_tests.c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE
         if not target.service:
             return "Docker target has no selected Compose service"
         return None
@@ -452,11 +407,124 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         target = self.target_config
         error = self._target_error()
         if target is None or target.container_name is None or error is not None:
-            return r[tuple[p.Tests.ContainerConfig, str]].fail(error)
-        return r[tuple[p.Tests.ContainerConfig, str]].ok((
+            return flext_tests.r[tuple[p.Tests.ContainerConfig, str]].fail(error)
+        return flext_tests.r[tuple[p.Tests.ContainerConfig, str]].ok((
             target,
             target.container_name,
         ))
+
+    @contextmanager
+    def session(self) -> Generator[p.Tests.ContainerInfo]:
+        """Claim a selected service until the session's last use.
+
+        The claim is separate from the mutation lease: concurrent workers
+        must still be able to inspect and prepare an already claimed target.
+
+        Yields:
+            The inspected service after health and port readiness checks.
+
+        """
+        target, name = self._validated_container().unwrap()
+        endpoint = u.Tests.docker_endpoint(self.repository_root).unwrap()
+        if not endpoint.startswith("unix://"):
+            # Host file locks cannot elect a last user of a remote daemon.
+            yield self.execute().unwrap()
+            return
+        claim = u.Tests.docker_session_lock_file(self.state_dir, name)
+        nonce = flext_tests.c.Tests.DOCKER_SESSION_NONCE
+        with (
+            ExitStack() as stack,
+            u.Tests.FileLock(
+                claim, shared=True, timeout_seconds=target.lock_timeout_seconds
+            ),
+        ):
+            with self.lease():
+                existing = self.fetch_container_info(name)
+            if (
+                existing.success
+                and existing.value.status == flext_tests.c.Tests.ContainerStatus.RUNNING
+            ):
+                info = self.verify().unwrap()
+            else:
+                info = self.execute(
+                    creation_environment=u.Tests.generate_creation_secrets((nonce,))
+                ).unwrap()
+            stack.callback(self._release_session, info)
+            yield info
+
+    def _owner_file(self, name: str) -> Path:
+        """Return the host path of the non-secret creation receipt."""
+        suffix = flext_tests.c.Tests.DOCKER_SESSION_OWNER_SUFFIX
+        return self.state_dir / f"{name}{suffix}"
+
+    def _owns_start(self, name: str, inspect: p.Tests.ContainerInspect) -> bool:
+        """Match the original creation and most recent session start.
+
+        Returns:
+            Whether the receipt still identifies this running instance.
+
+        """
+        proof = u.Tests.docker_session_proof(inspect)
+        if proof is None:
+            return False
+        try:
+            return self._owner_file(name).read_text(encoding="utf-8") == proof
+        except FileNotFoundError:
+            return False
+
+    def _release_session(self, info: p.Tests.ContainerInfo) -> None:
+        """Stop only this run by ID, preserving credentials and named volumes."""
+        name = info.name
+        with u.Tests.docker_session_release(self.state_dir, name) as last:
+            if not last or not self._owner_file(name).is_file():
+                return
+            inspected = self._inspect(name)
+            if (
+                inspected.failure
+                and inspected.error_code
+                == flext_tests.c.Tests.DockerErrorCode.NOT_PROVISIONED
+            ):
+                return
+            current = inspected.unwrap()
+            if (
+                current.id == info.container_id
+                and current.state.status == flext_tests.c.Tests.ContainerStatus.RUNNING
+                and self._owns_start(name, current)
+            ):
+                _ = u.Tests.docker_stop_session(
+                    self.client.unwrap(), current.id
+                ).unwrap()
+
+    def _record_start(
+        self, name: str, expected_id: str, nonce: t.SecretStr | None = None
+    ) -> p.Result[p.Tests.ContainerInfo]:
+        """Require matching live creation evidence before recording authority.
+
+        Returns:
+            The authenticated service or a failure without environment values.
+
+        """
+        inspected = self._inspect(name)
+        if inspected.failure:
+            return flext_tests.r[p.Tests.ContainerInfo].from_failure(inspected)
+        current = inspected.value
+        proof = u.Tests.docker_session_proof(current)
+        key = flext_tests.c.Tests.DOCKER_SESSION_NONCE
+        if (
+            current.id != expected_id
+            or not proof
+            or (
+                nonce is not None
+                and f"{key}={nonce.get_secret_value()}"
+                not in (current.config.env or ())
+            )
+        ):
+            return flext_tests.r[p.Tests.ContainerInfo].fail(
+                f"Cannot authenticate Docker session creation for {name}"
+            )
+        return u.Cli.atomic_write_text_file(self._owner_file(name), proof).map(
+            lambda _: u.Tests.container_info(name, current)
+        )
 
     @contextmanager
     def lease(self) -> Generator[None]:
@@ -468,8 +536,8 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         lease: ensure first, then lease.
 
         Raises:
-            ValueError: If no target is configured, it names no container, or
-                its declaration is invalid.
+            ValueError: If ``target is None or target.container_name is None or error is
+                not None``.
 
         """
         target = self.target_config
@@ -503,20 +571,20 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         validated = self._validated_container()
         if validated.failure:
-            return r[p.Tests.ContainerInfo].fail(validated.error)
+            return flext_tests.r[p.Tests.ContainerInfo].fail(validated.error)
         target, container_name = validated.value
         environment = creation_environment or {}
         owned = sorted(set(environment).intersection(target.secret_keys))
         if owned:
-            return r[p.Tests.ContainerInfo].fail(
-                c.Tests.ERR_DOCKER_GENERATED_KEYS.format(
+            return flext_tests.r[p.Tests.ContainerInfo].fail(
+                flext_tests.c.Tests.ERR_DOCKER_GENERATED_KEYS.format(
                     name=target.container_name,
                     keys=", ".join(owned),
                 ),
             )
         validated = u.Tests.validate_creation_environment(environment)
         if validated.failure:
-            return r[p.Tests.ContainerInfo].from_failure(validated)
+            return flext_tests.r[p.Tests.ContainerInfo].from_failure(validated)
         try:
             with u.Tests.FileLock(
                 u.Tests.docker_lease_lock_file(self.state_dir, container_name),
@@ -526,9 +594,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
                     lambda info: self._serve(target, info, readiness_probe),
                 )
         except TimeoutError as exc:
-            return r[p.Tests.ContainerInfo].fail(
+            return flext_tests.r[p.Tests.ContainerInfo].fail(
                 str(exc),
-                error_code=c.Tests.DockerErrorCode.LOCK_TIMEOUT,
+                error_code=flext_tests.c.Tests.DockerErrorCode.LOCK_TIMEOUT,
                 exception=exc,
             )
 
@@ -548,18 +616,32 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         fetched = self.fetch_container_info(name)
         if (
             fetched.failure
-            and fetched.error_code == c.Tests.DockerErrorCode.NOT_PROVISIONED
+            and fetched.error_code
+            == flext_tests.c.Tests.DockerErrorCode.NOT_PROVISIONED
         ):
             fetched = self._create_selected(target, initializer, environment)
         if fetched.failure:
             return fetched
         checked = self._check_declaration(target, fetched.value)
         if checked.failure:
-            return r[p.Tests.ContainerInfo].from_failure(checked)
+            return flext_tests.r[p.Tests.ContainerInfo].from_failure(checked)
         if fetched.value.status in {
-            c.Tests.ContainerStatus.EXITED,
-            c.Tests.ContainerStatus.CREATED,
+            flext_tests.c.Tests.ContainerStatus.EXITED,
+            flext_tests.c.Tests.ContainerStatus.CREATED,
         }:
+            if flext_tests.c.Tests.DOCKER_SESSION_NONCE in environment:
+                current = self._inspect(name)
+                if current.failure:
+                    return flext_tests.r[p.Tests.ContainerInfo].from_failure(current)
+                if (
+                    current.value.id == fetched.value.container_id
+                    and current.value.state.status
+                    == flext_tests.c.Tests.ContainerStatus.EXITED
+                    and self._owns_start(name, current.value)
+                ):
+                    return u.Tests.docker_resume_session(
+                        self.client.unwrap(), current.value.id
+                    ).flat_map(lambda _: self._record_start(name, current.value.id))
             return self._start_existing(target, name)
         return fetched
 
@@ -576,29 +658,20 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         name = target.container_name or ""
-        marker = u.Tests.docker_owned_marker_file(self.state_dir, name)
-        # This session creates the container under the exclusive lease, so
-        # it owns the creation even if its claim saw an earlier container
-        # (since removed). Mark it pending before Compose starts: an
-        # interrupt or timeout inside ``up`` leaves this, and ``release``
-        # removes the project by name.
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        _ = marker.write_text(c.Tests.DOCKER_CREATION_PENDING, encoding="utf-8")
         with u.Tests.creation_env_file(
             self.state_dir,
             name,
             {**environment, **u.Tests.generate_creation_secrets(target.secret_keys)},
         ) as env_files:
-            created = u.Tests.docker_compose_up(target, env_files)
-        fetched = u.Tests.docker_inspect_with_retry(
-            lambda: self.fetch_container_info(name)
-        )
-        if fetched.success:
-            # Bind the marker to the exact container this session created,
-            # whether or not ``up`` reported success (``release`` checks it).
-            _ = marker.write_text(fetched.value.container_id, encoding="utf-8")
+            created = u.Tests.docker_compose_up(
+                target, env_files, root=self.repository_root
+            )
         if created.failure:
-            return r[p.Tests.ContainerInfo].from_failure(created)
+            return flext_tests.r[p.Tests.ContainerInfo].from_failure(created)
+        fetched = self.fetch_container_info(name)
+        nonce = environment.get(flext_tests.c.Tests.DOCKER_SESSION_NONCE)
+        if fetched.success and nonce is not None:
+            fetched = self._record_start(name, fetched.value.container_id, nonce)
         if fetched.failure or initializer is None:
             return fetched
         return initializer(fetched.value).map(lambda _: fetched.value)
@@ -619,13 +692,15 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         kept = self.fetch_container_environment(container_name, target.secret_keys)
         if kept.failure:
-            return r[p.Tests.ContainerInfo].from_failure(kept)
+            return flext_tests.r[p.Tests.ContainerInfo].from_failure(kept)
         with u.Tests.creation_env_file(
             self.state_dir,
             container_name,
             kept.value,
         ) as env_files:
-            started = u.Tests.docker_compose_up(target, env_files)
+            started = u.Tests.docker_compose_up(
+                target, env_files, root=self.repository_root
+            )
         return started.flat_map(lambda _: self.fetch_container_info(container_name))
 
     def _check_declaration(
@@ -641,10 +716,12 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         compose_file = target.compose_file
         if compose_file is None:
-            return r[bool].fail(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+            return flext_tests.r[bool].fail(
+                flext_tests.c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE
+            )
         inspected = self._inspect(info.name)
         if inspected.failure:
-            return r[bool].from_failure(inspected)
+            return flext_tests.r[bool].from_failure(inspected)
         environment = dict(
             entry.split("=", 1)
             for entry in inspected.value.config.env or ()
@@ -654,14 +731,19 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             client = u.Tests.docker_compose_client(
                 compose_file,
                 u.Tests.docker_compose_project(target),
+                root=self.repository_root,
             )
+            if client.failure:
+                return flext_tests.r[bool].from_failure(client)
             try:
-                declared = client.compose.config()
-            except c.Tests.DOCKER_COMPOSE_ERRORS as exc:
-                return r[bool].fail_op("Resolve Compose declaration", exc)
+                declared = client.value.compose.config()
+            except flext_tests.c.Tests.DOCKER_COMPOSE_ERRORS as exc:
+                return flext_tests.r[bool].fail_op("Resolve Compose declaration", exc)
         service = (declared.services or {}).get(target.service)
         if service is None:
-            return r[bool].fail(f"Compose service is not declared: {target.service}")
+            return flext_tests.r[bool].fail(
+                f"Compose service is not declared: {target.service}"
+            )
         return u.Tests.docker_declaration_matches(service, info, inspected.value)
 
     def _serve(
@@ -681,22 +763,26 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         if settled.failure:
             return settled
         current = settled.value
-        if current.status != c.Tests.ContainerStatus.RUNNING or current.health not in {
-            c.Tests.ContainerHealth.HEALTHY,
-            c.Tests.ContainerHealth.UNKNOWN,
-        }:
-            return r[p.Tests.ContainerInfo].fail(
-                c.Tests.ERR_DOCKER_UNHEALTHY.format(
+        if (
+            current.status != flext_tests.c.Tests.ContainerStatus.RUNNING
+            or current.health
+            not in {
+                flext_tests.c.Tests.ContainerHealth.HEALTHY,
+                flext_tests.c.Tests.ContainerHealth.UNKNOWN,
+            }
+        ):
+            return flext_tests.r[p.Tests.ContainerInfo].fail(
+                flext_tests.c.Tests.ERR_DOCKER_UNHEALTHY.format(
                     name=current.name,
                     status=current.status,
                     health=current.health,
                 ),
-                error_code=c.Tests.DockerErrorCode.UNHEALTHY,
+                error_code=flext_tests.c.Tests.DockerErrorCode.UNHEALTHY,
             )
         if target.port is not None:
             listening = self._await_port(target, current, deadline)
             if listening.failure:
-                return r[p.Tests.ContainerInfo].from_failure(listening)
+                return flext_tests.r[p.Tests.ContainerInfo].from_failure(listening)
         if readiness_probe is not None:
             probed = self._poll_readiness(
                 current,
@@ -705,8 +791,8 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
                 target.startup_timeout,
             )
             if probed.failure:
-                return r[p.Tests.ContainerInfo].from_failure(probed)
-        return r[p.Tests.ContainerInfo].ok(current)
+                return flext_tests.r[p.Tests.ContainerInfo].from_failure(probed)
+        return flext_tests.r[p.Tests.ContainerInfo].ok(current)
 
     def _await_port(
         self,
@@ -722,20 +808,20 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         host_port = u.Tests.resolve_host_port(info, target.port or 0)
         if host_port.failure:
-            return r[bool].from_failure(host_port)
+            return flext_tests.r[bool].from_failure(host_port)
         listening = self.wait_for_port_ready(
             target.host,
             host_port.value,
             max_wait=deadline - time.monotonic(),
         )
         if listening.failure:
-            return r[bool].fail(
-                c.Tests.ERR_DOCKER_READINESS_TIMEOUT.format(
+            return flext_tests.r[bool].fail(
+                flext_tests.c.Tests.ERR_DOCKER_READINESS_TIMEOUT.format(
                     name=info.name,
                     timeout=target.startup_timeout,
                     detail=listening.error,
                 ),
-                error_code=c.Tests.DockerErrorCode.READINESS_TIMEOUT,
+                error_code=flext_tests.c.Tests.DockerErrorCode.READINESS_TIMEOUT,
                 exception=listening.exception,
             )
         return listening
@@ -753,22 +839,22 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
 
         """
         current = info
-        while current.health == c.Tests.ContainerHealth.STARTING:
+        while current.health == flext_tests.c.Tests.ContainerHealth.STARTING:
             if time.monotonic() >= deadline:
-                return r[p.Tests.ContainerInfo].fail(
-                    c.Tests.ERR_DOCKER_READINESS_TIMEOUT.format(
+                return flext_tests.r[p.Tests.ContainerInfo].fail(
+                    flext_tests.c.Tests.ERR_DOCKER_READINESS_TIMEOUT.format(
                         name=current.name,
                         timeout=timeout,
                         detail="healthcheck still starting",
                     ),
-                    error_code=c.Tests.DockerErrorCode.READINESS_TIMEOUT,
+                    error_code=flext_tests.c.Tests.DockerErrorCode.READINESS_TIMEOUT,
                 )
-            time.sleep(c.Tests.DOCKER_HEALTH_POLL_SECONDS)
+            time.sleep(flext_tests.c.Tests.DOCKER_HEALTH_POLL_SECONDS)
             refreshed = self.fetch_container_info(current.name)
             if refreshed.failure:
                 return refreshed
             current = refreshed.value
-        return r[p.Tests.ContainerInfo].ok(current)
+        return flext_tests.r[p.Tests.ContainerInfo].ok(current)
 
     @staticmethod
     def _poll_readiness(
@@ -786,18 +872,18 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         while True:
             probed = readiness_probe(info)
             if probed.success and probed.value:
-                return r[bool].ok(value=True)
+                return flext_tests.r[bool].ok(value=True)
             detail = probed.error if probed.failure else "probe reported not ready"
             if time.monotonic() >= deadline:
-                return r[bool].fail(
-                    c.Tests.ERR_DOCKER_READINESS_TIMEOUT.format(
+                return flext_tests.r[bool].fail(
+                    flext_tests.c.Tests.ERR_DOCKER_READINESS_TIMEOUT.format(
                         name=info.name,
                         timeout=timeout,
                         detail=detail,
                     ),
-                    error_code=c.Tests.DockerErrorCode.READINESS_TIMEOUT,
+                    error_code=flext_tests.c.Tests.DockerErrorCode.READINESS_TIMEOUT,
                 )
-            time.sleep(c.Tests.DOCKER_HEALTH_POLL_SECONDS)
+            time.sleep(flext_tests.c.Tests.DOCKER_HEALTH_POLL_SECONDS)
 
     def verify(
         self,
@@ -816,7 +902,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         """
         validated = self._validated_container()
         if validated.failure:
-            return r[p.Tests.ContainerInfo].fail(validated.error)
+            return flext_tests.r[p.Tests.ContainerInfo].fail(validated.error)
         target, container_name = validated.value
         try:
             with self.lease():
@@ -833,9 +919,9 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
                     ),
                 )
         except TimeoutError as exc:
-            return r[p.Tests.ContainerInfo].fail(
+            return flext_tests.r[p.Tests.ContainerInfo].fail(
                 str(exc),
-                error_code=c.Tests.DockerErrorCode.LOCK_TIMEOUT,
+                error_code=flext_tests.c.Tests.DockerErrorCode.LOCK_TIMEOUT,
                 exception=exc,
             )
 

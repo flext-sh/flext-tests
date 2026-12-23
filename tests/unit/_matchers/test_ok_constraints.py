@@ -1,4 +1,4 @@
-"""Private matcher ok constraint test mixins.
+"""Declarative public success-matcher contracts.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,183 +6,204 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping
+from copy import deepcopy
+from types import UnionType
 
-from tests import c, r, t, tm, u
+import flext_infra
+
+import tests
+from tests import c, p, t
 
 
-class TestsFlextTestsMatchersOkConstraintsBase:
-    """Matcher ok constraint tests."""
-
-    @staticmethod
-    def test_ok_with_is_parameter() -> None:
-        """Test tm.ok() with is_ parameter."""
-        result = r[str].ok("test")
-        value = tm.ok(result, where=lambda value: isinstance(value, str))
-        tm.that(value, eq="test")
+class TestsFlextTestsMatchersOkConstraints:
+    """Each criterion preserves the successful payload and rejects mismatches."""
 
     @staticmethod
-    def test_ok_with_is_tuple_parameter() -> None:
-        """Test tm.ok() with is_ tuple parameter."""
-        result = r[str].ok("test")
-        value = tm.ok(
-            result,
-            where=lambda value: isinstance(value, str | bytes),
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("payload", "criteria"),
+        [
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a", "b", "c"], {"has": "a"}, id="has"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a", "b", "c"], {"has": ["a", "b"]}, id="has-sequence"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a", "b", "c"], {"lacks": "d"}, id="lacks"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a", "b", "c"], {"len": 3}, id="length"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a", "b", "c"], {"len": (2, 4)}, id="length-range"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {c.ContextScope.USER: {"name": "John", "age": 30}},
+                {"deep": {f"{c.ContextScope.USER}.name": "John"}},
+                id="deep",
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "Hello World", {"starts": "Hello"}, id="starts"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "Hello World", {"ends": "World"}, id="ends"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "test@example.com", {"match": r"^[\w.]+@[\w.]+$"}, id="match"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(42, {"gt": 0}, id="gt"),
+            flext_infra.FlextInfraTestRunner.nodes.param(42, {"gte": 42}, id="gte"),
+            flext_infra.FlextInfraTestRunner.nodes.param(42, {"lt": 100}, id="lt"),
+            flext_infra.FlextInfraTestRunner.nodes.param(42, {"lte": 42}, id="lte"),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "test", {"none": False}, id="none"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a"], {"empty": False}, id="nonempty"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                [], {"empty": True, "len": 0}, id="empty-list"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                {}, {"empty": True}, id="empty-mapping"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                0, {"gte": 0, "lte": 0}, id="zero-boundaries"
+            ),
+        ],
+    )
+    def test_ok_preserves_payload(
+        payload: t.JsonValue,
+        criteria: Mapping[str, p.Tests.MatcherOption],
+    ) -> None:
+        """Validate native criteria without normalizing the successful payload."""
+        expected = deepcopy(payload)
+        result = tests.r[t.JsonValue].ok(payload)
+        missing = c.Tests.MatcherMissing.OMITTED
+        actual = tests.tm.ok(
+            result, path=None, eq=missing, ne=missing, where=None, **criteria
         )
-        tm.that(value, eq="test")
+        tests.tm.that(actual is payload, truth=True)
+        tests.tm.that(actual, eq=expected)
 
     @staticmethod
-    def test_ok_with_has_parameter() -> None:
-        """Test tm.ok() with has parameter."""
-        result = r[Sequence[str]].ok(["a", "b", "c"])
-        value = tm.ok(result, has="a")
-        tm.that(value, eq=["a", "b", "c"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        ("payload", "criteria"),
+        [
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                42, {"gt": 42}, id="exclusive-lower-bound"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                42, {"gte": 43}, id="below-lower-bound"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                42, {"lt": 42}, id="exclusive-upper-bound"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                42, {"lte": 41}, id="above-upper-bound"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a"], {"has": "b"}, id="missing-item"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a"], {"lacks": "a"}, id="forbidden-item"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a"], {"empty": True}, id="nonempty-as-empty"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                [], {"empty": False}, id="empty-as-nonempty"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                ["a"], {"len": (2, 4)}, id="outside-length-range"
+            ),
+            flext_infra.FlextInfraTestRunner.nodes.param(
+                "test", {"none": True}, id="value-as-none"
+            ),
+        ],
+    )
+    def test_ok_rejects_mismatched_criteria(
+        payload: t.JsonValue,
+        criteria: Mapping[str, p.Tests.MatcherOption],
+    ) -> None:
+        """Reject violated value constraints even when the result is successful."""
+        result = tests.r[t.JsonValue].ok(payload)
+        missing = c.Tests.MatcherMissing.OMITTED
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
+            tests.tm.ok(
+                result, path=None, eq=missing, ne=missing, where=None, **criteria
+            )
 
     @staticmethod
-    def test_ok_with_has_sequence_parameter() -> None:
-        """Test tm.ok() with has sequence parameter."""
-        result = r[Sequence[str]].ok(["a", "b", "c"])
-        value = tm.ok(result, has=["a", "b"])
-        tm.that(value, eq=["a", "b", "c"])
-
-    @staticmethod
-    def test_ok_with_lacks_parameter() -> None:
-        """Test tm.ok() with lacks parameter."""
-        result = r[Sequence[str]].ok(["a", "b", "c"])
-        value = tm.ok(result, lacks="d")
-        tm.that(value, eq=["a", "b", "c"])
-
-    @staticmethod
-    def test_ok_with_len_exact_parameter() -> None:
-        """Test tm.ok() with len exact parameter."""
-        result = r[Sequence[str]].ok(["a", "b", "c"])
-        value = tm.ok(result, len=3)
-        tm.that(value, eq=["a", "b", "c"])
-
-    @staticmethod
-    def test_ok_with_len_range_parameter() -> None:
-        """Test tm.ok() with len range parameter."""
-        result = r[Sequence[str]].ok(["a", "b", "c"])
-        value = tm.ok(result, len=(2, 4))
-        tm.that(value, eq=["a", "b", "c"])
-
-    @staticmethod
-    def test_ok_with_deep_parameter() -> None:
-        """Test tm.ok() with deep parameter."""
-        data: t.JsonMapping = {c.ContextScope.USER: {"name": "John", "age": 30}}
-        result = r[t.JsonMapping].ok(data)
-        value = tm.ok(result, deep={"user.name": "John"})
-        tm.that(value, eq=data)
-
-    @staticmethod
-    def test_ok_with_deep_predicate_parameter() -> None:
-        """Test tm.ok() with deep predicate parameter."""
-        data: t.JsonMapping = {c.ContextScope.USER: {"email": "test@example.com"}}
-        result = r[t.JsonMapping].ok(data)
-        value = tm.ok(
-            result,
-            deep={"user.email": lambda value: isinstance(value, str)},
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "expected_type", [str, str | bytes], ids=["is", "is-tuple"]
+    )
+    def test_ok_with_type_predicate(expected_type: type[str] | UnionType) -> None:
+        """Accept predicates against individual types and unions."""
+        payload = "test"
+        result = tests.r[str].ok(payload)
+        value = tests.tm.ok(
+            result, where=lambda value: isinstance(value, expected_type)
         )
-        tm.that(value, eq=data)
+        tests.tm.that(value is payload, truth=True)
+        tests.tm.that(value, eq="test")
+
+    @staticmethod
+    def test_ok_with_where_parameter() -> None:
+        """Preserve the value for a true predicate and reject a false predicate."""
+        payload = 42
+        result = tests.r[int].ok(payload)
+        value = tests.tm.ok(
+            result, where=lambda value: isinstance(value, int) and value > 0
+        )
+        tests.tm.that(value is payload, truth=True)
+        tests.tm.that(value, eq=42)
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
+            tests.tm.ok(
+                result, where=lambda value: isinstance(value, int) and value < 0
+            )
+
+    @staticmethod
+    def test_ok_with_false_payload() -> None:
+        """Retain a false success value and reject equality with true."""
+        payload = False
+        result = tests.r[bool].ok(payload)
+        value = tests.tm.ok(result, eq=False)
+        tests.tm.that(value is payload, truth=True)
+        tests.tm.that(value, eq=False)
+        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
+            tests.tm.ok(result, eq=True)
 
     @staticmethod
     def test_ok_with_missing_deep_predicate_path_fails_cleanly() -> None:
-        """Report a missing predicate path through the public matcher contract."""
-        data: t.JsonMapping = {c.ContextScope.USER: {"email": "test@example.com"}}
-        result = r[t.JsonMapping].ok(data)
-        with u.Tests.raises(AssertionError, match=r"Path not found: user.missing"):
-            tm.ok(
+        """Preserve a matching deep value and report a missing predicate path."""
+        payload: t.JsonMapping = {c.ContextScope.USER: {"email": "test@example.com"}}
+        expected = deepcopy(payload)
+        result = tests.r[t.JsonMapping].ok(payload)
+        actual = tests.tm.ok(
+            result,
+            deep={f"{c.ContextScope.USER}.email": lambda value: isinstance(value, str)},
+        )
+        tests.tm.that(actual is payload, truth=True)
+        tests.tm.that(actual, eq=expected)
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            AssertionError, match=rf"Path not found: {c.ContextScope.USER}.missing"
+        ):
+            tests.tm.ok(
                 result,
-                deep={"user.missing": lambda value: isinstance(value, str)},
+                deep={
+                    f"{c.ContextScope.USER}.missing": lambda value: isinstance(
+                        value, str
+                    )
+                },
             )
 
     @staticmethod
     def test_ok_with_path_parameter() -> None:
-        """Test tm.ok() with path parameter."""
-        data: t.JsonMapping = {c.ContextScope.USER: {"name": "John"}}
-        result = r[t.JsonMapping].ok(data)
-        value = tm.ok(result, path="user.name", eq="John")
-        tm.that(value, eq="John")
-
-    @staticmethod
-    def test_ok_with_where_parameter() -> None:
-        """Test tm.ok() with where parameter."""
-        result = r[int].ok(42)
-        value = tm.ok(result, where=lambda value: isinstance(value, int) and value > 0)
-        tm.that(value, eq=42)
-
-
-class TestsFlextTestsMatchersOkConstraints(
-    TestsFlextTestsMatchersOkConstraintsBase,
-):
-    """Composed ok() constraint matrix (public name and tests preserved)."""
-
-    @staticmethod
-    def test_ok_with_where_parameter_fails() -> None:
-        """Test tm.ok() with where parameter fails when predicate returns False."""
-        result = r[int].ok(42)
-        with u.Tests.raises(AssertionError):
-            tm.ok(result, where=lambda value: isinstance(value, int) and value < 0)
-
-    @staticmethod
-    def test_ok_with_starts_parameter() -> None:
-        """Test tm.ok() with starts parameter."""
-        result = r[str].ok("Hello World")
-        value = tm.ok(result, starts="Hello")
-        tm.that(value, eq="Hello World")
-
-    @staticmethod
-    def test_ok_with_ends_parameter() -> None:
-        """Test tm.ok() with ends parameter."""
-        result = r[str].ok("Hello World")
-        value = tm.ok(result, ends="World")
-        tm.that(value, eq="Hello World")
-
-    @staticmethod
-    def test_ok_with_match_parameter() -> None:
-        """Test tm.ok() with match parameter."""
-        result = r[str].ok("test@example.com")
-        value = tm.ok(result, match="^[\\w.]+@[\\w.]+$")
-        tm.that(value, eq="test@example.com")
-
-    @staticmethod
-    def test_ok_with_gt_parameter() -> None:
-        """Test tm.ok() with gt parameter."""
-        result = r[int].ok(42)
-        value = tm.ok(result, gt=0)
-        tm.that(value, eq=42)
-
-    @staticmethod
-    def test_ok_with_gte_parameter() -> None:
-        """Test tm.ok() with gte parameter."""
-        result = r[int].ok(42)
-        value = tm.ok(result, gte=42)
-        tm.that(value, eq=42)
-
-    @staticmethod
-    def test_ok_with_lt_parameter() -> None:
-        """Test tm.ok() with lt parameter."""
-        result = r[int].ok(42)
-        value = tm.ok(result, lt=100)
-        tm.that(value, eq=42)
-
-    @staticmethod
-    def test_ok_with_lte_parameter() -> None:
-        """Test tm.ok() with lte parameter."""
-        result = r[int].ok(42)
-        value = tm.ok(result, lte=42)
-        tm.that(value, eq=42)
-
-    @staticmethod
-    def test_ok_with_none_parameter() -> None:
-        """Test tm.ok() with none parameter."""
-        result = r[str | None].ok("test")
-        value = tm.ok(result, none=False)
-        tm.that(value, eq="test")
-
-    @staticmethod
-    def test_ok_with_empty_parameter() -> None:
-        """Test tm.ok() with empty parameter."""
-        result = r[Sequence[str]].ok(["a"])
-        value = tm.ok(result, empty=False)
-        tm.that(value, eq=["a"])
+        """Return the selected value instead of its parent when a path is given."""
+        result = tests.r[t.JsonMapping].ok({c.ContextScope.USER: {"name": "John"}})
+        tests.tm.that(
+            tests.tm.ok(result, path=f"{c.ContextScope.USER}.name", eq="John"),
+            eq="John",
+        )

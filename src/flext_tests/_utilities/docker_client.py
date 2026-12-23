@@ -7,18 +7,21 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from docker import DockerClient
 from docker.constants import DEFAULT_DOCKER_API_VERSION
-from docker.context import ContextAPI
 from docker.errors import DockerException, NotFound
 from docker.utils import kwargs_from_env
+from dotenv import dotenv_values
 from flext_cli import u
 from python_on_whales import DockerClient as ComposeDockerClient
-from python_on_whales.components.compose.models import ComposeConfigService
 
-from flext_tests import c, m, p, r, t
-from flext_tests._utilities import FlextTestsUtilitiesDockerLifecycle
+import flext_tests
+from flext_tests import _utilities, p, t
+
+if TYPE_CHECKING:
+    from python_on_whales.components.compose.models import ComposeConfigService
 
 
 class FlextTestsUtilitiesDockerClient:
@@ -60,39 +63,44 @@ class FlextTestsUtilitiesDockerClient:
             != str(port.published)
         )
         if drift:
-            return r[bool].fail(
+            return flext_tests.r[bool].fail(
                 f"Container {info.name} differs from Compose: {', '.join(drift)}"
             )
-        return r[bool].ok(value=True)
+        return flext_tests.r[bool].ok(value=True)
 
     @staticmethod
-    def docker_endpoint() -> p.Result[str]:
-        """Resolve the daemon endpoint the way ``DockerClient.from_env`` does.
+    def docker_endpoint(root: Path) -> p.Result[str]:
+        """Resolve the daemon the untracked test-environment file names.
 
-        ``DOCKER_HOST`` wins; without it the active Docker context
-        (``DOCKER_CONTEXT``, then ``currentContext`` in the CLI config, then
-        ``default``) names the endpoint. The applicability gate and the
-        generated environment file read this; the SDK client itself connects
-        through ``DockerClient.from_env``, and a test proves both agree.
+        The project's untracked ``.env`` is the single endpoint owner: the
+        applicability probe, every SDK client and the generated isolated
+        environment read the ``DOCKER_HOST`` it declares, never the process
+        environment or a discovered socket.
 
         Returns:
-            The endpoint URL, or the unmet-prerequisite failure.
+            The configured endpoint URL, or the unmet-prerequisite failure.
 
         """
-        params = kwargs_from_env()
-        if "base_url" not in params:
-            params = ContextAPI.kwargs_from_context()
-        endpoint = params.get("base_url")
-        if not isinstance(endpoint, str) or not endpoint:
-            return r[str].fail(c.Tests.DOCKER_NOT_CONFIGURED_REASON)
-        return r[str].ok(endpoint)
+        env_file = root / flext_tests.c.Tests.DOCKER_LOCAL_ENV_FILE
+        configured = (
+            dotenv_values(env_file, interpolate=False).get(
+                flext_tests.c.Tests.DOCKER_HOST_VARIABLE
+            )
+            if env_file.is_file()
+            else None
+        )
+        if not configured:
+            return flext_tests.r[str].fail(
+                flext_tests.c.Tests.DOCKER_NOT_CONFIGURED_REASON
+            )
+        return flext_tests.r[str].ok(configured)
 
     @staticmethod
-    def docker_environment_file(directory: Path) -> p.Result[Path]:
+    def docker_environment_file(directory: Path, root: Path) -> p.Result[Path]:
         """Write the isolated test environment of Docker-provisioned tests.
 
-        The file is generated per test inside its temporary directory: it
-        declares the resolved daemon endpoint so every client
+        The file is generated per test, never the developer's untracked
+        ``.env``: it declares the configured daemon endpoint so every client
         the test starts talks to the same Docker.
 
         Returns:
@@ -100,40 +108,43 @@ class FlextTestsUtilitiesDockerClient:
             unmet-prerequisite failure.
 
         """
-        env_file = directory / c.Tests.DOCKER_LOCAL_ENV_FILE
-        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint()
+        env_file = directory / flext_tests.c.Tests.DOCKER_LOCAL_ENV_FILE
+        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint(root)
         if endpoint.failure:
-            return r[Path].from_failure(endpoint)
+            return flext_tests.r[Path].from_failure(endpoint)
         _ = env_file.write_text(
-            f"{c.Tests.DOCKER_HOST_VARIABLE}{c.Tests.DOCKER_ENV_SEPARATOR}"
+            f"{flext_tests.c.Tests.DOCKER_HOST_VARIABLE}{flext_tests.c.Tests.DOCKER_ENV_SEPARATOR}"
             f"{endpoint.value}\n",
             encoding="utf-8",
         )
-        env_file.chmod(c.Tests.DOCKER_ENV_FILE_MODE)
-        return r[Path].ok(env_file)
+        env_file.chmod(flext_tests.c.Tests.DOCKER_ENV_FILE_MODE)
+        return flext_tests.r[Path].ok(env_file)
 
     @staticmethod
-    def docker_sdk_client() -> p.Result[t.Tests.DockerSdkClient]:
-        """Connect to the resolved endpoint and prove the daemon answers a ping.
+    def docker_sdk_client(root: Path) -> p.Result[t.Tests.DockerSdkClient]:
+        """Connect to the configured endpoint and prove the daemon answers a ping.
 
         Returns:
             The connected client, or a failure carrying the daemon error.
 
         """
-        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint()
+        endpoint = FlextTestsUtilitiesDockerClient.docker_endpoint(root)
         if endpoint.failure:
-            return r[t.Tests.DockerSdkClient].from_failure(endpoint)
+            return flext_tests.r[t.Tests.DockerSdkClient].from_failure(endpoint)
         try:
-            # The SDK's own resolution carries the endpoint and its TLS.
-            client = DockerClient.from_env(version=DEFAULT_DOCKER_API_VERSION)
+            client = DockerClient(
+                base_url=endpoint.value,
+                tls=kwargs_from_env().get("tls", False),
+                version=DEFAULT_DOCKER_API_VERSION,
+            )
         except DockerException as exc:
-            return r[t.Tests.DockerSdkClient].fail_op("Connect Docker", exc)
+            return flext_tests.r[t.Tests.DockerSdkClient].fail_op("Connect Docker", exc)
         try:
             _ = client.ping()
         except (DockerException, OSError) as exc:
             client.close()
-            return r[t.Tests.DockerSdkClient].fail_op("Ping Docker", exc)
-        return r[t.Tests.DockerSdkClient].ok(client)
+            return flext_tests.r[t.Tests.DockerSdkClient].fail_op("Ping Docker", exc)
+        return flext_tests.r[t.Tests.DockerSdkClient].ok(client)
 
     @staticmethod
     def docker_inspect(
@@ -149,42 +160,87 @@ class FlextTestsUtilitiesDockerClient:
         try:
             container = client.containers.get(container_name)
         except NotFound as exc:
-            return r[p.Tests.ContainerInspect].fail(
-                c.Tests.ERR_DOCKER_NOT_PROVISIONED.format(name=container_name),
-                error_code=c.Tests.DockerErrorCode.NOT_PROVISIONED,
+            return flext_tests.r[p.Tests.ContainerInspect].fail(
+                flext_tests.c.Tests.ERR_DOCKER_NOT_PROVISIONED.format(
+                    name=container_name
+                ),
+                error_code=flext_tests.c.Tests.DockerErrorCode.NOT_PROVISIONED,
                 exception=exc,
             )
         except (DockerException, OSError) as exc:
-            return r[p.Tests.ContainerInspect].fail_op("Inspect container", exc)
+            return flext_tests.r[p.Tests.ContainerInspect].fail_op(
+                "Inspect container", exc
+            )
         return u.try_(
-            lambda: m.Tests.ContainerInspect.model_validate(container.attrs),
-            catch=c.EXC_VALIDATION_VALUE,
+            lambda: flext_tests.m.Tests.ContainerInspect.model_validate(
+                container.attrs
+            ),
+            catch=flext_tests.c.EXC_VALIDATION_VALUE,
             op_name=f"Parse docker inspect of {container_name}",
         )
+
+    @staticmethod
+    def docker_stop_session(
+        client: t.Tests.DockerSdkClient, identity: str
+    ) -> p.Result[bool]:
+        """Stop the authenticated container by ID without removing any data.
+
+        Returns:
+            Success or the daemon's stop failure.
+
+        """
+        try:
+            client.api.stop(identity)
+        except (DockerException, OSError) as exc:
+            return flext_tests.r[bool].fail_op("Stop session container", exc)
+        return flext_tests.r[bool].ok(value=True)
+
+    @staticmethod
+    def docker_resume_session(
+        client: t.Tests.DockerSdkClient, identity: str
+    ) -> p.Result[bool]:
+        """Resume the same container with its original creation environment.
+
+        Returns:
+            Success or the daemon's restart failure.
+
+        """
+        try:
+            client.api.start(identity)
+        except (DockerException, OSError) as exc:
+            return flext_tests.r[bool].fail_op("Restart session container", exc)
+        return flext_tests.r[bool].ok(value=True)
 
     @staticmethod
     def docker_compose_client(
         compose_file: Path,
         project: str,
         env_files: tuple[Path, ...] = (),
-    ) -> t.Tests.ComposeClient:
+        *,
+        root: Path,
+    ) -> p.Result[t.Tests.ComposeClient]:
         """Bind one compose file, its project and its env files to a client.
 
         Returns:
             The compose client for that project.
 
         """
-        return ComposeDockerClient(
-            client_type="docker",
-            compose_files=[compose_file],
-            compose_project_name=project,
-            compose_env_files=list(env_files),
+        return FlextTestsUtilitiesDockerClient.docker_endpoint(root).map(
+            lambda host: ComposeDockerClient(
+                client_type="docker",
+                host=host,
+                compose_files=[compose_file],
+                compose_project_name=project,
+                compose_env_files=list(env_files),
+            )
         )
 
     @staticmethod
     def docker_compose_up(
         target: p.Tests.ContainerConfig,
         env_files: tuple[Path, ...],
+        *,
+        root: Path,
     ) -> p.Result[bool]:
         """Run compose up with --wait bounded by the target's startup timeout.
 
@@ -194,14 +250,21 @@ class FlextTestsUtilitiesDockerClient:
         """
         compose_file = target.compose_file
         if compose_file is None:
-            return r[bool].fail(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+            return flext_tests.r[bool].fail(
+                flext_tests.c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE
+            )
         client = FlextTestsUtilitiesDockerClient.docker_compose_client(
             compose_file,
-            FlextTestsUtilitiesDockerLifecycle.docker_compose_project(target),
+            _utilities.FlextTestsUtilitiesDockerLifecycle.docker_compose_project(
+                target
+            ),
             env_files,
+            root=root,
         )
+        if client.failure:
+            return flext_tests.r[bool].from_failure(client)
         try:
-            client.compose.up(
+            client.value.compose.up(
                 services=[target.service] if target.service else None,
                 detach=True,
                 recreate=False,
@@ -210,9 +273,9 @@ class FlextTestsUtilitiesDockerClient:
                 wait_timeout=target.startup_timeout,
                 quiet=True,
             )
-        except c.Tests.DOCKER_COMPOSE_ERRORS as exc:
-            return r[bool].fail_op("Compose up", exc)
-        return r[bool].ok(value=True)
+        except flext_tests.c.Tests.DOCKER_COMPOSE_ERRORS as exc:
+            return flext_tests.r[bool].fail_op("Compose up", exc)
+        return flext_tests.r[bool].ok(value=True)
 
 
 __all__: list[str] = ["FlextTestsUtilitiesDockerClient"]

@@ -11,11 +11,14 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_tests import m, u
+import flext_tests
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
 
 if TYPE_CHECKING:
     from flext_tests import p, t
@@ -58,10 +61,10 @@ class FlextTestsDockerSurface(ABC):
             or target.compose_file is None
             or target.compose_file.resolve() != compose_path.resolve()
         ):
-            target = m.Tests.ContainerConfig(compose_file=compose_path)
+            target = flext_tests.m.Tests.ContainerConfig(compose_file=compose_path)
         return self._compose_down(
             compose_path,
-            u.Tests.docker_compose_project(target),
+            flext_tests.u.Tests.docker_compose_project(target),
         )
 
     def fetch_container_info(
@@ -75,7 +78,7 @@ class FlextTestsDockerSurface(ABC):
 
         """
         return self._inspect(container_name).map(
-            lambda inspect: u.Tests.container_info(container_name, inspect),
+            lambda inspect: flext_tests.u.Tests.container_info(container_name, inspect),
         )
 
     def fetch_container_environment(
@@ -93,7 +96,7 @@ class FlextTestsDockerSurface(ABC):
 
         """
         return self._inspect(container_name).flat_map(
-            lambda inspect: u.Tests.container_environment(
+            lambda inspect: flext_tests.u.Tests.container_environment(
                 container_name,
                 inspect,
                 keys,

@@ -1,11 +1,10 @@
 """Behavioral coverage for the enforcement dispatcher public contract.
 
-The end-to-end pytest11 pipeline (entry-point load ->
-``pytest_warning_recorded`` -> ``pytest_terminal_summary``)
-is driven inside a ``pytester`` subprocess sandbox and asserted on observable
-outcomes plus the terminal summary the plugin promises to print. Subprocess
-runs keep the real workspace untouched. Discovery contracts retain installed
-plugin autoloading; dispatcher-only consumers load their declared owner alone.
+Entry-point discovery, class-object registration and the shared fixture
+lifecycle are driven inside a ``pytester`` subprocess sandbox and asserted on
+observable outcomes. Subprocess runs keep the real workspace untouched.
+Discovery contracts retain installed plugin autoloading; dispatcher-only
+consumers load their declared owner alone.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -13,17 +12,22 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import sys
-from collections.abc import Mapping
 from importlib import import_module
-from importlib.metadata import EntryPoint, distribution
+from importlib.metadata import distribution
 from inspect import getattr_static
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+import flext_infra
 import pytest
 from flext_infra import config
 
-from tests import c, e, m, t, tm, u
+import tests
+from tests import c, t
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from importlib.metadata import EntryPoint
 
 
 class TestsFlextTestsEnforcementPlugin:
@@ -48,9 +52,9 @@ class TestsFlextTestsEnforcementPlugin:
             The written destination path.
 
         """
-        rendered = u.Cli.template_render(
+        rendered = tests.u.Cli.template_render(
             cls.FIXTURES / template,
-            m.Tests.TemplateContext(values=dict(values or {})),
+            tests.m.Tests.TemplateContext(values=dict(values or {})),
         ).unwrap()
         destination.write_text(rendered, encoding="utf-8")
         return destination
@@ -65,6 +69,31 @@ class TestsFlextTestsEnforcementPlugin:
         )
 
     @staticmethod
+    def _run_declared_plugins(
+        pytester: t.Tests.Pytester,
+        *args: str,
+        autoload: bool,
+    ) -> t.Tests.RunResult:
+        """Run the sandbox with every declared plugin named, autoload on or off.
+
+        Returns:
+            The subprocess run result.
+
+        """
+        entries = TestsFlextTestsEnforcementPlugin._declared_pytest_entries()
+        with tests.u.Tests.env_vars_context(
+            {}
+            if autoload
+            else {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
+            vars_to_clear=("PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"),
+        ):
+            return tests.u.Tests.pytest_subprocess(
+                pytester,
+                *(argument for entry in entries for argument in ("-p", entry.name)),
+                *args,
+            )
+
+    @staticmethod
     def _declared_pytest_entries() -> tuple[EntryPoint, ...]:
         """Round-trip CUSTOM declarations through their installed distribution.
 
@@ -73,9 +102,11 @@ class TestsFlextTestsEnforcementPlugin:
 
         """
         root = Path(__file__).resolve().parents[2]
-        metadata = u.build_project_metadata(root, u.read_project_document_cached(root))
-        document = tm.ok(u.Cli.toml_read_json(root / c.PYPROJECT_FILENAME))
-        declared = u.Cli.toml_mapping_path(
+        metadata = tests.u.build_project_metadata(
+            root, tests.u.read_project_document_cached(root)
+        )
+        document = tests.tm.ok(tests.u.Cli.toml_read_json(root / c.PYPROJECT_FILENAME))
+        declared = tests.u.Cli.toml_mapping_path(
             document,
             ("project", "entry-points", "pytest11"),
         )
@@ -86,8 +117,8 @@ class TestsFlextTestsEnforcementPlugin:
             for entry in distribution(metadata.project.name).entry_points
             if entry.group == "pytest11"
         )
-        tm.that({entry.name: entry.value for entry in entries}, eq=declared)
-        tm.ok(bool(entries))
+        tests.tm.that({entry.name: entry.value for entry in entries}, eq=declared)
+        tests.tm.ok(bool(entries))
         return entries
 
     @staticmethod
@@ -106,6 +137,7 @@ class TestsFlextTestsEnforcementPlugin:
             "from importlib.metadata import entry_points\n"
             "import sys\n"
             "import pytest\n"
+            "from flext_core.lazy import lazy\n"
             "entries = {entry.name: entry for entry "
             "in entry_points(group='pytest11')}\n"
             "manager = pytest.PytestPluginManager()\n"
@@ -113,16 +145,28 @@ class TestsFlextTestsEnforcementPlugin:
             "    if entries[name].value != target:\n"
             "        raise RuntimeError(f'entry target drift: {name}')\n"
             "    manager.register(entries[name].load(), name=name)\n"
-            "eager = sorted(\n"
-            "    name for name in sys.modules\n"
-            "    if name.startswith('flext_tests._fixtures')\n"
-            ")\n"
-            "if eager:\n"
-            "    raise RuntimeError(f'eager fixture imports: {eager}')\n"
+            "packages = "
+            "{'flext_tests._fixtures', 'flext_tests._fixtures._enforcement'}\n"
+            "eager = sorted(name for name in sys.modules "
+            "if name.startswith('flext_tests._fixtures') and name not in packages)\n"
+            "if eager or lazy.module_cache:\n"
+            "    raise RuntimeError(f'eager fixtures: {eager}, {lazy.module_cache}')\n"
+            "from flext_tests._fixtures import _enforcement\n"
+            "dispatcher = _enforcement.FlextTestsEnforcementDispatcher\n"
+            "if set(lazy.module_cache) != {dispatcher.__module__}:\n"
+            "    raise RuntimeError(f'eager dispatcher owners: {lazy.module_cache}')\n"
+            "if not dispatcher.budget_markers():\n"
+            "    raise RuntimeError('slow budget declares no marker')\n"
+            "expected = {'flext_tests._constants.validator', dispatcher.__module__}\n"
+            "if set(lazy.module_cache) != expected or any(\n"
+            "    owner is not sys.modules[name]\n"
+            "    for name, owner in lazy.module_cache.items()\n"
+            "):\n"
+            "    raise RuntimeError(f'unexpected owners: {lazy.module_cache}')\n"
         )
         completed = pytester.runpython_c(probe)
-        tm.that(completed.ret, eq=0)
-        tm.that(completed.errlines, eq=[])
+        tests.tm.that(completed.ret, eq=0)
+        tests.tm.that(completed.errlines, eq=[])
 
     @staticmethod
     def test_fixture_entrypoint_registers_the_class_object(
@@ -131,15 +175,15 @@ class TestsFlextTestsEnforcementPlugin:
         """Installed metadata registers static hooks, not a module or factory."""
         for entry in TestsFlextTestsEnforcementPlugin._declared_pytest_entries():
             plugin = entry.load()
-            tm.ok(isinstance(plugin, type))
-            tm.ok(callable(plugin))
-            tm.that(f"{plugin.__module__}:{plugin.__qualname__}", eq=entry.value)
+            tests.tm.ok(isinstance(plugin, type))
+            tests.tm.ok(callable(plugin))
+            tests.tm.that(f"{plugin.__module__}:{plugin.__qualname__}", eq=entry.value)
             hook_name = "pytest_collection_modifyitems"
-            tm.that(
+            tests.tm.that(
                 isinstance(getattr_static(plugin, hook_name), staticmethod),
                 eq=True,
             )
-            tm.that(
+            tests.tm.that(
                 [
                     name
                     for name, value in vars(import_module(entry.module)).items()
@@ -147,7 +191,7 @@ class TestsFlextTestsEnforcementPlugin:
                 ],
                 eq=[],
             )
-            tm.that(
+            tests.tm.that(
                 pytestconfig.pluginmanager.get_plugin(entry.name) is plugin, eq=True
             )
             implementations = [
@@ -155,22 +199,14 @@ class TestsFlextTestsEnforcementPlugin:
                 for hook in getattr(pytestconfig.hook, hook_name).get_hookimpls()
                 if hook.plugin is plugin
             ]
-            tm.that(
+            tests.tm.that(
                 [hook.function for hook in implementations],
                 eq=[plugin.pytest_collection_modifyitems],
             )
-        for module in c.Tests.FIXTURE_PLUGIN_MODULES:
-            registered = pytestconfig.pluginmanager.get_plugin(module)
-            tm.ok(registered is not None)
-            tm.that(type(registered).__module__, eq=module)
-        tm.that(
-            pytestconfig.pluginmanager.hasplugin(c.Tests.CAPABILITY_PLUGIN_MODULE),
-            eq=True,
-        )
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("autoload", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("autoload", [False, True])
     def test_fixture_entrypoint_supports_explicit_loading_and_autoload(
         pytester: t.Tests.Pytester,
         *,
@@ -185,25 +221,16 @@ class TestsFlextTestsEnforcementPlugin:
             "plugin_consumer.py.j2",
             {"selected": repr(selected)},
         )
-        with u.Tests.env_vars_context(
-            {}
-            if autoload
-            else {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
-            vars_to_clear=("PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"),
-        ):
-            result = u.Tests.pytest_subprocess(
-                pytester,
-                *(argument for entry in entries for argument in ("-p", entry.name)),
-                "--no-flext-enforce",
-                "--flext-enforce-strict",
-                "--flext-enforce-rules=probe",
-            )
+        result = TestsFlextTestsEnforcementPlugin._run_declared_plugins(
+            pytester,
+            autoload=autoload,
+        )
         result.assert_outcomes(passed=1)
-        tm.that(result.ret, eq=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
 
     @staticmethod
-    @c.Tests.MARK.slow
-    @c.Tests.MARK.parametrize("autoload", [False, True])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize("autoload", [False, True])
     def test_class_fixture_plugins_preserve_shared_lifecycle(
         pytester: t.Tests.Pytester,
         *,
@@ -214,36 +241,30 @@ class TestsFlextTestsEnforcementPlugin:
         Settings roots keep one published identity and reload their sources in
         place per item; the DI container is rebuilt per item.
         """
-        entries = TestsFlextTestsEnforcementPlugin._declared_pytest_entries()
         TestsFlextTestsEnforcementPlugin._write_pytest_ini(pytester)
         TestsFlextTestsEnforcementPlugin._render(
             pytester.path / "test_lifecycle.py",
             "lifecycle_consumer.py.j2",
         )
-        with u.Tests.env_vars_context(
-            {}
-            if autoload
-            else {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
-            vars_to_clear=("PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD"),
-        ):
-            result = u.Tests.pytest_subprocess(
-                pytester,
-                *(argument for entry in entries for argument in ("-p", entry.name)),
-                "-p",
-                "no:randomly",
-                "--no-flext-enforce",
-            )
+        result = TestsFlextTestsEnforcementPlugin._run_declared_plugins(
+            pytester,
+            "-p",
+            "no:randomly",
+            autoload=autoload,
+        )
         result.assert_outcomes(passed=3, failed=1)
-        tm.that(result.ret, eq=c.Tests.ExitCode.TESTS_FAILED)
+        tests.tm.that(
+            result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.TESTS_FAILED
+        )
         records = sorted(pytester.path.glob("runtime-*"))
-        tm.that(len(records), eq=4)
+        tests.tm.that(len(records), eq=4)
         directories = {record.read_text() for record in records}
-        tm.that(len(directories), eq=1)
+        tests.tm.that(len(directories), eq=1)
         for directory in directories:
-            tm.fail(Path(directory).exists())
+            tests.tm.fail(Path(directory).exists())
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_inactive_session_collects_only_consumer_tests(
         pytester: t.Tests.Pytester,
     ) -> None:
@@ -253,13 +274,12 @@ class TestsFlextTestsEnforcementPlugin:
             pytester.path / "test_probe.py",
             "probe_collection.py.j2",
         )
-        result = u.Tests.pytest_subprocess(pytester, "--collect-only")
-        tm.that(result.ret, eq=c.Tests.ExitCode.OK)
+        result = tests.u.Tests.pytest_subprocess(pytester, "--collect-only")
+        tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stdout.fnmatch_lines(["*collected 1 item*", "*test_probe*"])
-        result.stdout.no_fnmatch_line("*flext-enforce*")
 
     @staticmethod
-    @c.Tests.MARK.slow
+    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
     def test_inactive_enforcement_session_never_imports_flext_infra(
         pytester: t.Tests.Pytester,
     ) -> None:
@@ -282,71 +302,16 @@ class TestsFlextTestsEnforcementPlugin:
             for entry in entries
             if entry.name == config.Infra.tooling.tools.pytest.enforcement_plugin
         )
-        with u.Tests.env_vars_context(
+        with tests.u.Tests.env_vars_context(
             {"PYTEST_DISABLE_PLUGIN_AUTOLOAD": c.ParserBooleanToken.ONE},
             vars_to_clear=("PYTEST_ADDOPTS",),
         ):
-            result = u.Tests.pytest_subprocess(
+            result = tests.u.Tests.pytest_subprocess(
                 pytester,
                 "-p",
                 enforcement.name,
                 "--collect-only",
                 "-q",
             )
-        tm.that(result.ret, eq=c.Tests.ExitCode.OK)
+        tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stdout.fnmatch_lines(["*test_probe*"])
-
-    # ---- end-to-end pytest11 pipeline via pytester subprocess ----------------
-
-    @classmethod
-    def _write_violation_module(cls, pytester: t.Tests.Pytester) -> None:
-        """Write a warning consumer with only its installed dispatcher selected."""
-        cls._write_pytest_ini(
-            pytester,
-            "--disable-plugin-autoload -p "
-            f"{config.Infra.tooling.tools.pytest.enforcement_plugin}",
-        )
-        cls._render(
-            pytester.path / "test_violation.py",
-            "warning_consumer.py.j2",
-            {"category": e.MroViolationError.__name__},
-        )
-
-    @c.Tests.MARK.slow
-    def test_dispatcher_inactive_outside_workspace(
-        self,
-        pytester: t.Tests.Pytester,
-    ) -> None:
-        """Without workspace markers the dispatcher stays silent and passive."""
-        self._write_violation_module(pytester)
-        result = u.Tests.pytest_subprocess(pytester)
-        result.assert_outcomes(passed=1, warnings=1)
-        result.stdout.no_fnmatch_line("*flext-enforce*")
-        result.stdout.no_fnmatch_line("runtime warnings captured:*")
-
-    @staticmethod
-    @c.Tests.MARK.slow
-    def test_infra_rule_engine_boundary_returns_results(tmp_path: Path) -> None:
-        """Engine findings come through the public Result boundary.
-
-        A rule the engine does not declare is a failure, never an empty scan.
-        """
-        project = tmp_path / "flext-contract-probe"
-        package = project / "src" / "flext_contract_probe"
-        package.mkdir(parents=True)
-        (package / "__init__.py").write_text(
-            '"""Probe."""\n\nfrom __future__ import annotations\n',
-            encoding="utf-8",
-        )
-        (project / "pyproject.toml").write_text(
-            '[project]\nname = "flext-contract-probe"\nversion = "0.1.0"\n'
-            "dependencies = []\n",
-            encoding="utf-8",
-        )
-        u.Cli.run_checked([*c.Cli.GIT_INIT_COMMAND, str(project)]).unwrap()
-        (project / ".venv").symlink_to(Path(sys.prefix), target_is_directory=True)
-        missing = u.Tests.infra_rule_findings(
-            project, required_rule_ids=frozenset({"no-such-rule"})
-        )
-        tm.fail(missing, has="no-such-rule")
-        tm.ok(u.Tests.infra_rule_findings(project, required_rule_ids=frozenset()))

@@ -19,14 +19,13 @@
   Python :: 3.13, Topic :: Software Development :: Testing, Typing :: Typed
 - Project class: `test`
 - Keywords: `builders`, `factories`, `flext`, `test-infrastructure`, `testing`
-- Main facades: `FlextTests`, `FlextTestsCase`, `FlextTestsCli`, `FlextTestsConfig`,
-  `FlextTestsConfigNamespace`, `FlextTestsConstants`, `FlextTestsDocker`,
-  `FlextTestsDomains` (+11 more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextTests`, `FlextTestsCase`, `FlextTestsCli`,
-  `FlextTestsConfig`, `FlextTestsConfigNamespace`, `FlextTestsConstants`,
-  `FlextTestsDocker`, `FlextTestsDomains`, `FlextTestsFiles`,
-  `FlextTestsFlextTestsFixtures` (+16 more)
+- Main facades: `FlextTestsVersion`, `FlextTestsConfig`, `FlextTestsConfigNamespace`,
+  `FlextTestsSettings`, `FlextTests`, `FlextTestsServiceBase`, `FlextTestsCase`,
+  `FlextTestsCli` (+11 more)
+- Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
+- Public symbol exports: `FlextTestsVersion`, `FlextTestsConfig`,
+  `FlextTestsConfigNamespace`, `config`, `FlextTestsSettings`, `settings`, `FlextTests`,
+  `FlextTestsServiceBase`, `FlextTestsCase`, `FlextTestsCli` (+16 more)
 - Exported module shortcuts: `api`
 - Generated module pages: `17`
 

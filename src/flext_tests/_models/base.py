@@ -25,7 +25,7 @@ def _entity_payload_default() -> FlextTestsModelsFlextBase.Payload:
     re-introduces the class-body NameError.
 
     Returns:
-        The empty default ``Payload``.
+        The resulting `.Payload``.
 
     """
     return FlextTestsModelsFlextBase.Payload.atom_default()
@@ -83,7 +83,8 @@ class FlextTestsModelsFlextBase:
             """Own an immutable copy so caller mutation cannot invalidate the arm.
 
             Returns:
-                A read-only copy of the given entries.
+                The resulting
+                    ``t.Tests.PayloadEntries.Payload]``.
 
             """
             return MappingProxyType(dict(value))
@@ -141,16 +142,5 @@ class FlextTestsModelsFlextBase:
         data: Annotated[str, m.Field(description="Payload data string.")] = ""
         count: Annotated[int, m.Field(description="Occurrence counter.")] = 0
 
-
-# The nested models name their outer class, which exists only now: complete
-# them while this module is the namespace. Deferred, pydantic resolves them on
-# first use through ``sys.modules``, which fails once a caller (pytester's
-# module snapshot) has dropped this module.
-for _model in (
-    FlextTestsModelsFlextBase.Payload,
-    FlextTestsModelsFlextBase.Entity,
-    FlextTestsModelsFlextBase.Value,
-):
-    _ = _model.model_rebuild()
 
 __all__: list[str] = ["FlextTestsModelsFlextBase"]

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
     from pathlib import Path
 
-    from flext_tests._typings.base import FlextTestsTypesBase
+    from flext_tests._typings import FlextTestsTypesBase
 
 
 class FlextTestsProtocolsValueFactory:

@@ -40,8 +40,8 @@ class FlextTestsConstants(FlextCliConstants):
         FlextTestsConstantsFiles,
         FlextTestsConstantsMatcher,
         FlextTestsConstantsNamespace,
-        FlextTestsConstantsPytest,
         FlextTestsConstantsValidator,
+        FlextTestsConstantsPytest,
     ):
         """Test-specific constants namespace.
 

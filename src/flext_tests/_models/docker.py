@@ -116,6 +116,9 @@ class FlextTestsModelsDocker:
     class ContainerInspectState(m.FlexibleModel):
         """``State`` of ``docker inspect``."""
 
+        started_at: str = m.Field(
+            "", alias="StartedAt", description="Daemon timestamp of this start."
+        )
         status: c.Tests.ContainerStatus = m.Field(
             alias="Status", description="Container lifecycle status."
         )

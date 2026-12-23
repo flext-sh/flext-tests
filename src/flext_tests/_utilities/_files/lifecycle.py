@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-import warnings
-from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
-from flext_tests import c
+import flext_tests
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import Self
 
 
 class FlextTestsUtilitiesFilesLifecycle:
@@ -43,34 +45,33 @@ class FlextTestsUtilitiesFilesLifecycle:
         return self._created_files
 
     def cleanup(self) -> None:
-        """Cleanup all tracked files and directories created by this manager."""
-        for path in reversed(self._created_files):
-            if not path.exists():
-                continue
-            try:
-                path.chmod(c.Tests.PERMISSION_WRITABLE_FILE)
-                path.unlink(missing_ok=True)
-            except OSError as exc:
-                # Why: best-effort teardown cleanup; a leftover temp file is
-                # observable (not silently swallowed) but never fails the
-                # test that triggered teardown.
-                warnings.warn(
-                    f"cleanup: failed to remove file {path}: {exc}",
-                    stacklevel=2,
+        """Remove owned artifacts and unlink tracked symlinks.
+
+        A failed removal propagates its OSError and remains tracked. Completed
+        removals leave the tracking lists immediately, so cleanup is idempotent.
+        """
+        for path in tuple(self._created_dirs):
+            if path.is_symlink():
+                path.unlink()
+                self._created_dirs.remove(path)
+        while self._created_files:
+            path = self._created_files[-1]
+            if not path.is_symlink() and path.is_file():
+                path.chmod(
+                    flext_tests.c.Tests.PERMISSION_WRITABLE_FILE, follow_symlinks=False
                 )
-        self._created_files.clear()
-        for path in reversed(self._created_dirs):
-            if not path.exists():
-                continue
-            try:
-                path.chmod(c.Tests.PERMISSION_WRITABLE_DIR)
+            path.unlink(missing_ok=True)
+            self._created_files.pop()
+        while self._created_dirs:
+            path = self._created_dirs[-1]
+            if path.is_symlink():
+                path.unlink()
+            elif path.exists():
+                path.chmod(
+                    flext_tests.c.Tests.PERMISSION_WRITABLE_DIR, follow_symlinks=False
+                )
                 shutil.rmtree(path)
-            except OSError as exc:
-                warnings.warn(
-                    f"cleanup: failed to remove directory {path}: {exc}",
-                    stacklevel=2,
-                )
-        self._created_dirs.clear()
+            self._created_dirs.pop()
 
     def _resolve_directory(self, directory: Path | None) -> Path:
         """Resolve target directory for file creation.
