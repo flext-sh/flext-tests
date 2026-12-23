@@ -255,9 +255,8 @@ class FlextTestsUtilitiesDockerClient:
             )
         client = FlextTestsUtilitiesDockerClient.docker_compose_client(
             compose_file,
-            target.project_name
-            or _utilities.FlextTestsUtilitiesDockerLifecycle.docker_compose_project(
-                compose_file,
+            _utilities.FlextTestsUtilitiesDockerLifecycle.docker_compose_project(
+                target
             ),
             env_files,
             root=root,

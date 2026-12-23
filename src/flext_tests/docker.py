@@ -323,9 +323,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
             return flext_tests.r[str].fail(
                 "Docker target has no compose file configured."
             )
-        project = target.project_name or u.Tests.docker_compose_project(
-            target.compose_file
-        )
+        project = u.Tests.docker_compose_project(target)
         if up:
             return self._compose_up(
                 target.compose_file,
@@ -732,7 +730,7 @@ class FlextTestsDocker(FlextTestsDockerSurface, s[p.Tests.ContainerInfo]):
         with u.Tests.env_vars_context(environment):
             client = u.Tests.docker_compose_client(
                 compose_file,
-                target.project_name or u.Tests.docker_compose_project(compose_file),
+                u.Tests.docker_compose_project(target),
                 root=self.repository_root,
             )
             if client.failure:
