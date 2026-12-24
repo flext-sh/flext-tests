@@ -1,0 +1,10 @@
+Infra:
+  tooling:
+    tools:
+      pytest:
+        # This project's pytest worker ceiling, declared in its own overlay:
+        # the only way a project changes the fleet default (flext-tnldn).
+        # Formerly the flext-tests entry of flext-infra's retired
+        # parallel-worker-overrides map; each pytester case boots a child
+        # pytest with the full facade stack, so the suite keeps one worker.
+        parallel-workers: 1
