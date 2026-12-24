@@ -6,12 +6,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli.services.cli import FlextCliCli
+from flext_cli import FlextCli
 
-from flext_tests import _cli
+from flext_tests._cli import FlextTestsCliDocker
 
 
-class FlextTestsCli(FlextCliCli):
+class FlextTestsCli(FlextCli):
     """Flext-tests CLI facade — extends flext-cli CLI."""
 
 
@@ -22,7 +22,7 @@ def main() -> None:
         SystemExit: Always.
 
     """
-    raise SystemExit(_cli.FlextTestsCliDocker.main())
+    raise SystemExit(FlextTestsCliDocker.main())
 
 
 __all__: tuple[str, ...] = ("FlextTestsCli",)

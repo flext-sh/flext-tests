@@ -10,15 +10,13 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import Self
 
-import flext_core
-from flext_core import FlextContainer
+from flext_core import FlextContainer, FlextService
 
-import flext_tests
-from flext_tests import FlextTestsSettings, p
+from flext_tests import FlextTestsSettings, m, p, u
 
 
 class FlextTestsServiceBase[TDomainResult: p.Base = p.Base](
-    flext_core.s[TDomainResult]
+    FlextService[TDomainResult]
 ):
     """Base service for test packages with the ``Tests`` settings namespace."""
 
@@ -38,7 +36,7 @@ class FlextTestsServiceBase[TDomainResult: p.Base = p.Base](
         if not isinstance(settings_type, type):
             msg = f"{cls.__name__} must bootstrap a FlextTestsSettings class"
             raise TypeError(msg)
-        if not flext_core.u.subclass_view(settings_type, FlextTestsSettings):
+        if not u.subclass_view(settings_type, FlextTestsSettings):
             msg = (
                 f"{cls.__name__} must bootstrap a FlextTestsSettings subclass, "
                 f"got {settings_type.__name__}"
@@ -110,7 +108,7 @@ class FlextTestsServiceBase[TDomainResult: p.Base = p.Base](
             The runtime bootstrap capability consumed by the core service.
 
         """
-        return flext_tests.m.RuntimeBootstrapOptions(settings_type=FlextTestsSettings)
+        return m.RuntimeBootstrapOptions(settings_type=FlextTestsSettings)
 
 
 s = FlextTestsServiceBase

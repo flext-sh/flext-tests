@@ -6,8 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import flext_tests
-from flext_tests import p
+from flext_tests import c, m, p
 
 
 class FlextTestsUtilitiesFlextHandler:
@@ -28,15 +27,9 @@ class FlextTestsUtilitiesFlextHandler:
                 The resulting ``m.HandlerConfig``.
 
             """
-            params = (
-                options
-                if options is not None
-                else flext_tests.m.Tests.HandlerConfigParams()
-            )
-            resolved_handler_type = (
-                params.handler_type or flext_tests.c.HandlerType.COMMAND
-            )
-            handler: p.HandlerConfig = flext_tests.m.HandlerConfig.model_validate({
+            params = options if options is not None else m.Tests.HandlerConfigParams()
+            resolved_handler_type = params.handler_type or c.HandlerType.COMMAND
+            handler: p.HandlerConfig = m.HandlerConfig.model_validate({
                 "handler_id": handler_id,
                 "handler_name": handler_name,
                 "handler_type": resolved_handler_type,

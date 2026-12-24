@@ -14,7 +14,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_tests
+from flext_tests import u
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -53,7 +53,7 @@ class FlextTestsDockerSurface(ABC):
         compose_path = self._compose_path(compose_file)
         return self._compose_down(
             compose_path,
-            flext_tests.u.Tests.docker_compose_project(compose_path),
+            u.Tests.docker_compose_project(compose_path),
         )
 
     def fetch_container_info(
@@ -67,7 +67,7 @@ class FlextTestsDockerSurface(ABC):
 
         """
         return self._inspect(container_name).map(
-            lambda inspect: flext_tests.u.Tests.container_info(container_name, inspect),
+            lambda inspect: u.Tests.container_info(container_name, inspect),
         )
 
     def fetch_container_environment(
@@ -85,7 +85,7 @@ class FlextTestsDockerSurface(ABC):
 
         """
         return self._inspect(container_name).flat_map(
-            lambda inspect: flext_tests.u.Tests.container_environment(
+            lambda inspect: u.Tests.container_environment(
                 container_name,
                 inspect,
                 keys,

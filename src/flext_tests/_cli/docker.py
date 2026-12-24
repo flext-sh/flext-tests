@@ -15,8 +15,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_tests
-from flext_tests import FlextTestsDocker
+from flext_tests import FlextTestsDocker, m, u
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,16 +39,16 @@ class FlextTestsCliDocker:
 
         """
         encoded = (
-            flext_tests.u.Cli
+            u.Cli
             .files_read_text(path)
-            .flat_map(flext_tests.u.Cli.yaml_parse)
-            .flat_map(lambda data: flext_tests.u.Cli.json_dumps(dict(data)))
+            .flat_map(u.Cli.yaml_parse)
+            .flat_map(lambda data: u.Cli.json_dumps(dict(data)))
         )
         if encoded.failure:
             raise SystemExit(encoded.error or "Could not read the Docker spec.")
         try:
-            return flext_tests.m.Tests.ContainerSpec.model_validate_json(encoded.value)
-        except flext_tests.m.ValidationError as exc:
+            return m.Tests.ContainerSpec.model_validate_json(encoded.value)
+        except m.ValidationError as exc:
             raise SystemExit(str(exc)) from exc
 
     @staticmethod
