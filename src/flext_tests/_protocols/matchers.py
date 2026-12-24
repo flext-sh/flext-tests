@@ -17,6 +17,8 @@ from flext_tests._protocols import FlextTestsProtocolsPayload
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
+    from flext_cli import p
+
 
 from collections.abc import Callable
 
@@ -26,8 +28,6 @@ from flext_tests._protocols import FlextTestsProtocolsBase
 if TYPE_CHECKING:
     from pathlib import Path
     from typing import TypeAliasType
-
-    from flext_cli import p
 
 
 class FlextTestsProtocolsMatchers:
