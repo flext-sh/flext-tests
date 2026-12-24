@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_cli.services.cli import FlextCliCli
+from flext_cli.services import FlextCliCli
 
 from flext_tests import _cli
 
