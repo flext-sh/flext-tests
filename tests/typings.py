@@ -13,7 +13,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_tests import FlextTestsTypes
+from tests import FlextTestsTypes
 
 
 class TestsFlextTestsTypes(FlextTestsTypes):

@@ -18,11 +18,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from flext_tests import FlextTestsDocker
-from tests import c, tm
+from tests import FlextTestsDocker, c, m, tm, u
 
 
 class TestsFlextTestsDockerIntegration:
@@ -37,7 +35,7 @@ class TestsFlextTestsDockerIntegration:
     # ------------------------------------------------------------------
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "container_name", sorted(c.Tests.SHARED_CONTAINERS)
     )
     def test_shared_resolves_target_config_from_shared_catalog(
@@ -60,7 +58,7 @@ class TestsFlextTestsDockerIntegration:
         tm.that(target.host, eq=settings["host"])
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "container_name", sorted(c.Tests.SHARED_CONTAINERS)
     )
     def test_shared_resolves_compose_file_from_packaged_assets(
@@ -84,16 +82,12 @@ class TestsFlextTestsDockerIntegration:
             for root in (workspace, standalone)
         ]
 
-        expected = tests.u.Tests.docker_shared_assets_dir() / str(
-            settings["compose_file"]
-        )
+        expected = u.Tests.docker_shared_assets_dir() / str(settings["compose_file"])
         tm.ok(expected.is_absolute())
         tm.that(resolved, eq=[expected, expected])
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
-        "marker", ["ldap", "oracle"]
-    )
+    @FlextInfraTestRunner.nodes.mark.parametrize("marker", ["ldap", "oracle"])
     def test_shared_service_compose_file_ships_with_flext_tests(marker: str) -> None:
         """The LDAP and Oracle shared services resolve to a shipped compose file."""
         container_name = c.Tests.CONNECTIVITY_MARKER_CONTAINERS[marker]
@@ -107,7 +101,7 @@ class TestsFlextTestsDockerIntegration:
         tmp_path: Path,
     ) -> None:
         """An unknown shared name is a caller contract error, not a silent value."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             ValueError, match="Unknown shared container: not-a-name"
         ):
             FlextTestsDocker.shared(
@@ -143,11 +137,11 @@ class TestsFlextTestsDockerIntegration:
         falls back to its file name.
         """
         projects = [
-            tests.u.Tests.docker_compose_project(
+            u.Tests.docker_compose_project(
                 tm.not_none(
                     FlextTestsDocker.compose(
                         tmp_path / consumer / "docker-compose.yml",
-                        target=tests.m.Tests.ContainerConfig(
+                        target=m.Tests.ContainerConfig(
                             container_name=f"{consumer}_DB.test"
                         ),
                         repository_root=tmp_path,
@@ -164,13 +158,13 @@ class TestsFlextTestsDockerIntegration:
             ).target_config,
         )
         tm.that(
-            tests.u.Tests.docker_compose_project(unnamed),
+            u.Tests.docker_compose_project(unnamed),
             eq="docker-compose-openldap",
         )
-        explicit = tests.m.Tests.ContainerConfig(
+        explicit = m.Tests.ContainerConfig(
             project_name="_Team_Stack.v2/x y", container_name="ignored"
         )
-        tm.that(tests.u.Tests.docker_compose_project(explicit), eq="team_stack-v2-x-y")
+        tm.that(u.Tests.docker_compose_project(explicit), eq="team_stack-v2-x-y")
 
     @staticmethod
     def test_compose_preserves_absolute_file_unchanged(tmp_path: Path) -> None:
@@ -186,7 +180,7 @@ class TestsFlextTestsDockerIntegration:
         tm.that(target.compose_file, eq=absolute)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         c.ContextScope.OPERATION,
         ["execute", "up", "down", "ready"],
         ids=["execute", "up", "down", "ready"],
@@ -209,7 +203,7 @@ class TestsFlextTestsDockerIntegration:
         tmp_path: Path,
     ) -> None:
         """A compose-only target (no container name) cannot be inspected by execute."""
-        config = tests.m.Tests.ContainerConfig(compose_file=tmp_path / "stack.yml")
+        config = m.Tests.ContainerConfig(compose_file=tmp_path / "stack.yml")
         docker = FlextTestsDocker(
             repository_root=tmp_path / "flext-docker-contract",
             target_config=config,

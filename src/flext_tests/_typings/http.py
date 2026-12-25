@@ -6,16 +6,16 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_tests import _typings
+from flext_tests._typings import ASGIApp, Receive, Scope, Send
 
 
 class FlextTestsTypesHttp:
     """ASGI contracts the test toolkit accepts without importing a client."""
 
-    type AsgiApp = _typings.ASGIApp
-    type AsgiScope = _typings.Scope
-    type AsgiReceive = _typings.Receive
-    type AsgiSend = _typings.Send
+    type AsgiApp = ASGIApp
+    type AsgiScope = Scope
+    type AsgiReceive = Receive
+    type AsgiSend = Send
 
 
 __all__ = ["FlextTestsTypesHttp"]

@@ -19,11 +19,9 @@ from multiprocessing.queues import Queue
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from flext_tests import FlextTestsDocker
-from tests import c, u
+from tests import FlextTestsDocker, c, m, r, t, tm, u
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -34,9 +32,9 @@ if TYPE_CHECKING:
 
 
 pytestmark = [
-    flext_infra.FlextInfraTestRunner.nodes.mark.docker,
-    flext_infra.FlextInfraTestRunner.nodes.mark.integration,
-    flext_infra.FlextInfraTestRunner.nodes.mark.slow,
+    FlextInfraTestRunner.nodes.mark.docker,
+    FlextInfraTestRunner.nodes.mark.integration,
+    FlextInfraTestRunner.nodes.mark.slow,
 ]
 
 
@@ -66,7 +64,7 @@ class TestsFlextTestsDockerLifecycle:
         compose_file = compose_file or TestsFlextTestsDockerLifecycle._compose_file()
         return FlextTestsDocker.compose(
             compose_file,
-            target=tests.m.Tests.ContainerConfig(
+            target=m.Tests.ContainerConfig(
                 container_name=f"{project}-{service}-1",
                 service=service,
                 project_name=project,
@@ -90,7 +88,7 @@ class TestsFlextTestsDockerLifecycle:
         def append(info: p.Tests.ContainerInfo) -> p.Result[bool]:
             with marker_file.open("a", encoding="utf-8") as handle:
                 _ = handle.write(f"{info.container_id}\n")
-            return tests.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
         return append
 
@@ -108,13 +106,13 @@ class TestsFlextTestsDockerLifecycle:
         """
         deadline = time.monotonic() + 15
         while True:
-            info = tests.tm.ok(docker.fetch_container_info(name))
+            info = tm.ok(docker.fetch_container_info(name))
             if info.health == health or time.monotonic() >= deadline:
-                tests.tm.that(info.health, eq=health)
+                tm.that(info.health, eq=health)
                 return info
             time.sleep(c.Tests.DOCKER_HEALTH_POLL_SECONDS)
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     def project(self, tmp_path: Path) -> Generator[str]:
         """Yield a fresh compose project whose containers and volumes are removed.
 
@@ -124,7 +122,7 @@ class TestsFlextTestsDockerLifecycle:
         """
         name = f"flext-tests-lc-{secrets.token_hex(4)}"
         yield name
-        tests.tm.ok(self._docker(name, tmp_path / "teardown").down())
+        tm.ok(self._docker(name, tmp_path / "teardown").down())
 
     def test_session_stops_only_after_last_claim_and_resumes_same_id(
         self, project: str, tmp_path: Path
@@ -132,33 +130,33 @@ class TestsFlextTestsDockerLifecycle:
         """Exercise native session release and reuse on a unique Compose project."""
         docker = self._docker(project, tmp_path)
         peer = self._docker(project, tmp_path)
-        endpoint = tests.tm.ok(u.Tests.docker_endpoint(docker.repository_root))
+        endpoint = tm.ok(u.Tests.docker_endpoint(docker.repository_root))
         with docker.session() as first:
             with peer.session() as second:
-                tests.tm.that(second.container_id, eq=first.container_id)
-            active = tests.tm.ok(docker.fetch_container_info(first.name))
-            tests.tm.that(active.status, eq=c.Tests.ContainerStatus.RUNNING)
-        released = tests.tm.ok(docker.fetch_container_info(first.name))
+                tm.that(second.container_id, eq=first.container_id)
+            active = tm.ok(docker.fetch_container_info(first.name))
+            tm.that(active.status, eq=c.Tests.ContainerStatus.RUNNING)
+        released = tm.ok(docker.fetch_container_info(first.name))
         expected = (
             c.Tests.ContainerStatus.EXITED
             if endpoint.startswith("unix://")
             else c.Tests.ContainerStatus.RUNNING
         )
-        tests.tm.that(released.status, eq=expected)
+        tm.that(released.status, eq=expected)
         with peer.session() as resumed:
-            tests.tm.that(resumed.container_id, eq=first.container_id)
-            tests.tm.that(resumed.status, eq=c.Tests.ContainerStatus.RUNNING)
+            tm.that(resumed.container_id, eq=first.container_id)
+            tm.that(resumed.status, eq=c.Tests.ContainerStatus.RUNNING)
 
     def test_session_preserves_preexisting_service(
         self, project: str, tmp_path: Path
     ) -> None:
         """A caller's service is still running after a borrowing session exits."""
         docker = self._docker(project, tmp_path)
-        initial = tests.tm.ok(docker.execute())
+        initial = tm.ok(docker.execute())
         with docker.session() as borrowed:
-            tests.tm.that(borrowed.container_id, eq=initial.container_id)
-        current = tests.tm.ok(docker.fetch_container_info(initial.name))
-        tests.tm.that(current.status, eq=c.Tests.ContainerStatus.RUNNING)
+            tm.that(borrowed.container_id, eq=initial.container_id)
+        current = tm.ok(docker.fetch_container_info(initial.name))
+        tm.that(current.status, eq=c.Tests.ContainerStatus.RUNNING)
 
     def test_reuse_preserves_container_data(
         self,
@@ -169,21 +167,21 @@ class TestsFlextTestsDockerLifecycle:
         state_dir = tmp_path / "state"
         docker = self._docker(project, state_dir)
         created = tmp_path / "created.txt"
-        first = tests.tm.ok(docker.execute(initializer=self._marker(created)))
-        client = tests.tm.ok(docker.client)
+        first = tm.ok(docker.execute(initializer=self._marker(created)))
+        client = tm.ok(docker.client)
         _ = client.containers.get(first.name).exec_run(["touch", "/sentinel"])
-        second = tests.tm.ok(docker.execute(initializer=self._marker(created)))
-        tests.tm.that(
+        second = tm.ok(docker.execute(initializer=self._marker(created)))
+        tm.that(
             client.containers
             .get(first.name)
             .exec_run(["test", "-e", "/sentinel"])
             .exit_code,
             eq=0,
         )
-        tests.tm.that(second.container_id, eq=first.container_id)
-        tests.tm.that(created.read_text(encoding="utf-8").splitlines(), len=1)
-        tests.tm.that(tests.tm.ok(docker.verify()).container_id, eq=first.container_id)
-        tests.tm.that(tests.tm.ok(u.Tests.resolve_host_port(first, 80)), gt=0)
+        tm.that(second.container_id, eq=first.container_id)
+        tm.that(created.read_text(encoding="utf-8").splitlines(), len=1)
+        tm.that(tm.ok(docker.verify()).container_id, eq=first.container_id)
+        tm.that(tm.ok(u.Tests.resolve_host_port(first, 80)), gt=0)
 
     def test_unhealthy_container_fails_without_recreation(
         self,
@@ -192,14 +190,14 @@ class TestsFlextTestsDockerLifecycle:
     ) -> None:
         """A failing healthcheck remains a real failure and preserves existing data."""
         docker = self._docker(project, tmp_path / "state")
-        first = tests.tm.ok(docker.execute())
-        client = tests.tm.ok(docker.client)
+        first = tm.ok(docker.execute())
+        client = tm.ok(docker.client)
         _ = client.containers.get(first.name).exec_run(["touch", "/unhealthy"])
         _ = self._await_health(docker, first.name, c.Tests.ContainerHealth.UNHEALTHY)
-        tests.tm.fail(docker.verify(), code=c.Tests.DockerErrorCode.UNHEALTHY)
-        tests.tm.fail(docker.execute(), code=c.Tests.DockerErrorCode.UNHEALTHY)
-        tests.tm.that(
-            tests.tm.ok(docker.fetch_container_info(first.name)).container_id,
+        tm.fail(docker.verify(), code=c.Tests.DockerErrorCode.UNHEALTHY)
+        tm.fail(docker.execute(), code=c.Tests.DockerErrorCode.UNHEALTHY)
+        tm.that(
+            tm.ok(docker.fetch_container_info(first.name)).container_id,
             eq=first.container_id,
         )
 
@@ -214,17 +212,17 @@ class TestsFlextTestsDockerLifecycle:
             self._compose_file().read_text(encoding="utf-8"), encoding="utf-8"
         )
         docker = self._docker(project, tmp_path / "state", compose_file=source)
-        first = tests.tm.ok(docker.execute())
+        first = tm.ok(docker.execute())
         source.write_text(
             source.read_text(encoding="utf-8").replace(
                 "nginx:latest", "nginx:changed-declaration"
             ),
             encoding="utf-8",
         )
-        tests.tm.fail(docker.verify(), has="image")
-        tests.tm.fail(docker.execute(), has="image")
-        tests.tm.that(
-            tests.tm.ok(docker.fetch_container_info(first.name)).container_id,
+        tm.fail(docker.verify(), has="image")
+        tm.fail(docker.execute(), has="image")
+        tm.that(
+            tm.ok(docker.fetch_container_info(first.name)).container_id,
             eq=first.container_id,
         )
 
@@ -237,20 +235,18 @@ class TestsFlextTestsDockerLifecycle:
         state_dir = tmp_path / "state"
         docker = self._docker(project, state_dir)
         value = secrets.token_hex(8)
-        info = tests.tm.ok(
+        info = tm.ok(
             docker.execute(
-                creation_environment={self.CREATION_VARIABLE: tests.t.SecretStr(value)},
+                creation_environment={self.CREATION_VARIABLE: t.SecretStr(value)},
             ),
         )
-        environment = tests.tm.ok(
+        environment = tm.ok(
             docker.fetch_container_environment(info.name, [self.CREATION_VARIABLE]),
         )
-        tests.tm.that(environment[self.CREATION_VARIABLE].get_secret_value(), eq=value)
-        tests.tm.that(
-            list(state_dir.glob(f"*{c.Tests.DOCKER_ENV_FILE_SUFFIX}")), empty=True
-        )
-        tests.tm.ok(docker.verify(required_environment=[self.CREATION_VARIABLE]))
-        tests.tm.fail(
+        tm.that(environment[self.CREATION_VARIABLE].get_secret_value(), eq=value)
+        tm.that(list(state_dir.glob(f"*{c.Tests.DOCKER_ENV_FILE_SUFFIX}")), empty=True)
+        tm.ok(docker.verify(required_environment=[self.CREATION_VARIABLE]))
+        tm.fail(
             docker.verify(required_environment=["FLEXT_TESTS_ABSENT_KEY"]),
             code=c.Tests.DockerErrorCode.ENVIRONMENT_MISSING,
         )
@@ -260,17 +256,15 @@ class TestsFlextTestsDockerLifecycle:
         state_dir = tmp_path / "state"
         docker = self._docker(project, state_dir)
         name = f"{project}-probe-1"
-        tests.tm.fail(docker.verify(), code=c.Tests.DockerErrorCode.NOT_PROVISIONED)
-        tests.tm.fail(
+        tm.fail(docker.verify(), code=c.Tests.DockerErrorCode.NOT_PROVISIONED)
+        tm.fail(
             docker.fetch_container_info(name),
             code=c.Tests.DockerErrorCode.NOT_PROVISIONED,
         )
-        created = tests.tm.ok(docker.execute())
-        tests.tm.that(
-            tests.tm.ok(docker.verify()).container_id, eq=created.container_id
-        )
-        tests.tm.that(
-            tests.tm.ok(docker.fetch_container_info(name)).container_id,
+        created = tm.ok(docker.execute())
+        tm.that(tm.ok(docker.verify()).container_id, eq=created.container_id)
+        tm.that(
+            tm.ok(docker.fetch_container_info(name)).container_id,
             eq=created.container_id,
         )
 
@@ -310,12 +304,10 @@ class TestsFlextTestsDockerLifecycle:
         reported = [results.get(timeout=25) for _ in workers]
         for worker in workers:
             worker.join(timeout=5)
-            tests.tm.that(worker.exitcode, eq=0)
-        tests.tm.that(reported[0], eq=reported[1])
-        tests.tm.that(reported[0], lacks="failure")
-        tests.tm.that(
-            created.read_text(encoding="utf-8").splitlines(), eq=[reported[0]]
-        )
+            tm.that(worker.exitcode, eq=0)
+        tm.that(reported[0], eq=reported[1])
+        tm.that(reported[0], lacks="failure")
+        tm.that(created.read_text(encoding="utf-8").splitlines(), eq=[reported[0]])
 
     def test_never_healthy_service_fails_within_startup_timeout(
         self,
@@ -331,7 +323,7 @@ class TestsFlextTestsDockerLifecycle:
             startup_timeout=5,
         )
         started = time.monotonic()
-        tests.tm.fail(docker.execute())
-        tests.tm.that(time.monotonic() - started, lt=20)
+        tm.fail(docker.execute())
+        tm.that(time.monotonic() - started, lt=20)
         observed = docker.fetch_container_info(f"{project}-never-healthy-1")
-        tests.tm.that(observed.success, eq=True)
+        tm.that(observed.success, eq=True)

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from flext_tests import FlextTestsProtocols
+from tests import FlextTestsProtocols
 
 
 class TestsFlextTestsProtocols(FlextTestsProtocols):
