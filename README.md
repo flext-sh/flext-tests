@@ -58,7 +58,7 @@ required validation.
   classes listed under Module Map above.
 - Public extensions exposed by this project: `FlextTestsVersion`, `FlextTestsConfig`,
   `FlextTestsConfigNamespace`, `FlextTestsSettings`, `FlextTests`,
-  `FlextTestsServiceBase` (+13 more).
+  `FlextTestsServiceBase` (+14 more).
 - Library abstraction boundaries: see the project `AGENTS.md` and the referenced parent
   architecture rules.
 
