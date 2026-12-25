@@ -14,8 +14,8 @@ from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
-import flext_tests
-from flext_tests import _utilities, p, t
+from flext_tests import m, p, t
+from flext_tests._utilities import FlextTestsUtilitiesConfigHelpers
 
 
 class FlextTestsUtilitiesMatchersScope:
@@ -57,10 +57,10 @@ class FlextTestsUtilitiesMatchersScope:
             TestScope with settings, container, and context dicts
 
         """
-        params = flext_tests.m.Tests.ScopeParams.model_validate(kwargs)
+        params = m.Tests.ScopeParams.model_validate(kwargs)
         original_cwd: Path | None = None
         env_context = (
-            _utilities.FlextTestsUtilitiesConfigHelpers.env_vars_context(
+            FlextTestsUtilitiesConfigHelpers.env_vars_context(
                 params.env,
                 params.remove_env_keys,
             )
@@ -74,7 +74,7 @@ class FlextTestsUtilitiesMatchersScope:
                 if params.cwd is not None:
                     original_cwd = Path.cwd()
                     os.chdir(params.cwd)
-                yield flext_tests.m.Tests.TestScope(
+                yield m.Tests.TestScope(
                     settings=params.settings or {},
                     container=params.container or {},
                     context=params.context or {},

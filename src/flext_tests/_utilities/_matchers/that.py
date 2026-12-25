@@ -12,7 +12,12 @@ from typing import TYPE_CHECKING
 from flext_cli import u
 
 from flext_tests import c, m, p
-from flext_tests._utilities import FlextTestsUtilitiesPayload, _matchers
+from flext_tests._utilities import FlextTestsUtilitiesPayload
+from flext_tests._utilities._matchers import (
+    FlextTestsUtilitiesMatchersAssertions,
+    FlextTestsUtilitiesMatchersContainment,
+    FlextTestsUtilitiesMatchersTypeguards,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -162,7 +167,7 @@ class FlextTestsUtilitiesMatchersThat:
             )
         if params.has is not None:
             err = result_obj.error or ""
-            _matchers.FlextTestsUtilitiesMatchersContainment.check_has_lacks(
+            FlextTestsUtilitiesMatchersContainment.check_has_lacks(
                 err,
                 params.has,
                 None,
@@ -222,14 +227,14 @@ class FlextTestsUtilitiesMatchersThat:
         effective_has: p.Tests.Payload | None,
     ) -> None:
         """Validate containment and length predicates."""
-        _matchers.FlextTestsUtilitiesMatchersContainment.check_has_lacks(
+        FlextTestsUtilitiesMatchersContainment.check_has_lacks(
             subject_payload,
             effective_has,
             params.lacks,
             params.msg,
         )
         if params.len is not None:
-            _matchers.FlextTestsUtilitiesMatchersAssertions.assert_len_match(
+            FlextTestsUtilitiesMatchersAssertions.assert_len_match(
                 payload=subject_payload,
                 length_spec=params.len,
                 msg=params.msg,
@@ -726,7 +731,7 @@ class FlextTestsUtilitiesMatchersThat:
             "has",
             "lacks",
         }:
-            _matchers.FlextTestsUtilitiesMatchersContainment.check_has_lacks(
+            FlextTestsUtilitiesMatchersContainment.check_has_lacks(
                 value, params.has, params.lacks, params.msg
             )
             return
@@ -735,7 +740,7 @@ class FlextTestsUtilitiesMatchersThat:
             subject,
         )
         if cls._has_scalar_validation(params):
-            _matchers.FlextTestsUtilitiesMatchersTypeguards.assert_scalar_match(
+            FlextTestsUtilitiesMatchersTypeguards.assert_scalar_match(
                 subject_payload,
                 params,
             )

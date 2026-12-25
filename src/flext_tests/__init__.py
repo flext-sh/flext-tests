@@ -27,6 +27,10 @@ if TYPE_CHECKING:
     )
     from flext_tests._config import FlextTestsConfig, FlextTestsConfigNamespace, config
     from flext_tests._settings import FlextTestsSettings, settings
+    from flext_tests._utilities import (
+        FlextTestsUtilitiesFixturesDSL,
+        FlextTestsUtilitiesMatchers,
+    )
     from flext_tests.api import FlextTests, api
     from flext_tests.base import FlextTestsServiceBase, s
     from flext_tests.case import FlextTestsCase
@@ -39,13 +43,9 @@ if TYPE_CHECKING:
     from flext_tests.models import FlextTestsModels, m
     from flext_tests.protocols import FlextTestsProtocols, p
     from flext_tests.pytest_bootstrap import install_local_packages
-    from flext_tests.tmatchers import FlextTestsUtilitiesMatchers, tm
+    from flext_tests.tmatchers import tm
     from flext_tests.typings import FlextTestsTypes, t
-    from flext_tests.utilities import (
-        FlextTestsUtilities,
-        FlextTestsUtilitiesFixturesDSL,
-        u,
-    )
+    from flext_tests.utilities import FlextTestsUtilities, u
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
@@ -65,8 +65,8 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsSettings": "._settings",
     "FlextTestsTypes": ".typings",
     "FlextTestsUtilities": ".utilities",
-    "FlextTestsUtilitiesFixturesDSL": ".utilities",
-    "FlextTestsUtilitiesMatchers": ".tmatchers",
+    "FlextTestsUtilitiesFixturesDSL": "._utilities",
+    "FlextTestsUtilitiesMatchers": "._utilities",
     "FlextTestsVersion": ".__version__",
     "__author__": ".__version__",
     "__author_email__": ".__version__",

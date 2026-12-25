@@ -36,7 +36,7 @@ from flext_cli import m
 from flext_core import u
 
 import flext_tests
-from flext_tests import p, t
+from flext_tests import c, p, t
 from flext_tests._models import FlextTestsModelsFlextBase
 
 if TYPE_CHECKING:
@@ -250,7 +250,7 @@ class FlextTestsUtilitiesPayload:
                     key=deterministic_key,
                 ),
             )
-        for kind, sequence_type in flext_tests.c.Tests.PAYLOAD_COLLECTION_TYPES.items():
+        for kind, sequence_type in c.Tests.PAYLOAD_COLLECTION_TYPES.items():
             if isinstance(value, sequence_type):
                 return FlextTestsModelsFlextBase.Payload(
                     kind=cast("t.Tests.PayloadKind", kind),
