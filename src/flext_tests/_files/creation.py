@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, Annotated, cast
 from flext_cli import u
 
 from flext_tests import c, m, p
+from flext_tests._files import FlextTestsFilesLifecycle
 from flext_tests._utilities import FlextTestsUtilitiesPayload
-from flext_tests._utilities._files import FlextTestsUtilitiesFilesLifecycle
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from flext_tests import t
 
 
-class FlextTestsUtilitiesFilesCreation(FlextTestsUtilitiesFilesLifecycle):
+class FlextTestsFilesCreation(FlextTestsFilesLifecycle):
     """Create files from one validated native payload boundary."""
 
     @staticmethod
@@ -222,9 +222,7 @@ class FlextTestsUtilitiesFilesCreation(FlextTestsUtilitiesFilesLifecycle):
         if headers:
             rows.append(list(headers))
         if actual_content.kind in {c.Action.LIST, "tuple"}:
-            rows.extend(
-                FlextTestsUtilitiesFilesCreation._to_string_rows(actual_content)
-            )
+            rows.extend(FlextTestsFilesCreation._to_string_rows(actual_content))
         else:
             rows.append([
                 str(
@@ -278,7 +276,7 @@ class FlextTestsUtilitiesFilesCreation(FlextTestsUtilitiesFilesLifecycle):
         name: str = c.Tests.DEFAULT_FILENAME,
         directory: Path | None = None,
         *,
-        options: FlextTestsUtilitiesFilesCreation.CreateOptions | None = None,
+        options: FlextTestsFilesCreation.CreateOptions | None = None,
     ) -> Path:
         """Create a file after validating the complete native input tree.
 
@@ -286,7 +284,7 @@ class FlextTestsUtilitiesFilesCreation(FlextTestsUtilitiesFilesLifecycle):
             The resulting ``Path``.
 
         """
-        chosen = options or FlextTestsUtilitiesFilesCreation.CreateOptions()
+        chosen = options or FlextTestsFilesCreation.CreateOptions()
         content_to_validate = self._extract_content(
             content,
             extract_result=chosen.extract_result,
@@ -325,4 +323,4 @@ class FlextTestsUtilitiesFilesCreation(FlextTestsUtilitiesFilesLifecycle):
         return file_path
 
 
-__all__: list[str] = ["FlextTestsUtilitiesFilesCreation"]
+__all__: list[str] = ["FlextTestsFilesCreation"]
