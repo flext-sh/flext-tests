@@ -28,7 +28,7 @@ This section is generated from public exports and real docstrings.
 ## Surface Summary
 
 - Primary facades: `FlextTestsVersion`, `FlextTestsConfig`, `FlextTestsConfigNamespace`,
-  `FlextTestsSettings`, `FlextTests`, `FlextTestsServiceBase` (+13 more)
-- Generated module pages: `17`
+  `FlextTestsSettings`, `FlextTests`, `FlextTestsServiceBase` (+14 more)
+- Generated module pages: `18`
 
 Back to [project docs](../index.md).
