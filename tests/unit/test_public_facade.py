@@ -99,8 +99,8 @@ class TestsFlextTestsPublicFacade:
         tests.tm.fail("pytest_configure" in flext_tests.__all__)
 
     @staticmethod
-    def test_tests_constants_inherit_the_pytest_surface_from_infra() -> None:
-        """c.Tests publishes the pytest constants owned by c.Infra.Pytest."""
+    def test_tests_constants_publish_the_pytest_surface() -> None:
+        """c.Tests publishes the pytest constants from pytest itself."""
         tests.tm.that(
             (
                 c.Tests.MARK is pytest.mark,
@@ -109,6 +109,18 @@ class TestsFlextTestsPublicFacade:
                 c.Tests.UsageError is pytest.UsageError,
             ),
             eq=(True, True, True, True),
+        )
+
+    @staticmethod
+    def test_tests_types_name_the_pytest_classes() -> None:
+        """t.Tests resolves to the classes pytest itself exposes."""
+        tests.tm.that(
+            (
+                tests.t.Tests.Config.__value__ is pytest.Config,
+                tests.t.Tests.Pytester.__value__ is pytest.Pytester,
+                tests.t.Tests.Session.__value__ is pytest.Session,
+            ),
+            eq=(True, True, True),
         )
 
     @staticmethod
