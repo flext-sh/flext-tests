@@ -21,13 +21,13 @@ if TYPE_CHECKING:
 
 
 from collections.abc import Callable
+from typing import TypeAliasType
 
 from flext_tests import t
 from flext_tests._protocols import FlextTestsProtocolsBase
 
 if TYPE_CHECKING:
     from pathlib import Path
-    from typing import TypeAliasType
 
 
 class FlextTestsProtocolsMatchers:
@@ -642,6 +642,29 @@ class FlextTestsProtocolsMatchers:
         def context(self) -> Mapping[str, FlextTestsProtocolsPayload.NativeMatchValue]:
             """Context values."""
             ...
+
+    type DeepSpec = Mapping[
+        str,
+        FlextTestsProtocolsBase.Payload
+        | Callable[[FlextTestsProtocolsPayload.NativeMatchValue], bool],
+    ]
+    type MatchExpectedValue = (
+        FlextTestsProtocolsBase.Payload
+        | FlextTestsProtocolsMatchers.ApproxLike
+        | TypeAliasType
+        | None
+    )
+    type DeepExpected = (
+        FlextTestsProtocolsBase.Payload
+        | Callable[[FlextTestsProtocolsPayload.NativeMatchValue], bool]
+        | str
+        | None
+    )
+    type _OwnedEntries = Mapping[
+        str,
+        FlextTestsProtocolsBase.Payload
+        | Callable[[FlextTestsProtocolsPayload.NativeMatchValue], bool],
+    ]
 
 
 __all__: list[str] = ["FlextTestsProtocolsMatchers"]
