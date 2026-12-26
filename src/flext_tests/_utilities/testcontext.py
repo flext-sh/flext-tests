@@ -102,6 +102,7 @@ class FlextTestsUtilitiesTestContext:
         argv: Sequence[str],
         *,
         env: Mapping[str, str] | None = None,
+        stdin: str = "",
     ) -> p.Cli.CommandOutput:
         """Run a CLI entry point in-process and capture its process-equivalent result.
 
@@ -116,6 +117,7 @@ class FlextTestsUtilitiesTestContext:
             entrypoint: The CLI entry point receiving the argument vector.
             argv: The arguments, without the interpreter or program name.
             env: Environment variables owned only for this call.
+            stdin: Text the entry point reads from standard input.
 
         Returns:
             The captured output and the normalized exit code.
@@ -131,8 +133,10 @@ class FlextTestsUtilitiesTestContext:
             if on_main_thread
             else {}
         )
+        previous_stdin = sys.stdin
         started = time.monotonic()
         code = 0
+        sys.stdin = io.StringIO(stdin)
         try:
             with (
                 _utilities.FlextTestsUtilitiesConfigHelpers.env_vars_context({
@@ -147,6 +151,7 @@ class FlextTestsUtilitiesTestContext:
                 except SystemExit as stopped:
                     code = FlextTestsUtilitiesTestContext._exit_code(stopped)
         finally:
+            sys.stdin = previous_stdin
             for number, handler in previous_handlers.items():
                 signal.signal(number, handler)
         return flext_tests.m.Cli.CommandOutput(

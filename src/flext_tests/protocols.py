@@ -23,7 +23,6 @@ from flext_tests._protocols import (
     FlextTestsProtocolsNamespace,
     FlextTestsProtocolsPayload,
     FlextTestsProtocolsSpec,
-    FlextTestsProtocolsValidator,
     FlextTestsProtocolsValueFactory,
 )
 
@@ -44,7 +43,6 @@ class FlextTestsProtocols(FlextCliProtocols):
         FlextTestsProtocolsNamespace,
         FlextTestsProtocolsPayload,
         FlextTestsProtocolsSpec,
-        FlextTestsProtocolsValidator,
         FlextTestsProtocolsValueFactory,
     ):
         """Test-specific protocols namespace.

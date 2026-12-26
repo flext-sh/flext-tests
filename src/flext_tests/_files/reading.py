@@ -14,12 +14,12 @@ from typing import Annotated, overload
 
 from flext_cli import u
 
-import flext_tests
-from flext_tests import _utilities, c, m, p, t
-from flext_tests._utilities._files import FlextTestsUtilitiesFilesCreation
+from flext_tests import c, m, p, r, t
+from flext_tests._files import FlextTestsFilesCreation
+from flext_tests._utilities import FlextTestsUtilitiesPayload
 
 
-class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
+class FlextTestsFilesReading(FlextTestsFilesCreation):
     """Read-side of the test files utility."""
 
     class ReadOptions(m.Value):
@@ -53,11 +53,9 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
             model_instance: TModelRead = model_cls.model_validate(
                 content.root if isinstance(content, p.RootDict) else content,
             )
-            return flext_tests.r[TModelRead].ok(model_instance)
+            return r[TModelRead].ok(model_instance)
         except c.EXC_BASIC_TYPE as ex:
-            return flext_tests.r[TModelRead].fail(
-                f"Failed to validate model: {ex}", exception=ex
-            )
+            return r[TModelRead].fail(f"Failed to validate model: {ex}", exception=ex)
 
     @staticmethod
     def _read_fail[TModelRead: p.BaseModel](
@@ -71,8 +69,8 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
 
         """
         if model_cls is not None:
-            return flext_tests.r[TModelRead].fail(error)
-        return flext_tests.r[t.Tests.ReadContent].fail(error)
+            return r[TModelRead].fail(error)
+        return r[t.Tests.ReadContent].fail(error)
 
     @overload
     def read(
@@ -80,7 +78,7 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
         path: Path,
         *,
         model_cls: None = None,
-        options: FlextTestsUtilitiesFilesReading.ReadOptions | None = None,
+        options: FlextTestsFilesReading.ReadOptions | None = None,
     ) -> p.Result[t.Tests.ReadContent]: ...
 
     @overload
@@ -89,7 +87,7 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
         path: Path,
         *,
         model_cls: p.Tests.ModelReader[TModelRead],
-        options: FlextTestsUtilitiesFilesReading.ReadOptions | None = None,
+        options: FlextTestsFilesReading.ReadOptions | None = None,
     ) -> p.Result[TModelRead]: ...
 
     def read[TModelRead: p.BaseModel](
@@ -97,7 +95,7 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
         path: Path,
         *,
         model_cls: p.Tests.ModelReader[TModelRead] | None = None,
-        options: FlextTestsUtilitiesFilesReading.ReadOptions | None = None,
+        options: FlextTestsFilesReading.ReadOptions | None = None,
     ) -> p.Result[t.Tests.ReadContent] | p.Result[TModelRead]:
         """Read file with auto-detection or explicit format.
 
@@ -114,7 +112,7 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
         """
         result: p.Result[t.Tests.ReadContent] | p.Result[TModelRead]
         try:
-            chosen = options or FlextTestsUtilitiesFilesReading.ReadOptions()
+            chosen = options or FlextTestsFilesReading.ReadOptions()
             params = m.Tests.ReadParams.model_validate({
                 **chosen.model_dump(),
                 "path": path,
@@ -163,7 +161,7 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
                     if model_cls is not None:
                         result = self._validate_model_content(model_cls, content)
                     else:
-                        result = flext_tests.r[t.Tests.ReadContent].ok(content)
+                        result = r[t.Tests.ReadContent].ok(content)
         return result
 
     @staticmethod
@@ -195,12 +193,10 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
                     adapter.validate_json(text.encode())
                 )
                 content = (
-                    _utilities.FlextTestsUtilitiesPayload.to_config_map(
+                    FlextTestsUtilitiesPayload.to_config_map(
                         parsed_json,
                     )
-                    if FlextTestsUtilitiesFilesCreation.matches_native_mapping(
-                        parsed_json
-                    )
+                    if FlextTestsFilesCreation.matches_native_mapping(parsed_json)
                     else text
                 )
             case _ if actual_fmt == c.Tests.FILE_FORMAT_YAML:
@@ -208,7 +204,7 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
                 parsed_yaml = u.Cli.yaml_parse(text)
                 if parsed_yaml.failure:
                     raise ValueError(parsed_yaml.error)
-                content = _utilities.FlextTestsUtilitiesPayload.to_config_map(
+                content = FlextTestsUtilitiesPayload.to_config_map(
                     parsed_yaml.value,
                 )
             case _ if actual_fmt == c.Tests.FILE_FORMAT_CSV:
@@ -227,4 +223,4 @@ class FlextTestsUtilitiesFilesReading(FlextTestsUtilitiesFilesCreation):
         return content
 
 
-__all__: list[str] = ["FlextTestsUtilitiesFilesReading"]
+__all__: list[str] = ["FlextTestsFilesReading"]

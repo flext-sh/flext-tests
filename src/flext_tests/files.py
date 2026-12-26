@@ -19,10 +19,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, ClassVar, Self, override
 
-import flext_tests
-from flext_tests import m, p, s
-from flext_tests._utilities import FlextTestsUtilitiesFiles
-from flext_tests._utilities._files import FlextTestsUtilitiesFilesComparison
+from flext_tests import m, p, r, s
+from flext_tests._files import (
+    FlextTestsFilesComparison,
+    FlextTestsFilesInfo,
+    FlextTestsFilesSize,
+)
 
 if TYPE_CHECKING:
     from types import TracebackType
@@ -30,8 +32,9 @@ if TYPE_CHECKING:
 
 class FlextTestsFiles(
     s,
-    FlextTestsUtilitiesFiles,
-    FlextTestsUtilitiesFilesComparison,
+    FlextTestsFilesInfo,
+    FlextTestsFilesSize,
+    FlextTestsFilesComparison,
 ):
     """Manages test files for FLEXT ecosystem testing."""
 
@@ -86,7 +89,7 @@ class FlextTestsFiles(
             The resulting ``p.Result[p.Base]``.
 
         """
-        return flext_tests.r[p.Base].fail(
+        return r[p.Base].fail(
             "Use specific file methods: create, compare, read, info, ...",
         )
 

@@ -2,9 +2,8 @@
 
 flext-tests is the pytest plugin, so pytest is a layer-zero library of its
 facade families (ADR-028, operator ruling 2026-10-24); a test module never
-imports pytest and reads these members instead. The types are declared once,
-by flext-infra's ``t.Infra.TestRunner``; this mixin publishes them under
-``t.Tests`` by inheritance.
+imports pytest and reads these members instead. flext-tests is their single
+owner: no production library loads this holder (FLEXT ADR-018).
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -12,11 +11,32 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_infra import FlextInfraTypes
+import pytest
+from xdist.workermanage import WorkerController as XdistWorkerController
 
 
-class FlextTestsTypesPytest(FlextInfraTypes.Infra.TestRunner):
-    """pytest types published under ``t.Tests``, owned by ``t.Infra.TestRunner``."""
+class FlextTestsTypesPytest:
+    """pytest types published under ``t.Tests``."""
+
+    type CaptureFixture[AnyStrT: (str, bytes)] = pytest.CaptureFixture[AnyStrT]
+    type Collector = pytest.Collector
+    type Config = pytest.Config
+    type ExceptionInfo[E: BaseException] = pytest.ExceptionInfo[E]
+    type FixtureRequest = pytest.FixtureRequest
+    type Item = pytest.Item
+    type LogCaptureFixture = pytest.LogCaptureFixture
+    type MarkDecorator = pytest.MarkDecorator
+    type Metafunc = pytest.Metafunc
+    type MonkeyPatch = pytest.MonkeyPatch
+    type Parser = pytest.Parser
+    type PytestPluginManager = pytest.PytestPluginManager
+    type Pytester = pytest.Pytester
+    type RunResult = pytest.RunResult
+    type Session = pytest.Session
+    type StashKey[V] = pytest.StashKey[V]
+    type TempPathFactory = pytest.TempPathFactory
+    type TestReport = pytest.TestReport
+    type WorkerController = XdistWorkerController
 
 
 __all__: list[str] = ["FlextTestsTypesPytest"]

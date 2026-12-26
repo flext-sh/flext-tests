@@ -86,23 +86,17 @@ class FlextTestsProtocolsDocker:
             ...
 
         @property
-        def force_recreate(self) -> bool:
-            """Whether execute should recreate the target stack."""
-            ...
-
-        @property
-        def fingerprint_inputs(self) -> tuple[Path, ...]:
-            """Files hashed with the compose file into the seal."""
-            ...
-
-        @property
         def startup_timeout(self) -> int:
             """Bound for compose --wait and for readiness polling."""
             ...
 
         @property
         def project_name(self) -> str | None:
-            """Compose project; the compose file stem when absent."""
+            """Structural member projected from the owning model.
+
+            Compose project, normalized; when absent, derived from the container,
+            then service, then compose file name.
+            """
             ...
 
         @property

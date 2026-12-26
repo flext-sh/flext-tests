@@ -84,10 +84,7 @@ class TestsFlextTestsDockerBuilders:
         _ = tests.tm.ok(
             tests.u.Cli.files_write_text(
                 spec_path,
-                "containers:\n"
-                "  spec-target:\n"
-                "    compose_file: missing-compose.yml\n"
-                "    fingerprint_inputs: [fingerprint.txt]\n",
+                "containers:\n  spec-target:\n    compose_file: missing-compose.yml\n",
             )
         )
         output = tests.tm.ok(
@@ -120,6 +117,9 @@ class TestsFlextTestsDockerBuilders:
         )
         tests.tm.that(target.service, eq=declared["service"])
         tests.tm.that(target.port, eq=declared["port"])
+        tests.tm.that(
+            tests.u.Tests.docker_compose_project(target), eq=declared["project_name"]
+        )
 
     @staticmethod
     def test_compose_builder_resolves_target_config(tmp_path: Path) -> None:

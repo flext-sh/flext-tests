@@ -21,13 +21,13 @@
 - Keywords: `builders`, `factories`, `flext`, `test-infrastructure`, `testing`
 - Main facades: `FlextTestsVersion`, `FlextTestsConfig`, `FlextTestsConfigNamespace`,
   `FlextTestsSettings`, `FlextTests`, `FlextTestsServiceBase`, `FlextTestsCase`,
-  `FlextTestsCli` (+11 more)
+  `FlextTestsCli` (+12 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextTestsVersion`, `FlextTestsConfig`,
   `FlextTestsConfigNamespace`, `config`, `FlextTestsSettings`, `settings`, `FlextTests`,
-  `FlextTestsServiceBase`, `FlextTestsCase`, `FlextTestsCli` (+16 more)
+  `FlextTestsServiceBase`, `FlextTestsCase`, `FlextTestsCli` (+17 more)
 - Exported module shortcuts: `api`
-- Generated module pages: `17`
+- Generated module pages: `18`
 
 ## Next Pages
 

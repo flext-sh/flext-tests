@@ -1,11 +1,10 @@
 """Behavioral coverage for the enforcement dispatcher public contract.
 
-The end-to-end pytest11 pipeline (entry-point load ->
-``pytest_warning_recorded`` -> ``pytest_terminal_summary``)
-is driven inside a ``pytester`` subprocess sandbox and asserted on observable
-outcomes plus the terminal summary the plugin promises to print. Subprocess
-runs keep the real workspace untouched. Discovery contracts retain installed
-plugin autoloading; dispatcher-only consumers load their declared owner alone.
+Entry-point discovery, class-object registration and the shared fixture
+lifecycle are driven inside a ``pytester`` subprocess sandbox and asserted on
+observable outcomes. Subprocess runs keep the real workspace untouched.
+Discovery contracts retain installed plugin autoloading; dispatcher-only
+consumers load their declared owner alone.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -13,7 +12,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import sys
 from importlib import import_module
 from importlib.metadata import distribution
 from inspect import getattr_static
@@ -137,7 +135,6 @@ class TestsFlextTestsEnforcementPlugin:
         selected = tuple((entry.name, entry.value) for entry in entries)
         probe = (
             "from importlib.metadata import entry_points\n"
-            "from pathlib import Path\n"
             "import sys\n"
             "import pytest\n"
             "from flext_core.lazy import lazy\n"
@@ -158,8 +155,8 @@ class TestsFlextTestsEnforcementPlugin:
             "dispatcher = _enforcement.FlextTestsEnforcementDispatcher\n"
             "if set(lazy.module_cache) != {dispatcher.__module__}:\n"
             "    raise RuntimeError(f'eager dispatcher owners: {lazy.module_cache}')\n"
-            "if dispatcher.declares_internal_flext(Path.cwd()):\n"
-            "    raise RuntimeError('ungoverned fixture became a FLEXT project')\n"
+            "if not dispatcher.budget_markers():\n"
+            "    raise RuntimeError('slow budget declares no marker')\n"
             "expected = {'flext_tests._constants.validator', dispatcher.__module__}\n"
             "if set(lazy.module_cache) != expected or any(\n"
             "    owner is not sys.modules[name]\n"
@@ -226,9 +223,6 @@ class TestsFlextTestsEnforcementPlugin:
         )
         result = TestsFlextTestsEnforcementPlugin._run_declared_plugins(
             pytester,
-            "--no-flext-enforce",
-            "--flext-enforce-strict",
-            "--flext-enforce-rules=probe",
             autoload=autoload,
         )
         result.assert_outcomes(passed=1)
@@ -256,7 +250,6 @@ class TestsFlextTestsEnforcementPlugin:
             pytester,
             "-p",
             "no:randomly",
-            "--no-flext-enforce",
             autoload=autoload,
         )
         result.assert_outcomes(passed=3, failed=1)
@@ -284,7 +277,6 @@ class TestsFlextTestsEnforcementPlugin:
         result = tests.u.Tests.pytest_subprocess(pytester, "--collect-only")
         tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stdout.fnmatch_lines(["*collected 1 item*", "*test_probe*"])
-        result.stdout.no_fnmatch_line("*flext-enforce*")
 
     @staticmethod
     @flext_infra.FlextInfraTestRunner.nodes.mark.slow
@@ -323,62 +315,3 @@ class TestsFlextTestsEnforcementPlugin:
             )
         tests.tm.that(result.ret, eq=flext_infra.FlextInfraTestRunner.nodes.ExitCode.OK)
         result.stdout.fnmatch_lines(["*test_probe*"])
-
-    # ---- end-to-end pytest11 pipeline via pytester subprocess ----------------
-
-    @classmethod
-    def _write_violation_module(cls, pytester: t.Tests.Pytester) -> None:
-        """Write a warning consumer with only its installed dispatcher selected."""
-        cls._write_pytest_ini(
-            pytester,
-            "--disable-plugin-autoload -p "
-            f"{config.Infra.tooling.tools.pytest.enforcement_plugin}",
-        )
-        cls._render(
-            pytester.path / "test_violation.py",
-            "warning_consumer.py.j2",
-            {"category": tests.e.MroViolationError.__name__},
-        )
-
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
-    def test_dispatcher_inactive_outside_workspace(
-        self,
-        pytester: t.Tests.Pytester,
-    ) -> None:
-        """Without workspace markers the dispatcher stays silent and passive."""
-        self._write_violation_module(pytester)
-        result = tests.u.Tests.pytest_subprocess(pytester)
-        result.assert_outcomes(passed=1, warnings=1)
-        result.stdout.no_fnmatch_line("*flext-enforce*")
-        result.stdout.no_fnmatch_line("runtime warnings captured:*")
-
-    @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
-    def test_infra_rule_engine_boundary_returns_results(tmp_path: Path) -> None:
-        """Engine findings come through the public Result boundary.
-
-        A rule the engine does not declare is a failure, never an empty scan.
-        """
-        project = tmp_path / "flext-contract-probe"
-        package = project / "src" / "flext_contract_probe"
-        package.mkdir(parents=True)
-        (package / "__init__.py").write_text(
-            '"""Probe."""\n\nfrom __future__ import annotations\n',
-            encoding="utf-8",
-        )
-        (project / "pyproject.toml").write_text(
-            '[project]\nname = "flext-contract-probe"\nversion = "0.1.0"\n'
-            "dependencies = []\n",
-            encoding="utf-8",
-        )
-        flext_infra.u.Infra.git_init(
-            flext_infra.m.Infra.GitRepoRequest(repo_root=project),
-        ).unwrap()
-        (project / ".venv").symlink_to(Path(sys.prefix), target_is_directory=True)
-        missing = tests.u.Tests.infra_rule_findings(
-            project, required_rule_ids=frozenset({"no-such-rule"})
-        )
-        tests.tm.fail(missing, has="no-such-rule")
-        tests.tm.ok(
-            tests.u.Tests.infra_rule_findings(project, required_rule_ids=frozenset())
-        )

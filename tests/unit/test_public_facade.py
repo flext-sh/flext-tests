@@ -99,6 +99,31 @@ class TestsFlextTestsPublicFacade:
         tests.tm.fail("pytest_configure" in flext_tests.__all__)
 
     @staticmethod
+    def test_tests_constants_publish_the_pytest_surface() -> None:
+        """c.Tests publishes the pytest constants from pytest itself."""
+        tests.tm.that(
+            (
+                c.Tests.MARK is pytest.mark,
+                c.Tests.ExitCode is pytest.ExitCode,
+                c.Tests.FixtureLookupError is pytest.FixtureLookupError,
+                c.Tests.UsageError is pytest.UsageError,
+            ),
+            eq=(True, True, True, True),
+        )
+
+    @staticmethod
+    def test_tests_types_name_the_pytest_classes() -> None:
+        """t.Tests resolves to the classes pytest itself exposes."""
+        tests.tm.that(
+            (
+                tests.t.Tests.Config.__value__ is pytest.Config,
+                tests.t.Tests.Pytester.__value__ is pytest.Pytester,
+                tests.t.Tests.Session.__value__ is pytest.Session,
+            ),
+            eq=(True, True, True),
+        )
+
+    @staticmethod
     def test_consumer_facade_imports_without_container_lifecycle() -> None:
         """Test consumer facade imports without container lifecycle."""
         for name, exported in (

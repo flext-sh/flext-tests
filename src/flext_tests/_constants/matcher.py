@@ -69,6 +69,8 @@ class FlextTestsConstantsMatcher:
     ERR_CONSTRAINTS_FAILED: ClassVar[str] = (
         "Value {value!r} did not satisfy constraints"
     )
+    ERR_EQ_FAILED: ClassVar[str] = "Expected {expected!r} but got {actual!r}"
+    ERR_NE_FAILED: ClassVar[str] = "Expected a value other than {expected!r}"
     ERR_ALL_ITEMS_FAILED: ClassVar[str] = "Not all items match: failed at index {index}"
     ERR_ANY_ITEMS_FAILED: ClassVar[str] = "No items match the predicate"
     ERR_KEYS_MISSING: ClassVar[str] = "Missing required keys: {keys}"
