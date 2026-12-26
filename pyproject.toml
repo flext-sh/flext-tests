@@ -2,7 +2,7 @@
 # @flext-owner: flext-infra/config/codegen.yaml + flext-infra/src/flext_infra/templates/project/base/pyproject.toml.j2
 # @flext-adjust: MANAGED=conflict_sections + overwrite_project_keys. CUSTOM=preserve_project_keys and [tool.*] outside conflict_sections. Never edit this projection.
 # @flext-regenerate: make check
-# @flext-rendered-by: flext-infra 0.12.5
+# @flext-rendered-by: flext-infra 0.12.10
 [build-system]
 build-backend = "hatchling.build"
 requires = ["hatchling"]
@@ -39,7 +39,7 @@ dependencies = [
   "pytest-xdist",
   "python-dotenv>=1.2.4",
   "python-on-whales>=0.81.0",
-    "starlette",
+  "starlette",
 ]
 description = "FLEXT Test Infrastructure - Shared test utilities, builders, factories, and validation for the FLEXT ecosystem"
 keywords = ["builders", "factories", "flext", "test-infrastructure", "testing"]
@@ -180,6 +180,7 @@ omit = [
   "*/_protocols/*",
 ]
 source = ["src"]
+branch = true
 
 [tool.deptry]
 known_first_party = ["flext_tests"]
@@ -374,6 +375,7 @@ python_files = ["*_test.py", "*_tests.py", "test_*.py"]
 testpaths = ["tests"]
 timeout = 20
 timeout_method = "signal"
+empty_parameter_set_mark = "fail_at_collect"
 
 [tool.ruff]
 extend-exclude = [
@@ -494,7 +496,7 @@ msg = "Use cli.create_app_with_common_params / cli.register_command from flext_c
 [tool.ruff.lint.isort]
 combine-as-imports = true
 force-single-line = false
-known-first-party = ["flext_tests"]
+known-first-party = ["flext_tests", "tests"]
 split-on-trailing-comma = false
 
 [tool.ruff.lint.per-file-ignores]
@@ -539,7 +541,7 @@ whitelines = 1
 [tool.uv]
 link-mode = "clone"
 override-dependencies = [
-  "rope @ git+https://github.com/marlon-costa-dc/rope.git@f55a60d85ae54767f5211b6b608730b2c0542cd1",
+  "rope @ git+https://github.com/marlon-costa-dc/rope.git@2f24f7a7c5701fa9b0b8a59a69b8e3734e507021",
   "flext-cli @ git+https://github.com/flext-sh/flext-cli.git@0.12.0-dev",
   "flext-core @ git+https://github.com/flext-sh/flext-core.git@0.12.0-dev",
   "flext-infra @ git+https://github.com/flext-sh/flext-infra.git@0.12.0-dev",
