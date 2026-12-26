@@ -25,7 +25,7 @@ class TestsFlextTestsTypesMatchersThat:
         """eq= accepts a computed equal value and rejects a different one."""
         tests.tm.that(sum((40, 2)), eq=42)
         with flext_infra.FlextInfraTestRunner.nodes.raises(
-            AssertionError, match="did not satisfy constraints"
+            AssertionError, match="Expected 43 but got 42"
         ):
             tests.tm.that(sum((40, 2)), eq=43)
 
@@ -85,7 +85,7 @@ class TestsFlextTestsTypesMatchersThat:
     def test_that_eq_value_rejects_none() -> None:
         """eq=<value> narrowing is fail-closed for None values."""
         with flext_infra.FlextInfraTestRunner.nodes.raises(
-            AssertionError, match="did not satisfy constraints"
+            AssertionError, match="Expected 'x' but got None"
         ):
             tests.tm.that(None, eq="x")
 
@@ -95,7 +95,7 @@ class TestsFlextTestsTypesMatchersThat:
         absent: Mapping[str, str] = {}
         tests.tm.that(absent.get("missing"), eq=None)
         with flext_infra.FlextInfraTestRunner.nodes.raises(
-            AssertionError, match="did not satisfy constraints"
+            AssertionError, match="Expected None but got 'x'"
         ):
             tests.tm.that("x", eq=None)
 
@@ -104,7 +104,7 @@ class TestsFlextTestsTypesMatchersThat:
         """ne=None asserts the value is not None instead of passing silently."""
         tests.tm.that("x", ne=None)
         with flext_infra.FlextInfraTestRunner.nodes.raises(
-            AssertionError, match="did not satisfy constraints"
+            AssertionError, match="Expected a value other than None"
         ):
             tests.tm.that(None, ne=None)
 

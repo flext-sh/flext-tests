@@ -705,13 +705,13 @@ class FlextTestsUtilitiesMatchersThat:
             pass
         else:
             raise AssertionError(
-                params.msg or c.Tests.ERR_CONSTRAINTS_FAILED.format(value=value),
+                params.msg or c.Tests.ERR_EQ_FAILED.format(expected=eq, actual=value),
             )
         if ne is c.Tests.MatcherMissing.OMITTED or value != ne:
             pass
         else:
             raise AssertionError(
-                params.msg or c.Tests.ERR_CONSTRAINTS_FAILED.format(value=value),
+                params.msg or c.Tests.ERR_NE_FAILED.format(expected=ne),
             )
         if where is not None and not where(value):
             raise AssertionError(
