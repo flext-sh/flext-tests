@@ -54,6 +54,13 @@ is test tooling, not a runtime dependency.
   timing adapter `flext_tests.enforcement_plugin` (slow budget, durations,
   near-limit gate). Disabling that adapter by name must not make those options
   unknown or require a consumer-side warning filter.
+- A run owns one temporary directory below the settings' `runtime_dir`
+  (`XDG_RUNTIME_DIR`, in memory on the shared host). `_fixtures/scratch_storage.py`
+  points `tmp_path`, `tempfile` and `TMPDIR` to it, in workers and child processes too,
+  and removes it when the run ends; the next run removes what a killed one left. A
+  caller that names `--basetemp` keeps that directory for `tmp_path`. State that runs
+  share, such as scratch storage and Docker leases, derives from the settings'
+  `shared_root`, never from `tempfile.gettempdir()`.
 - `project.runtime_dependency_overlay` in `config/workspace.yaml` owns the additional
   pytest plugins shipped to installed consumers. `make check` projects those requirements
   into package metadata.
