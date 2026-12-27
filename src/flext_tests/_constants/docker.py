@@ -59,9 +59,12 @@ class FlextTestsConstantsDocker:
     # inside the checkout; keyed per checkout identity under this root.
     SCRATCH_DIR_PARTS: ClassVar[tuple[str, ...]] = ("flext", "scratch")
     SCRATCH_ROOT_INI: ClassVar[str] = "flext_scratch_root"
-    # The xdist controller resolves the scratch root before any worker
-    # isolates its environment and hands it to each worker under this key.
-    SCRATCH_ROOT_WORKERINPUT_KEY: ClassVar[str] = "flext_scratch_root"
+    # A run replaces the temporary directory of its process, so it declares the
+    # shared root to its workers and child processes in this settings variable.
+    SHARED_ROOT_VARIABLE: ClassVar[str] = "FLEXT_TESTS_SHARED_ROOT"
+    # Held while runs are created and reclaimed, and by one run for its life.
+    RUNS_LOCK: ClassVar[str] = "runs.lock"
+    RUN_OWNER_LOCK: ClassVar[str] = "owner.lock"
     # Docker's own container-name grammar; the name is also the state file stem.
     DOCKER_CONTAINER_NAME_PATTERN: ClassVar[str] = r"^[a-zA-Z0-9][a-zA-Z0-9_.-]+$"
 

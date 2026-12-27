@@ -443,6 +443,6 @@ class TestsFlextTestsMatchersValidation(TestsFlextTestsMatchersNativeTruth):
     def test_that_with_ne_sequence_parameter_fails() -> None:
         """Test tm.that() with structural sequence inequality failure."""
         with flext_infra.FlextInfraTestRunner.nodes.raises(
-            AssertionError, match="did not satisfy constraints"
+            AssertionError, match=r"Expected a value other than \['a', 'b'\]"
         ):
             tests.tm.that(["a", "b"], ne=["a", "b"])

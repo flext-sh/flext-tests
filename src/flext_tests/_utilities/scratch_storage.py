@@ -6,7 +6,6 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import tempfile
 from pathlib import Path
 
 import flext_tests
@@ -22,12 +21,12 @@ class FlextTestsUtilitiesScratchStorage:
         Its entries are keyed by their own content (for example a dependency
         wheel by the digest of its sources), so a checkout path never
         multiplies them; an explicit ``override`` (declared via the
-        ``flext_scratch_root`` ini) replaces the host default.
+        ``flext_scratch_root`` ini) replaces the one below the shared root.
         """
         scratch = (
             Path(override)
             if override
-            else Path(tempfile.gettempdir()).joinpath(
+            else flext_tests.FlextTestsSettings.fetch_global().shared_root.joinpath(
                 *flext_tests.c.Tests.SCRATCH_DIR_PARTS
             )
         )
