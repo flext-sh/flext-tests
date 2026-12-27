@@ -7,7 +7,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import hashlib
-import tempfile
 from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
@@ -78,15 +77,15 @@ class FlextTestsUtilitiesDockerState:
 
     @staticmethod
     def host_state_root() -> Path:
-        """Return the host temporary root every checkout of the host shares."""
-        return Path(tempfile.gettempdir()).joinpath(
+        """Return the shared root every checkout of the host shares."""
+        return flext_tests.FlextTestsSettings.fetch_global().shared_root.joinpath(
             *flext_tests.c.Tests.HOST_STATE_DIR_PARTS
         )
 
     @staticmethod
     def docker_state_dir() -> Path:
         """Return the host directory for leases and private creation artifacts."""
-        return Path(tempfile.gettempdir()).joinpath(
+        return flext_tests.FlextTestsSettings.fetch_global().shared_root.joinpath(
             *flext_tests.c.Tests.DOCKER_STATE_DIR_PARTS
         )
 

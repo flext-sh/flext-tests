@@ -12,7 +12,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import pytest
-from xdist.workermanage import WorkerController as XdistWorkerController
 
 
 class FlextTestsTypesPytest:
@@ -36,7 +35,6 @@ class FlextTestsTypesPytest:
     type StashKey[V] = pytest.StashKey[V]
     type TempPathFactory = pytest.TempPathFactory
     type TestReport = pytest.TestReport
-    type WorkerController = XdistWorkerController
 
 
 __all__: list[str] = ["FlextTestsTypesPytest"]
