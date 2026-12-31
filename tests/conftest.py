@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from flext_tests import FlextTestsDocker
+from tests import FlextTestsDocker
 
 pytest_plugins: tuple[str, ...] = ("pytester",)
 

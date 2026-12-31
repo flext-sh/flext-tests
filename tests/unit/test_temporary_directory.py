@@ -11,10 +11,9 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import c, u
+from tests import FlextTestsSettings, c, tm, u
 
 if TYPE_CHECKING:
     from tests import t
@@ -23,7 +22,7 @@ if TYPE_CHECKING:
 class TestsFlextTestsTemporaryDirectory:
     """Public contract of the run-owned temporary directory."""
 
-    @flext_infra.FlextInfraTestRunner.nodes.fixture
+    @FlextInfraTestRunner.nodes.fixture
     @staticmethod
     def host(monkeypatch: t.Tests.MonkeyPatch, tmp_path: Path) -> tuple[Path, Path]:
         """Declare one host with its own runtime and temporary directories.
@@ -39,7 +38,7 @@ class TestsFlextTestsTemporaryDirectory:
             monkeypatch.delenv(variable, raising=False)
         monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
         monkeypatch.setenv("TMPDIR", str(temporary))
-        return tests.FlextTestsSettings.resolve_runtime_dir(), temporary
+        return FlextTestsSettings.resolve_runtime_dir(), temporary
 
     @staticmethod
     def _run(
@@ -81,8 +80,8 @@ class TestsFlextTestsTemporaryDirectory:
         return result, json.loads(seen.read_text(encoding="utf-8"))
 
     @classmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("ending", "args", "outcome"),
         [
             ("pass", (), {"passed": 1}),
@@ -107,14 +106,14 @@ class TestsFlextTestsTemporaryDirectory:
 
         result.assert_outcomes(**outcome)
         for private in ("tmp_path", "tempfile"):
-            tests.tm.that(Path(seen[private]).is_relative_to(runtime), eq=True)
-        tests.tm.that(seen["scratch"], eq=str(temporary / "flext" / "scratch"))
-        tests.tm.that(seen["docker"], eq=str(temporary / "flext" / "docker"))
-        tests.tm.that([path.name for path in runtime.iterdir()], eq=["runs.lock"])
-        tests.tm.that([path.name for path in temporary.iterdir()], eq=["flext"])
+            tm.that(Path(seen[private]).is_relative_to(runtime), eq=True)
+        tm.that(seen["scratch"], eq=str(temporary / "flext" / "scratch"))
+        tm.that(seen["docker"], eq=str(temporary / "flext" / "docker"))
+        tm.that([path.name for path in runtime.iterdir()], eq=["runs.lock"])
+        tm.that([path.name for path in temporary.iterdir()], eq=["flext"])
 
     @classmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_the_next_run_removes_only_what_a_killed_run_left(
         cls,
         pytester: t.Tests.Pytester,
@@ -125,18 +124,18 @@ class TestsFlextTestsTemporaryDirectory:
         live = runtime / "pytest-live"
 
         _, killed = cls._run(pytester, ending="os.kill(os.getpid(), signal.SIGKILL)")
-        tests.tm.that(Path(killed["tmp_path"]).is_dir(), eq=True)
+        tm.that(Path(killed["tmp_path"]).is_dir(), eq=True)
         with u.Tests.FileLock(live / c.Tests.RUN_OWNER_LOCK):
             result, _ = cls._run(pytester)
 
         result.assert_outcomes(passed=1)
-        tests.tm.that(
+        tm.that(
             sorted(path.name for path in runtime.iterdir()),
             eq=["pytest-live", "runs.lock"],
         )
 
     @classmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_an_explicit_directory_belongs_to_its_caller(
         cls,
         pytester: t.Tests.Pytester,
@@ -150,9 +149,9 @@ class TestsFlextTestsTemporaryDirectory:
         result, seen = cls._run(pytester, f"--basetemp={chosen}")
 
         result.assert_outcomes(passed=1)
-        tests.tm.that(Path(seen["tmp_path"]).is_relative_to(chosen), eq=True)
-        tests.tm.that(Path(seen["tempfile"]).is_relative_to(runtime), eq=True)
-        tests.tm.that(chosen.is_dir(), eq=True)
+        tm.that(Path(seen["tmp_path"]).is_relative_to(chosen), eq=True)
+        tm.that(Path(seen["tempfile"]).is_relative_to(runtime), eq=True)
+        tm.that(chosen.is_dir(), eq=True)
 
 
 __all__: list[str] = ["TestsFlextTestsTemporaryDirectory"]

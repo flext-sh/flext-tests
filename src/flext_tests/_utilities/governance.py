@@ -22,8 +22,7 @@ from typing import TYPE_CHECKING
 
 from flext_cli import u
 
-import flext_tests
-from flext_tests import c
+from flext_tests import c, tm
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -186,7 +185,7 @@ class FlextTestsUtilitiesFlextGovernance:
                             str(module_path.relative_to(self._package_root().parent)),
                         )
                         break
-            flext_tests.tm.that(
+            tm.that(
                 violations,
                 eq=[],
                 msg=f"Module-level logger assignments are forbidden: {violations}",
@@ -210,7 +209,7 @@ class FlextTestsUtilitiesFlextGovernance:
                         f"{module_path.relative_to(self._package_root().parent)}: "
                         f"{unexpected_functions}",
                     )
-            flext_tests.tm.that(
+            tm.that(
                 violations,
                 eq=[],
                 msg=(

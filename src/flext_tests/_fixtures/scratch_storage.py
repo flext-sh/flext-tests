@@ -19,8 +19,11 @@ from pathlib import Path
 
 import pytest
 
-import flext_tests
-from flext_tests import _utilities, t
+from flext_tests import FlextTestsSettings, c, t
+from flext_tests._utilities import (
+    FlextTestsUtilitiesScratchStorage,
+    FlextTestsUtilitiesTestContext,
+)
 
 
 class FlextTestsScratchStoragePlugin:
@@ -34,8 +37,8 @@ class FlextTestsScratchStoragePlugin:
             Path: The resolved shared scratch root.
 
         """
-        return _utilities.FlextTestsUtilitiesScratchStorage.scratch_root(
-            override=config.getini(flext_tests.c.Tests.SCRATCH_ROOT_INI) or None,
+        return FlextTestsUtilitiesScratchStorage.scratch_root(
+            override=config.getini(c.Tests.SCRATCH_ROOT_INI) or None,
         )
 
     @staticmethod
@@ -49,10 +52,10 @@ class FlextTestsScratchStoragePlugin:
             Path: The private directory, below the settings-owned runtime one.
 
         """
-        lock = _utilities.FlextTestsUtilitiesTestContext.FileLock
-        owner = flext_tests.c.Tests.RUN_OWNER_LOCK
-        runtime = flext_tests.FlextTestsSettings.resolve_runtime_dir()
-        with lock(runtime / flext_tests.c.Tests.RUNS_LOCK):
+        lock = FlextTestsUtilitiesTestContext.FileLock
+        owner = c.Tests.RUN_OWNER_LOCK
+        runtime = FlextTestsSettings.resolve_runtime_dir()
+        with lock(runtime / c.Tests.RUNS_LOCK):
             for abandoned in tuple(runtime.glob(f"*/{owner}")):
                 with (
                     contextlib.suppress(TimeoutError),
@@ -75,12 +78,12 @@ class FlextTestsScratchStoragePlugin:
         """
         if hasattr(config, "workerinput"):
             return
-        shared_root = flext_tests.FlextTestsSettings.fetch_global().shared_root
+        shared_root = FlextTestsSettings.fetch_global().shared_root
         run = contextlib.ExitStack()
         config.add_cleanup(run.close)
         directory = str(FlextTestsScratchStoragePlugin._open_run(run))
         environment = run.enter_context(pytest.MonkeyPatch.context())
-        environment.setenv(flext_tests.c.Tests.SHARED_ROOT_VARIABLE, str(shared_root))
+        environment.setenv(c.Tests.SHARED_ROOT_VARIABLE, str(shared_root))
         environment.setenv("TMPDIR", directory)
         environment.setattr(tempfile, "tempdir", directory)
         config.option.basetemp = config.option.basetemp or f"{directory}/basetemp"
@@ -100,7 +103,7 @@ class FlextTestsScratchStoragePlugin:
     def pytest_addoption(parser: pytest.Parser) -> None:
         """Declare the scratch-root override (the settings own its default)."""
         parser.addini(
-            flext_tests.c.Tests.SCRATCH_ROOT_INI,
+            c.Tests.SCRATCH_ROOT_INI,
             default="",
             help="Override the shared scratch root of content-keyed fixture storage.",
         )

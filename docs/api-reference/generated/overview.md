@@ -1,12 +1,12 @@
 # flext-tests API Overview
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Next Pages](#next-pages)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Package: `flext_tests`
 - Version: `0.12.0`
@@ -20,14 +20,15 @@
 - Project class: `test`
 - Keywords: `builders`, `factories`, `flext`, `test-infrastructure`, `testing`
 - Main facades: `FlextTestsVersion`, `FlextTestsConfig`, `FlextTestsConfigNamespace`,
-  `FlextTestsSettings`, `FlextTests`, `FlextTestsServiceBase`, `FlextTestsCase`,
-  `FlextTestsCli` (+12 more)
+  `FlextTestsSettings`, `FlextTestsUtilitiesFixturesDSL`, `FlextTestsUtilitiesMatchers`,
+  `FlextTests`, `FlextTestsServiceBase` (+13 more)
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextTestsVersion`, `FlextTestsConfig`,
-  `FlextTestsConfigNamespace`, `config`, `FlextTestsSettings`, `settings`, `FlextTests`,
-  `FlextTestsServiceBase`, `FlextTestsCase`, `FlextTestsCli` (+18 more)
+  `FlextTestsConfigNamespace`, `config`, `FlextTestsSettings`, `settings`,
+  `FlextTestsUtilitiesFixturesDSL`, `FlextTestsUtilitiesMatchers`, `FlextTests`,
+  `FlextTestsServiceBase` (+19 more)
 - Exported module shortcuts: `api`
-- Generated module pages: `18`
+- Generated module pages: `19`
 
 ## Next Pages
 

@@ -24,14 +24,14 @@ from typing import Literal
 
 from flext_cli import m, p, t
 
-import flext_tests
+from flext_tests import c
 
 
 class FlextTestsTypesBase:
     """Base generic primitives extending Flext core aliases."""
 
     type PayloadKind = Literal[
-        "atom", flext_tests.c.Action.LIST, "tuple", "set", "frozenset", "mapping"
+        "atom", c.Action.LIST, "tuple", "set", "frozenset", "mapping"
     ]
     type PayloadAtom = (
         t.InstanceOf[str]

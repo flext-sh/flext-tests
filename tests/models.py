@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from flext_tests import FlextTestsModels
+from tests import FlextTestsModels
 
 
 class TestsFlextTestsModels(FlextTestsModels):

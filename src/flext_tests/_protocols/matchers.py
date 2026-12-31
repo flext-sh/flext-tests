@@ -6,28 +6,22 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from collections.abc import Callable, Mapping, Sequence
+from typing import TYPE_CHECKING, Protocol, TypeAliasType, runtime_checkable
 
 from flext_cli import FlextCliProtocols
 
-from flext_tests import _typings
-from flext_tests._protocols import FlextTestsProtocolsPayload
+from flext_tests import t
+from flext_tests._protocols import FlextTestsProtocolsBase, FlextTestsProtocolsPayload
+from flext_tests._typings import FlextTestsTypesMatchers
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from flext_cli import p
 
-
-from collections.abc import Callable
-
-from flext_tests import t
-from flext_tests._protocols import FlextTestsProtocolsBase
-
 if TYPE_CHECKING:
     from pathlib import Path
-    from typing import TypeAliasType
 
 
 class FlextTestsProtocolsMatchers:
@@ -53,7 +47,7 @@ class FlextTestsProtocolsMatchers:
         | FlextTestsProtocolsMatchers.MatcherCriteriaMapping
         | FlextTestsProtocolsMatchers.MatcherCriteriaSequence
         | Sequence[str]
-        | _typings.FlextTestsTypesMatchers.LengthSpec
+        | FlextTestsTypesMatchers.LengthSpec
     )
 
     @runtime_checkable
@@ -642,6 +636,29 @@ class FlextTestsProtocolsMatchers:
         def context(self) -> Mapping[str, FlextTestsProtocolsPayload.NativeMatchValue]:
             """Context values."""
             ...
+
+    type DeepSpec = Mapping[
+        str,
+        FlextTestsProtocolsBase.Payload
+        | Callable[[FlextTestsProtocolsPayload.NativeMatchValue], bool],
+    ]
+    type MatchExpectedValue = (
+        FlextTestsProtocolsBase.Payload
+        | FlextTestsProtocolsMatchers.ApproxLike
+        | TypeAliasType
+        | None
+    )
+    type DeepExpected = (
+        FlextTestsProtocolsBase.Payload
+        | Callable[[FlextTestsProtocolsPayload.NativeMatchValue], bool]
+        | str
+        | None
+    )
+    type _OwnedEntries = Mapping[
+        str,
+        FlextTestsProtocolsBase.Payload
+        | Callable[[FlextTestsProtocolsPayload.NativeMatchValue], bool],
+    ]
 
 
 __all__: list[str] = ["FlextTestsProtocolsMatchers"]

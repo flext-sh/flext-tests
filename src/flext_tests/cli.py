@@ -10,7 +10,7 @@ from typing import Never
 
 from flext_cli import FlextCli
 
-from flext_tests import _cli
+from flext_tests._cli import FlextTestsCliDocker
 
 
 class FlextTestsCli(FlextCli):
@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> Never:
         SystemExit: Always.
 
     """
-    raise SystemExit(_cli.FlextTestsCliDocker.main(argv))
+    raise SystemExit(FlextTestsCliDocker.main(argv))
 
 
 __all__: tuple[str, ...] = ("FlextTestsCli", "main")
