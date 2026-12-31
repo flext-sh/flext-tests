@@ -1,10 +1,10 @@
 """Pytest entry-point plugin enforcing the runner's collection manifest.
 
 The hooks delegate to their owners in this package for registration, manifest
-and Markdown accounting, worker coordination, and config dependencies. flext-infra
-declares the entry point, because its runner activates the plugin by that name. The
-config recorder reads the project layout through ``u``, so it loads only in a session
-that requests receipts.
+and Markdown accounting, worker coordination, and config dependencies. This
+distribution declares the entry point under the name that the flext-infra runner
+activates. The config recorder reads the project layout through ``u``, so it loads only
+in a session that requests receipts.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
