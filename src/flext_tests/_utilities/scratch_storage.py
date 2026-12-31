@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import flext_tests
+from flext_tests import FlextTestsSettings, c
 
 
 class FlextTestsUtilitiesScratchStorage:
@@ -26,8 +26,8 @@ class FlextTestsUtilitiesScratchStorage:
         scratch = (
             Path(override)
             if override
-            else flext_tests.FlextTestsSettings.fetch_global().shared_root.joinpath(
-                *flext_tests.c.Tests.SCRATCH_DIR_PARTS
+            else FlextTestsSettings.fetch_global().shared_root.joinpath(
+                *c.Tests.SCRATCH_DIR_PARTS
             )
         )
         scratch.mkdir(parents=True, exist_ok=True)

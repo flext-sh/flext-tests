@@ -10,10 +10,9 @@ import random
 import re
 from typing import TYPE_CHECKING, Final
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-import tests
-from tests import p, u
+from tests import c, m, p, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,8 +36,8 @@ class TestsFlextTestsNamespace:
             testrun_uid="run-1",
             checkout_root=tmp_path,
         )
-        tm_match = re.match(tests.c.Tests.NAMESPACE_ID_PATTERN, namespace.token)
-        tests.tm.that(tm_match, none=False)
+        tm_match = re.match(c.Tests.NAMESPACE_ID_PATTERN, namespace.token)
+        tm.that(tm_match, none=False)
 
     @staticmethod
     def test_model_rejects_wrong_shape(tmp_path: Path) -> None:
@@ -46,8 +45,8 @@ class TestsFlextTestsNamespace:
         # Synthetic concat: S105 lexical trigger on the arg names, not secrets.
         invalid_subject = "UPPER-not-validated-1"
         run_label = "run-id"
-        with flext_infra.FlextInfraTestRunner.nodes.raises(ValueError, match="token"):
-            tests.m.Tests.TestNamespace(
+        with FlextInfraTestRunner.nodes.raises(ValueError, match="token"):
+            m.Tests.TestNamespace(
                 token=invalid_subject,
                 run_token=run_label,
                 worker="w",
@@ -68,9 +67,9 @@ class TestsFlextTestsNamespace:
                     testrun_uid=f"run-{seed}",
                     checkout_root=tmp_path,
                 )
-                tests.tm.fail(namespace.token in seen)
+                tm.fail(namespace.token in seen)
                 seen.add(namespace.token)
-        tests.tm.that(len(seen), eq=EXPECTED_UNIQUE_TOKENS)
+        tm.that(len(seen), eq=EXPECTED_UNIQUE_TOKENS)
 
     @staticmethod
     def test_worker_change_changes_the_token(tmp_path: Path) -> None:
@@ -85,8 +84,8 @@ class TestsFlextTestsNamespace:
             testrun_uid="run",
             checkout_root=tmp_path,
         )
-        tests.tm.that(first.token, ne=second.token)
-        tests.tm.that(first.run_token, eq=second.run_token)
+        tm.that(first.token, ne=second.token)
+        tm.that(first.run_token, eq=second.run_token)
 
     @staticmethod
     def test_checkout_change_changes_the_token(
@@ -105,8 +104,8 @@ class TestsFlextTestsNamespace:
             testrun_uid="run",
             checkout_root=other,
         )
-        tests.tm.that(first.token, ne=second.token)
-        tests.tm.that(first.checkout, ne=second.checkout)
+        tm.that(first.token, ne=second.token)
+        tm.that(first.checkout, ne=second.checkout)
 
     @staticmethod
     def test_run_namespace_fixture_is_session_stable(
@@ -114,10 +113,10 @@ class TestsFlextTestsNamespace:
         run_namespace_again: p.Tests.TestNamespace,
     ) -> None:
         """The session fixture returns the same namespace within a run."""
-        tests.tm.that(run_namespace.token, eq=run_namespace_again.token)
+        tm.that(run_namespace.token, eq=run_namespace_again.token)
 
 
-@flext_infra.FlextInfraTestRunner.nodes.fixture
+@FlextInfraTestRunner.nodes.fixture
 def run_namespace_again(run_namespace: p.Tests.TestNamespace) -> p.Tests.TestNamespace:
     """Second injection point proving session scope.
 

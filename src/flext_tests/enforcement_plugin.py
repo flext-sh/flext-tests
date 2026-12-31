@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from flext_tests import _constants
-from flext_tests._fixtures import _enforcement
+from flext_tests._constants import FlextTestsConstantsValidator
+from flext_tests._fixtures._enforcement import FlextTestsEnforcementDispatcher
 
 if TYPE_CHECKING:
     import pytest
@@ -27,7 +27,7 @@ class FlextTestsEnforcementPlugin:
     def pytest_addoption(parser: pytest.Parser) -> None:
         """Register the config-owned slow-budget ini option."""
         parser.addini(
-            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION,
+            FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION,
             "Config-owned timeout in seconds for items explicitly marked slow.",
             default="",
         )
@@ -38,25 +38,25 @@ class FlextTestsEnforcementPlugin:
         items: list[pytest.Item],
     ) -> None:
         """Apply the config-owned slow budget to the collected items."""
-        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher = FlextTestsEnforcementDispatcher
         dispatcher.apply_slow_budget(config, items)
 
     @staticmethod
     def pytest_runtest_logreport(report: pytest.TestReport) -> None:
         """Record native call durations for the slow-test report."""
-        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher = FlextTestsEnforcementDispatcher
         dispatcher.record_duration(report)
 
     @staticmethod
     def pytest_sessionstart(session: pytest.Session) -> None:
         """Expose the session config for duration recording."""
-        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher = FlextTestsEnforcementDispatcher
         dispatcher.session_config = session.config
 
     @staticmethod
     def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         """Delegate the near-limit gate."""
-        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher = FlextTestsEnforcementDispatcher
         dispatcher.session_finish(session, exitstatus)
 
     @staticmethod
@@ -67,7 +67,7 @@ class FlextTestsEnforcementPlugin:
     ) -> None:
         """Delegate the slow-test report."""
         _ = exitstatus
-        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher = FlextTestsEnforcementDispatcher
         dispatcher.slow_report(terminalreporter, config)
 
 

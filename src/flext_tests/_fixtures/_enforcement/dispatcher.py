@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from flext_tests import _constants
+from flext_tests._constants import FlextTestsConstantsValidator
 
 if TYPE_CHECKING:
     from typing import ClassVar
@@ -43,7 +43,7 @@ class FlextTestsEnforcementDispatcher:
         """
         raw_timeout = str(
             config.getini(
-                _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
+                FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
             )
         ).strip()
         if not raw_timeout:
@@ -51,9 +51,7 @@ class FlextTestsEnforcementDispatcher:
         msg = (
             "FLEXT slow timeout policy: "
             f"{
-                (
-                    _constants.FlextTestsConstantsValidator
-                ).ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
+                (FlextTestsConstantsValidator).ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION
             } must "
             f"be a positive "
             "finite number"
@@ -81,8 +79,8 @@ class FlextTestsEnforcementDispatcher:
 
         """
         return (
-            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_MARKER,
-            *_constants.FlextTestsConstantsValidator.ENFORCEMENT_HEAVY_TIER_MARKERS,
+            FlextTestsConstantsValidator.ENFORCEMENT_SLOW_MARKER,
+            *FlextTestsConstantsValidator.ENFORCEMENT_HEAVY_TIER_MARKERS,
         )
 
     @classmethod
@@ -125,8 +123,7 @@ class FlextTestsEnforcementDispatcher:
         config = cls.session_config
         if (
             config is None
-            or report.when
-            != _constants.FlextTestsConstantsValidator.ENFORCEMENT_CALL_PHASE
+            or report.when != FlextTestsConstantsValidator.ENFORCEMENT_CALL_PHASE
             or not report.passed
         ):
             return
@@ -145,7 +142,7 @@ class FlextTestsEnforcementDispatcher:
         """
         ordinary = float(
             config.getoption(
-                _constants.FlextTestsConstantsValidator.ENFORCEMENT_TIMEOUT_OPTION, None
+                FlextTestsConstantsValidator.ENFORCEMENT_TIMEOUT_OPTION, None
             )
             or 0
         )
@@ -165,9 +162,7 @@ class FlextTestsEnforcementDispatcher:
             One ``(share, marked_slow, line)`` per near item, highest first.
 
         """
-        ratio = (
-            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO
-        )
+        ratio = FlextTestsConstantsValidator.ENFORCEMENT_SLOW_NEAR_LIMIT_RATIO
         ordinary, slow = cls.timeout_limits(config)
         durations: dict[str, tuple[float, bool]] = (
             config.stash.get(cls.stash_durations, None) or {}
@@ -210,7 +205,7 @@ class FlextTestsEnforcementDispatcher:
         near = cls.near_limit_items(config)
         terminalreporter.write_sep(
             "-",
-            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_REPORT_TITLE,
+            FlextTestsConstantsValidator.ENFORCEMENT_SLOW_REPORT_TITLE,
             yellow=True,
         )
         if not near:

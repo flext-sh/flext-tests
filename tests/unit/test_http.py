@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import tests
+from tests import tm, u
 
 if TYPE_CHECKING:
     from tests import t
@@ -20,22 +20,22 @@ class TestsFlextTestsHttp:
     @staticmethod
     def test_get_captures_json_status_and_content_type() -> None:
         """A JSON route returns the typed body, text and media type."""
-        response = tests.u.Tests.http_get(TestsFlextTestsHttp._json_app, "/health")
+        response = u.Tests.http_get(TestsFlextTestsHttp._json_app, "/health")
 
-        tests.tm.that(response.status_code, eq=200)
-        tests.tm.that(response.content_type, eq="application/json")
-        tests.tm.that(response.text, eq='{"status": "ok"}')
-        tests.tm.that(response.json_body, eq={"status": "ok"})
+        tm.that(response.status_code, eq=200)
+        tm.that(response.content_type, eq="application/json")
+        tm.that(response.text, eq='{"status": "ok"}')
+        tm.that(response.json_body, eq={"status": "ok"})
 
     @staticmethod
     def test_get_leaves_json_empty_for_plain_text() -> None:
         """A text route keeps the parsed JSON body unset."""
-        response = tests.u.Tests.http_get(TestsFlextTestsHttp._text_app, "/info")
+        response = u.Tests.http_get(TestsFlextTestsHttp._text_app, "/info")
 
-        tests.tm.that(response.status_code, eq=200)
-        tests.tm.that(response.content_type, eq="text/plain")
-        tests.tm.that(response.text, eq="ready")
-        tests.tm.that(response.json_body, none=True)
+        tm.that(response.status_code, eq=200)
+        tm.that(response.content_type, eq="text/plain")
+        tm.that(response.text, eq="ready")
+        tm.that(response.json_body, none=True)
 
     @staticmethod
     async def _lifespan(

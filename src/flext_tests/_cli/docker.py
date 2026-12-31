@@ -15,8 +15,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_tests
-from flext_tests import FlextTestsDocker
+from flext_tests import FlextTestsDocker, m, u
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,16 +39,16 @@ class FlextTestsCliDocker:
 
         """
         encoded = (
-            flext_tests.u.Cli
+            u.Cli
             .files_read_text(path)
-            .flat_map(flext_tests.u.Cli.yaml_parse)
-            .flat_map(lambda data: flext_tests.u.Cli.json_dumps(dict(data)))
+            .flat_map(u.Cli.yaml_parse)
+            .flat_map(lambda data: u.Cli.json_dumps(dict(data)))
         )
         if encoded.failure:
             raise SystemExit(encoded.error or "Could not read the Docker spec.")
         try:
-            return flext_tests.m.Tests.ContainerSpec.model_validate_json(encoded.value)
-        except flext_tests.m.ValidationError as exc:
+            return m.Tests.ContainerSpec.model_validate_json(encoded.value)
+        except m.ValidationError as exc:
             raise SystemExit(str(exc)) from exc
 
     @staticmethod
@@ -70,7 +69,7 @@ class FlextTestsCliDocker:
         if target is None:
             return list(spec.containers)
         if target not in spec.containers:
-            flext_tests.u.Cli.emit_raw(
+            u.Cli.emit_raw(
                 f"Unknown target {target!r}; declared: {sorted(spec.containers)}\n",
                 error=True,
             )
@@ -168,11 +167,11 @@ class FlextTestsCliDocker:
             "[--target <name>]\n"
         )
         if {"--help", "-h"}.intersection(args):
-            flext_tests.u.Cli.emit_raw(usage)
+            u.Cli.emit_raw(usage)
             return 0
         minimum_args = 3  # docker <verb> --spec <path>
         if len(args) < minimum_args or args[0] != "docker" or args[1] not in verbs:
-            flext_tests.u.Cli.emit_raw(usage, error=True)
+            u.Cli.emit_raw(usage, error=True)
             return 2
         spec_path: Path | None = None
         target: str | None = None
@@ -186,10 +185,10 @@ class FlextTestsCliDocker:
                 target = rest[index + 1]
                 index += 2
             else:
-                flext_tests.u.Cli.emit_raw(usage, error=True)
+                u.Cli.emit_raw(usage, error=True)
                 return 2
         if spec_path is None:
-            flext_tests.u.Cli.emit_raw(usage, error=True)
+            u.Cli.emit_raw(usage, error=True)
             return 2
         return verbs[args[1]](spec_path, target)
 
