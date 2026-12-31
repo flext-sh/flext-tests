@@ -45,7 +45,7 @@ class TestsFlextTestsCollectionPlugin:
 
     @staticmethod
     def test_this_distribution_declares_the_name_the_runner_activates() -> None:
-        """An install without flext-tests declares no entry it cannot load."""
+        """This distribution declares the entry the runner activates by name."""
         (plugin,) = distribution("flext-tests").entry_points.select(
             group=c.Infra.PYTEST_PLUGIN_ENTRY_POINT_GROUP,
             name=c.Infra.PYTEST_COLLECTION_PLUGIN,
