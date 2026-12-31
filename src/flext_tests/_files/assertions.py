@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING
 
 from flext_cli import u
 
-import flext_tests
-from flext_tests._utilities._files import FlextTestsUtilitiesFilesContexts
+from flext_tests import c, m
+from flext_tests._files import FlextTestsFilesContexts
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from flext_tests import p
 
 
-class FlextTestsUtilitiesFilesAssertions(FlextTestsUtilitiesFilesContexts):
+class FlextTestsFilesAssertions(FlextTestsFilesContexts):
     """Generalized file existence and property assertions."""
 
     @staticmethod
@@ -52,17 +52,15 @@ class FlextTestsUtilitiesFilesAssertions(FlextTestsUtilitiesFilesContexts):
         params = (
             options
             if options is not None
-            else flext_tests.m.Tests.AssertExistsParams.model_validate({})
+            else m.Tests.AssertExistsParams.model_validate({})
         )
         if not path.exists():
-            error_msg = msg or flext_tests.c.Tests.ERROR_FILE_NOT_FOUND.format(
-                path=path
-            )
+            error_msg = msg or c.Tests.ERROR_FILE_NOT_FOUND.format(path=path)
             raise AssertionError(error_msg)
         try:
             u.Cli.files_assert_exists(
                 path,
-                options=flext_tests.m.Cli.FileAssertionOptions(
+                options=m.Cli.FileAssertionOptions(
                     is_file=params.is_file,
                     is_dir=params.is_dir,
                     not_empty=params.not_empty,
@@ -75,4 +73,4 @@ class FlextTestsUtilitiesFilesAssertions(FlextTestsUtilitiesFilesContexts):
         return path
 
 
-__all__: list[str] = ["FlextTestsUtilitiesFilesAssertions"]
+__all__: list[str] = ["FlextTestsFilesAssertions"]

@@ -6,15 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
 from typing import ClassVar
 
-from flext_core import FlextSettings, FlextSettingsConfig, m, t
+from flext_core import FlextSettings, FlextSettingsConfig, m
 
 
 class FlextTestsSettings(FlextSettings):
     """FLEXT settings extended with the test runtime namespace."""
 
-    model_config: ClassVar[t.SettingsConfigDict] = (
+    model_config: ClassVar[FlextSettingsConfig.SettingsConfigDict] = (
         FlextSettingsConfig.SettingsConfigDict(
             env_prefix="FLEXT_TESTS_",
             extra="ignore",
@@ -24,6 +26,10 @@ class FlextTestsSettings(FlextSettings):
     class TestsSettings(m.BaseModel):
         """Namespaced test runtime settings branch."""
 
+    shared_root: Path = m.Field(
+        default_factory=lambda: Path(tempfile.gettempdir()),
+        description="Root of the state that every checkout and run shares.",
+    )
     Tests: TestsSettings = m.Field(
         default_factory=TestsSettings,
         description="Namespaced FLEXT tests settings branch.",

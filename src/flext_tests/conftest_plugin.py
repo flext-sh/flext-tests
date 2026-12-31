@@ -17,10 +17,11 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping, MutableMapping
-from typing import TYPE_CHECKING
+from importlib.metadata import EntryPoint
+from typing import TYPE_CHECKING, ClassVar
 
-from flext_tests import _constants, _fixtures
-from flext_tests._fixtures import _enforcement
+from flext_tests._constants import FlextTestsConstantsValidator
+from flext_tests._fixtures._enforcement import FlextTestsEnforcementDispatcher
 
 if TYPE_CHECKING:
     import pytest
@@ -29,11 +30,20 @@ if TYPE_CHECKING:
 class FlextTestsConftestPlugin:
     """Native pytest plugin object loaded directly by the installed entry point."""
 
+    FIXTURE_OWNERS: ClassVar[tuple[str, ...]] = (
+        "flext_tests._fixtures:FlextTestsSettingsFixtures",
+        "flext_tests._fixtures:FlextTestsNamespaceFixtures",
+        "flext_tests._fixtures:FlextTestsScratchStoragePlugin",
+        "flext_tests._fixtures:FlextTestsFixtureTreesFixtures",
+    )
+    CAPABILITY_OWNER: ClassVar[str] = "flext_tests._fixtures:FlextTestsCapabilityPlugin"
+    "Plugins that load after coverage starts, as native entry-point references."
+
     @staticmethod
     def pytest_addoption(parser: pytest.Parser) -> None:
         """Register shared runner configuration before pytest validates it."""
         parser.addini(
-            _constants.FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION,
+            FlextTestsConstantsValidator.ENFORCEMENT_SLOW_TIMEOUT_INI_OPTION,
             "Config-owned timeout in seconds for items explicitly marked slow.",
             default="",
         )
@@ -44,7 +54,7 @@ class FlextTestsConftestPlugin:
         items: list[pytest.Item],
     ) -> None:
         """Apply the shared slow policy through its existing timing owner."""
-        dispatcher = _enforcement.FlextTestsEnforcementDispatcher
+        dispatcher = FlextTestsEnforcementDispatcher
         dispatcher.apply_slow_budget(config, items)
 
     @staticmethod
@@ -71,19 +81,17 @@ class FlextTestsConftestPlugin:
 
         """
         manager = config.pluginmanager
-        for owner in (
-            _fixtures.FlextTestsSettingsFixtures,
-            _fixtures.FlextTestsNamespaceFixtures,
-            _fixtures.FlextTestsScratchStoragePlugin,
-            _fixtures.FlextTestsFixtureTreesFixtures,
-        ):
+        for reference in FlextTestsConftestPlugin.FIXTURE_OWNERS:
+            owner = EntryPoint(name="", value=reference, group="").load()
             name = owner.__module__
             if isinstance(manager.get_plugin(name), owner):
                 continue
             if manager.register(owner(), name) is None:
                 msg = f"required fixture plugin is blocked: {name}"
                 raise ValueError(msg)
-        capability = _fixtures.FlextTestsCapabilityPlugin
+        capability = EntryPoint(
+            name="", value=FlextTestsConftestPlugin.CAPABILITY_OWNER, group=""
+        ).load()
         if not manager.hasplugin(capability.__module__):
             manager.register(capability(), capability.__module__)
 

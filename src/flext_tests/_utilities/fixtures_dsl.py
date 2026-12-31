@@ -9,7 +9,7 @@ from __future__ import annotations
 import shutil
 from typing import TYPE_CHECKING
 
-import flext_tests
+from flext_tests import c
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -137,9 +137,7 @@ class FlextTestsUtilitiesFixturesDSL:
 
         """
         if not trees_root:
-            msg = (
-                f"pytest ini {flext_tests.c.Tests.FIXTURE_TREES_INI} is not configured"
-            )
+            msg = f"pytest ini {c.Tests.FIXTURE_TREES_INI} is not configured"
             raise ValueError(msg)
         return rootpath / trees_root
 

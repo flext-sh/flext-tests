@@ -10,11 +10,11 @@ import socket
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
-import flext_infra
 from dotenv import dotenv_values
 from flext_cli import u
+from flext_infra import FlextInfraTestRunner
 
-import flext_tests
+from flext_tests import c
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -86,28 +86,25 @@ class FlextTestsUtilitiesEnvironment:
                 host = url.hostname
                 port = url.port
             except ValueError:
-                raise flext_infra.FlextInfraTestRunner.nodes.UsageError(msg) from None
+                raise FlextInfraTestRunner.nodes.UsageError(msg) from None
             if not url.scheme or not host:
-                raise flext_infra.FlextInfraTestRunner.nodes.UsageError(msg)
+                raise FlextInfraTestRunner.nodes.UsageError(msg)
             if port is None:
                 port = {
-                    "http": flext_tests.c.HTTP_PORT,
-                    "https": flext_tests.c.HTTPS_PORT,
-                    "ldap": flext_tests.c.LDAP_PORT,
-                    "ldaps": flext_tests.c.LDAPS_PORT,
+                    "http": c.HTTP_PORT,
+                    "https": c.HTTPS_PORT,
+                    "ldap": c.LDAP_PORT,
+                    "ldaps": c.LDAPS_PORT,
                 }.get(url.scheme)
-            if (
-                port is None
-                or not flext_tests.c.MIN_PORT <= port <= flext_tests.c.MAX_PORT
-            ):
-                raise flext_infra.FlextInfraTestRunner.nodes.UsageError(msg)
+            if port is None or not c.MIN_PORT <= port <= c.MAX_PORT:
+                raise FlextInfraTestRunner.nodes.UsageError(msg)
             endpoint = (host, port)
         if endpoint is None:
             return None
         try:
             with socket.create_connection(
                 endpoint,
-                timeout=flext_tests.c.Tests.CONNECTIVITY_PROBE_TIMEOUT_SECONDS,
+                timeout=c.Tests.CONNECTIVITY_PROBE_TIMEOUT_SECONDS,
             ):
                 pass
         except OSError:

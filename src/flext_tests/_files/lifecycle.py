@@ -14,14 +14,14 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import flext_tests
+from flext_tests import c
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from typing import Self
 
 
-class FlextTestsUtilitiesFilesLifecycle:
+class FlextTestsFilesLifecycle:
     """File-manager lifecycle: cleanup and base_dir resolution."""
 
     if TYPE_CHECKING:
@@ -57,9 +57,7 @@ class FlextTestsUtilitiesFilesLifecycle:
         while self._created_files:
             path = self._created_files[-1]
             if not path.is_symlink() and path.is_file():
-                path.chmod(
-                    flext_tests.c.Tests.PERMISSION_WRITABLE_FILE, follow_symlinks=False
-                )
+                path.chmod(c.Tests.PERMISSION_WRITABLE_FILE, follow_symlinks=False)
             path.unlink(missing_ok=True)
             self._created_files.pop()
         while self._created_dirs:
@@ -67,9 +65,7 @@ class FlextTestsUtilitiesFilesLifecycle:
             if path.is_symlink():
                 path.unlink()
             elif path.exists():
-                path.chmod(
-                    flext_tests.c.Tests.PERMISSION_WRITABLE_DIR, follow_symlinks=False
-                )
+                path.chmod(c.Tests.PERMISSION_WRITABLE_DIR, follow_symlinks=False)
                 shutil.rmtree(path)
             self._created_dirs.pop()
 
@@ -89,4 +85,4 @@ class FlextTestsUtilitiesFilesLifecycle:
         return temp_dir
 
 
-__all__: list[str] = ["FlextTestsUtilitiesFilesLifecycle"]
+__all__: list[str] = ["FlextTestsFilesLifecycle"]

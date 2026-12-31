@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     )
     from flext_tests._utilities.docker_state import FlextTestsUtilitiesDockerState
     from flext_tests._utilities.environment import FlextTestsUtilitiesEnvironment
-    from flext_tests._utilities.files import FlextTestsUtilitiesFiles
     from flext_tests._utilities.fixtures_dsl import FlextTestsUtilitiesFixturesDSL
     from flext_tests._utilities.governance import FlextTestsUtilitiesFlextGovernance
     from flext_tests._utilities.handler import FlextTestsUtilitiesFlextHandler
@@ -42,7 +41,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsUtilitiesDockerLifecycle": ".docker_lifecycle",
     "FlextTestsUtilitiesDockerState": ".docker_state",
     "FlextTestsUtilitiesEnvironment": ".environment",
-    "FlextTestsUtilitiesFiles": ".files",
     "FlextTestsUtilitiesFixturesDSL": ".fixtures_dsl",
     "FlextTestsUtilitiesFlextGovernance": ".governance",
     "FlextTestsUtilitiesFlextHandler": ".handler",
@@ -62,7 +60,6 @@ __all__ = (
     "FlextTestsUtilitiesDockerLifecycle",
     "FlextTestsUtilitiesDockerState",
     "FlextTestsUtilitiesEnvironment",
-    "FlextTestsUtilitiesFiles",
     "FlextTestsUtilitiesFixturesDSL",
     "FlextTestsUtilitiesFlextGovernance",
     "FlextTestsUtilitiesFlextHandler",
