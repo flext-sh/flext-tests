@@ -30,4 +30,4 @@ def main(argv: list[str] | None = None) -> Never:
     raise SystemExit(_cli.FlextTestsCliDocker.main(argv))
 
 
-__all__: tuple[str, ...] = ("FlextTestsCli",)
+__all__: tuple[str, ...] = ("FlextTestsCli", "main")

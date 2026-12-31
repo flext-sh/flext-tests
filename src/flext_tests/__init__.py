@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from flext_tests.api import FlextTests, api
     from flext_tests.base import FlextTestsServiceBase, s
     from flext_tests.case import FlextTestsCase
-    from flext_tests.cli import FlextTestsCli
+    from flext_tests.cli import FlextTestsCli, main
     from flext_tests.constants import FlextTestsConstants, c
     from flext_tests.docker import FlextTestsDocker, tk
     from flext_tests.domains import FlextTestsDomains, td
@@ -86,6 +86,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "h": "flext_cli",
     "install_local_packages": ".pytest_bootstrap",
     "m": ".models",
+    "main": ".cli",
     "p": ".protocols",
     "r": "flext_cli",
     "s": ".base",
@@ -135,6 +136,7 @@ __all__ = (
     "h",
     "install_local_packages",
     "m",
+    "main",
     "p",
     "r",
     "s",

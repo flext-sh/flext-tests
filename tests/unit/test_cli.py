@@ -8,8 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flext_tests.cli import main
-from tests import tm, u
+from tests import main, tm, u
 
 
 class TestsFlextTestsCli:
