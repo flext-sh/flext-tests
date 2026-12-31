@@ -53,3 +53,16 @@ class TestsFlextTestsCli:
         tm.that(exit_code, eq=1)
         tm.that(stderr, has="missing-target")
         tm.that(stderr, has="spec-target")
+
+    def test_failed_operation_names_the_target_and_the_reason(
+        self, tmp_path: Path
+    ) -> None:
+        """A failed verb exits 1 and says which target failed, and why."""
+        spec_path = tmp_path / "containers.yaml"
+        _ = tm.ok(
+            u.Cli.files_write_text(spec_path, "containers: {spec-target: {}}\n"),
+        )
+        for verb in ("ensure", "verify", "down"):
+            exit_code, _, stderr = self._run("docker", verb, "--spec", str(spec_path))
+            tm.that(exit_code, eq=1)
+            tm.that(stderr, has="spec-target: ")

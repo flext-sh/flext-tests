@@ -77,6 +77,11 @@ class FlextTestsCliDocker:
         return [target]
 
     @staticmethod
+    def _report_failure(target: str, reason: str | None) -> None:
+        """Write why one target failed to stderr."""
+        u.Cli.emit_raw(f"{target}: {reason}\n", error=True)
+
+    @staticmethod
     def _run_targets(
         path: Path,
         target: str | None,
@@ -99,7 +104,9 @@ class FlextTestsCliDocker:
                 target_config=FlextTestsDocker.canonical_target_config(config),
                 repository_root=Path.cwd(),
             )
-            if operation(manager).failure:
+            outcome = operation(manager)
+            if outcome.failure:
+                FlextTestsCliDocker._report_failure(name, outcome.error)
                 exit_code = 1
         return exit_code
 
@@ -136,6 +143,7 @@ class FlextTestsCliDocker:
         for name in FlextTestsCliDocker.resolve_targets(spec, target):
             config = spec.containers[name]
             if config.compose_file is None:
+                FlextTestsCliDocker._report_failure(name, "no compose_file declared")
                 exit_code = 1
                 continue
             manager = FlextTestsDocker(
@@ -144,6 +152,7 @@ class FlextTestsCliDocker:
             )
             stopped = manager.compose_down(str(config.compose_file))
             if stopped.failure:
+                FlextTestsCliDocker._report_failure(name, stopped.error)
                 exit_code = 1
                 continue
         return exit_code
