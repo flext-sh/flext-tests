@@ -10,9 +10,9 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-from flext_tests import FlextTestsSingerTargetContract
+from tests import FlextTestsSingerTargetContract
 
 if TYPE_CHECKING:
     from tests import t
@@ -78,7 +78,7 @@ class TestsFlextTestsSingerTargetContract:
     """The contract accepts an honest target and refuses a target that loses data."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "target", [_FileTarget, _FailingTarget]
     )
     def test_accepts_a_target_that_stores_or_fails(
@@ -88,12 +88,12 @@ class TestsFlextTestsSingerTargetContract:
         target().test_only_a_stored_record_moves_the_position(tmp_path)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         "target", [_LosingTarget, _FailingTargetWithPosition]
     )
     def test_refuses_a_target_that_moves_the_position_alone(
         target: type[FlextTestsSingerTargetContract], tmp_path: Path
     ) -> None:
         """A position without its record fails the contract."""
-        with flext_infra.FlextInfraTestRunner.nodes.raises(AssertionError):
+        with FlextInfraTestRunner.nodes.raises(AssertionError):
             target().test_only_a_stored_record_moves_the_position(tmp_path)

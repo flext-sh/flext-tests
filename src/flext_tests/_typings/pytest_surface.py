@@ -12,7 +12,6 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import pytest
-from xdist.workermanage import WorkerController as XdistWorkerController
 
 
 class FlextTestsTypesPytest:
@@ -36,7 +35,12 @@ class FlextTestsTypesPytest:
     type StashKey[V] = pytest.StashKey[V]
     type TempPathFactory = pytest.TempPathFactory
     type TestReport = pytest.TestReport
-    type WorkerController = XdistWorkerController
+    # What xdist hands ``pytest_testnodedown``: None (clean finish), a str (lost
+    # connection or keyboard interrupt), the execnet remote error or the captured
+    # ``ExceptionInfo`` of a crash (xdist workermanage.py and dsession.py).
+    type WorkerDownError = (
+        str | BaseException | pytest.ExceptionInfo[BaseException] | None
+    )
 
 
 __all__: list[str] = ["FlextTestsTypesPytest"]

@@ -15,14 +15,11 @@ from __future__ import annotations
 
 from typing import override
 
-import flext_infra
 import pytest
 from flext_core import FlextSettings
-from flext_infra import FlextInfraConstants, config, u as infra_u
+from flext_infra import FlextInfraConstants, FlextInfraTestRunner, config, u as infra_u
 
-import tests
-from flext_tests import FlextTestsServiceBase
-from tests import c, p, s, t
+from tests import FlextTestsServiceBase, c, m, p, s, t, tm, u
 
 
 class TestsFlextTestsServiceBase:
@@ -61,35 +58,33 @@ class TestsFlextTestsServiceBase:
         class _TestService(s[str]):
             """A consumer subclass of the public generic service alias."""
 
-        tests.tm.ok(s is FlextTestsServiceBase)
+        tm.ok(s is FlextTestsServiceBase)
         with _TestService.isolated_test_runtime() as service:
-            tests.tm.that(
+            tm.that(
                 isinstance(service.settings, _TestService.test_settings_type()),
                 eq=True,
             )
-            tests.tm.ok(service is _TestService.fetch_global())
+            tm.ok(service is _TestService.fetch_global())
 
     # ---- isolated_test_runtime(build=...) for port-bearing services --------
 
     @staticmethod
     def test_isolated_test_runtime_builds_port_service_with_real_adapter() -> None:
         """A port-bearing service is constructed explicitly with a real adapter."""
-        with tests.u.Tests.EchoService.isolated_test_runtime(
-            build=lambda: tests.u.Tests.EchoService(port=tests.u.Tests.MemoryEcho()),
+        with u.Tests.EchoService.isolated_test_runtime(
+            build=lambda: u.Tests.EchoService(port=u.Tests.MemoryEcho()),
         ) as service:
             result = service.run()
-            tests.tm.ok(result.success)
-            tests.tm.that(result.unwrap(), eq="HI")
-            tests.tm.that("port" in service.model_dump(), truth=False)
+            tm.ok(result.success)
+            tm.that(result.unwrap(), eq="HI")
+            tm.that("port" in service.model_dump(), truth=False)
 
     @staticmethod
     def test_isolated_test_runtime_without_build_still_needs_fetch_global() -> None:
         """Omitting ``build`` for a port-bearing service still fails validated."""
         with (
-            flext_infra.FlextInfraTestRunner.nodes.raises(
-                tests.m.ValidationError, match="port"
-            ),
-            tests.u.Tests.EchoService.isolated_test_runtime(),
+            FlextInfraTestRunner.nodes.raises(m.ValidationError, match="port"),
+            u.Tests.EchoService.isolated_test_runtime(),
         ):
             pytest.fail("unreachable: fetch_global() must raise ValidationError")
 
@@ -97,7 +92,7 @@ class TestsFlextTestsServiceBase:
     def test_isolated_test_runtime_without_build_resolves_a_port_free_service() -> None:
         """A port-free service keeps resolving through ``fetch_global()``."""
         with FlextTestsServiceBase.isolated_test_runtime() as service:
-            tests.tm.ok(service is FlextTestsServiceBase.fetch_global())
+            tm.ok(service is FlextTestsServiceBase.fetch_global())
 
     # ---- test_settings_type: raise, never fall back -------------------------
 
@@ -109,9 +104,9 @@ class TestsFlextTestsServiceBase:
             @classmethod
             @override
             def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
-                return tests.m.RuntimeBootstrapOptions(settings_type=None)
+                return m.RuntimeBootstrapOptions(settings_type=None)
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             TypeError, match="_MissingSettingsService"
         ):
             _MissingSettingsService.test_settings_type()
@@ -124,9 +119,9 @@ class TestsFlextTestsServiceBase:
             @classmethod
             @override
             def runtime_bootstrap_options(cls) -> p.RuntimeBootstrapOptions:
-                return tests.m.RuntimeBootstrapOptions(settings_type=FlextSettings)
+                return m.RuntimeBootstrapOptions(settings_type=FlextSettings)
 
-        with flext_infra.FlextInfraTestRunner.nodes.raises(
+        with FlextInfraTestRunner.nodes.raises(
             TypeError, match="_WrongSettingsService"
         ):
             _WrongSettingsService.test_settings_type()
@@ -154,13 +149,13 @@ class TestsFlextTestsServiceBase:
             (package_dir / "conftest.py").write_text(
                 conftest, encoding=c.DEFAULT_ENCODING
             )
-        return tests.u.Tests.pytest_subprocess(
+        return u.Tests.pytest_subprocess(
             pytester,
             *cls._consumer_options(),
             str(package_dir / "test_probe.py"),
         )
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_does_not_interpret_an_unrelated_service_export(
         self,
         pytester: t.Tests.Pytester,
@@ -177,7 +172,7 @@ class TestsFlextTestsServiceBase:
         )
         result.assert_outcomes(passed=1)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_does_not_require_a_package_service_export(
         self,
         pytester: t.Tests.Pytester,
@@ -192,7 +187,7 @@ class TestsFlextTestsServiceBase:
         )
         result.assert_outcomes(passed=1)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_uses_an_explicit_service_without_unrelated_facade_exports(
         self,
         pytester: t.Tests.Pytester,
@@ -211,7 +206,7 @@ class TestsFlextTestsServiceBase:
         )
         result.assert_outcomes(passed=1)
 
-    @flext_infra.FlextInfraTestRunner.nodes.mark.slow
+    @FlextInfraTestRunner.nodes.mark.slow
     def test_runtime_preserves_explicit_dependencies_and_resets_after_failure(
         self,
         pytester: t.Tests.Pytester,
@@ -249,7 +244,7 @@ class TestsFlextTestsServiceBase:
             ),
         )
         expected = {"passed": 1, "failed": 1}
-        tests.tm.that(
+        tm.that(
             result.parseoutcomes() == expected,
             truth=True,
             assertion_message=f"{result.stdout.str()}\n{result.stderr.str()}",

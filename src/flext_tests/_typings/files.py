@@ -10,19 +10,19 @@ from collections.abc import Mapping, Sequence
 
 from flext_core import p
 
-from flext_tests import _typings
+from flext_tests._typings import FlextTestsTypesBase
 
 
 class FlextTestsTypesFiles:
     type ReadContent = str | bytes | p.ConfigMap | Sequence[Sequence[str]]
     type FileContentStructured = (
-        Mapping[str, _typings.FlextTestsTypesBase.TestobjectSerializable] | p.BaseModel
+        Mapping[str, FlextTestsTypesBase.TestobjectSerializable] | p.BaseModel
     )
     type FileContentPlain = ReadContent | FileContentStructured
 
     type ParsedPair = tuple[
-        Mapping[str, _typings.FlextTestsTypesBase.TestobjectSerializable],
-        Mapping[str, _typings.FlextTestsTypesBase.TestobjectSerializable],
+        Mapping[str, FlextTestsTypesBase.TestobjectSerializable],
+        Mapping[str, FlextTestsTypesBase.TestobjectSerializable],
     ]
 
 

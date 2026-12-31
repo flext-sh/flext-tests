@@ -1,4 +1,4 @@
-"""Facade for FlextTestsUtilitiesFilesComparison.
+"""Facade for FlextTestsFilesComparison.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -11,11 +11,9 @@ from typing import TYPE_CHECKING
 from flext_cli import u
 from flext_core import r
 
-import flext_tests
-from flext_tests import _utilities
-from flext_tests._utilities._files._comparison import (
-    FlextTestsUtilitiesFilesComparisonParsing,
-)
+from flext_tests import c, m
+from flext_tests._files._comparison import FlextTestsFilesComparisonParsing
+from flext_tests._utilities import FlextTestsUtilitiesPayload
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -24,8 +22,8 @@ if TYPE_CHECKING:
     from flext_tests import p, t
 
 
-class FlextTestsUtilitiesFilesComparison(
-    FlextTestsUtilitiesFilesComparisonParsing,
+class FlextTestsFilesComparison(
+    FlextTestsFilesComparisonParsing,
 ):
     """Compose the comparison domain through its native MRO.
 
@@ -51,32 +49,26 @@ class FlextTestsUtilitiesFilesComparison(
             The resulting ``p.Result[bool]``.
 
         """
-        compare_options = (
-            options if options is not None else flext_tests.m.Tests.CompareOptions()
-        )
+        compare_options = options if options is not None else m.Tests.CompareOptions()
         try:
-            params = flext_tests.m.Tests.CompareParams.model_validate({
+            params = m.Tests.CompareParams.model_validate({
                 **compare_options.model_dump(),
                 "file1": file1,
                 "file2": file2,
             })
-        except flext_tests.c.EXC_BASIC_TYPE as exc:
+        except c.EXC_BASIC_TYPE as exc:
             return r[bool].fail(
                 f"Invalid parameters for file comparison: {exc}",
                 exception=exc,
             )
         if not params.file1.exists():
-            return r[bool].fail(
-                flext_tests.c.Tests.ERROR_FILE_NOT_FOUND.format(path=params.file1)
-            )
+            return r[bool].fail(c.Tests.ERROR_FILE_NOT_FOUND.format(path=params.file1))
         if not params.file2.exists():
-            return r[bool].fail(
-                flext_tests.c.Tests.ERROR_FILE_NOT_FOUND.format(path=params.file2)
-            )
+            return r[bool].fail(c.Tests.ERROR_FILE_NOT_FOUND.format(path=params.file2))
         try:
             result = self._compare_existing(params)
         except OSError as e:
-            result = r[bool].fail(flext_tests.c.Tests.ERROR_COMPARE.format(error=e))
+            result = r[bool].fail(c.Tests.ERROR_COMPARE.format(error=e))
         return result
 
     def _compare_existing(self, params: p.Tests.CompareParams) -> p.Result[bool]:
@@ -87,12 +79,8 @@ class FlextTestsUtilitiesFilesComparison(
 
         """
         if params.pattern is not None:
-            text1 = params.file1.read_text(
-                encoding=flext_tests.c.Tests.DEFAULT_ENCODING
-            )
-            text2 = params.file2.read_text(
-                encoding=flext_tests.c.Tests.DEFAULT_ENCODING
-            )
+            text1 = params.file1.read_text(encoding=c.Tests.DEFAULT_ENCODING)
+            text2 = params.file2.read_text(encoding=c.Tests.DEFAULT_ENCODING)
             return r[bool].ok(params.pattern in text1 and params.pattern in text2)
         match params.mode:
             case "size":
@@ -125,8 +113,8 @@ class FlextTestsUtilitiesFilesComparison(
             and fmt == u.Cli.files_detect_format_from_path(params.file2)
             and fmt
             in {
-                flext_tests.c.Tests.FILE_FORMAT_JSON,
-                flext_tests.c.Tests.FILE_FORMAT_YAML,
+                c.Tests.FILE_FORMAT_JSON,
+                c.Tests.FILE_FORMAT_YAML,
             }
         ):
             structured = self._parse_both(c1, c2, fmt)
@@ -157,14 +145,14 @@ class FlextTestsUtilitiesFilesComparison(
             set(params.exclude_keys) if params.exclude_keys is not None else None
         )
         left_result = u.transform(
-            _utilities.FlextTestsUtilitiesPayload.to_config_map(
+            FlextTestsUtilitiesPayload.to_config_map(
                 dict1,
             ),
             filter_keys=filter_keys_set,
             exclude_keys=exclude_keys_set,
         )
         right_result = u.transform(
-            _utilities.FlextTestsUtilitiesPayload.to_config_map(
+            FlextTestsUtilitiesPayload.to_config_map(
                 dict2,
             ),
             filter_keys=filter_keys_set,
@@ -192,4 +180,4 @@ class FlextTestsUtilitiesFilesComparison(
         return r[bool].ok(lines1 == lines2)
 
 
-__all__: list[str] = ["FlextTestsUtilitiesFilesComparison"]
+__all__: list[str] = ["FlextTestsFilesComparison"]

@@ -1,0 +1,14 @@
+# flext_tests.collection_plugin
+
+<!-- @flext-generated: full -->
+
+<!-- TOC START -->
+
+<!-- TOC END -->
+
+::: flext_tests.collection_plugin
+
+    options:
+      show_root_heading: true
+      show_root_full_path: false
+      show_source: false

@@ -10,20 +10,30 @@ import sys
 from importlib import import_module
 from importlib.metadata import distribution
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-import flext_infra
 import pytest
-from flext_infra import config
+from flext_infra import FlextInfraTestRunner, config
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 import flext_tests
-import tests
-from tests import c
-
-if TYPE_CHECKING:
-    from tests import t
+from tests import (
+    FlextTestsCase,
+    FlextTestsModels,
+    FlextTestsUtilities,
+    c,
+    d,
+    e,
+    h,
+    m,
+    r,
+    t,
+    tf,
+    tk,
+    tm,
+    u,
+    x,
+)
 
 
 class TestsFlextTestsPublicFacade:
@@ -41,8 +51,8 @@ class TestsFlextTestsPublicFacade:
         families, keeping both facades importable side by side.
 
         """
-        tests.tm.ok(flext_tests.FlextTestsModels in tests.m.__mro__)
-        tests.tm.ok(flext_tests.FlextTestsUtilities in tests.u.__mro__)
+        tm.ok(FlextTestsModels in m.__mro__)
+        tm.ok(FlextTestsUtilities in u.__mro__)
 
     @staticmethod
     def test_selected_enforcement_plugin_uses_its_declared_identity(
@@ -51,15 +61,13 @@ class TestsFlextTestsPublicFacade:
         """Test selected enforcement plugin uses its declared identity."""
         plugin = config.Infra.tooling.tools.pytest.enforcement_plugin
         root = Path(__file__).resolve().parents[2]
-        metadata = tests.u.build_project_metadata(
-            root, tests.u.read_project_document_cached(root)
-        )
+        metadata = u.build_project_metadata(root, u.read_project_document_cached(root))
         (entry,) = (
             entry
             for entry in distribution(metadata.project.name).entry_points
             if entry.group == "pytest11" and entry.name == plugin
         )
-        tests.tm.that(
+        tm.that(
             pytestconfig.pluginmanager.get_plugin(plugin) is entry.load(),
             eq=True,
         )
@@ -70,11 +78,9 @@ class TestsFlextTestsPublicFacade:
     ) -> None:
         """Declared pytest11 class hooks run without competing for root exports."""
         root = Path(__file__).resolve().parents[2]
-        metadata = tests.u.build_project_metadata(
-            root, tests.u.read_project_document_cached(root)
-        )
-        document = tests.tm.ok(tests.u.Cli.toml_read_json(root / c.PYPROJECT_FILENAME))
-        declared = tests.u.Cli.toml_mapping_path(
+        metadata = u.build_project_metadata(root, u.read_project_document_cached(root))
+        document = tm.ok(u.Cli.toml_read_json(root / c.PYPROJECT_FILENAME))
+        declared = u.Cli.toml_mapping_path(
             document,
             ("project", "entry-points", "pytest11"),
         )
@@ -85,23 +91,21 @@ class TestsFlextTestsPublicFacade:
             for entry in distribution(metadata.project.name).entry_points
             if entry.group == "pytest11"
         }
-        tests.tm.that(
-            {name: entry.value for name, entry in entries.items()}, eq=declared
-        )
+        tm.that({name: entry.value for name, entry in entries.items()}, eq=declared)
         configure = {
             hook.plugin_name: hook.plugin
             for hook in pytestconfig.hook.pytest_configure.get_hookimpls()
             if hook.plugin_name in entries
         }
-        tests.tm.ok(bool(configure))
+        tm.ok(bool(configure))
         for name, plugin in configure.items():
-            tests.tm.ok(plugin is entries[name].load())
-        tests.tm.fail("pytest_configure" in flext_tests.__all__)
+            tm.ok(plugin is entries[name].load())
+        tm.fail("pytest_configure" in flext_tests.__all__)
 
     @staticmethod
     def test_tests_constants_publish_the_pytest_surface() -> None:
         """c.Tests publishes the pytest constants from pytest itself."""
-        tests.tm.that(
+        tm.that(
             (
                 c.Tests.MARK is pytest.mark,
                 c.Tests.ExitCode is pytest.ExitCode,
@@ -114,11 +118,11 @@ class TestsFlextTestsPublicFacade:
     @staticmethod
     def test_tests_types_name_the_pytest_classes() -> None:
         """t.Tests resolves to the classes pytest itself exposes."""
-        tests.tm.that(
+        tm.that(
             (
-                tests.t.Tests.Config.__value__ is pytest.Config,
-                tests.t.Tests.Pytester.__value__ is pytest.Pytester,
-                tests.t.Tests.Session.__value__ is pytest.Session,
+                t.Tests.Config.__value__ is pytest.Config,
+                t.Tests.Pytester.__value__ is pytest.Pytester,
+                t.Tests.Session.__value__ is pytest.Session,
             ),
             eq=(True, True, True),
         )
@@ -127,20 +131,20 @@ class TestsFlextTestsPublicFacade:
     def test_consumer_facade_imports_without_container_lifecycle() -> None:
         """Test consumer facade imports without container lifecycle."""
         for name, exported in (
-            ("FlextTestsCase", flext_tests.FlextTestsCase),
-            ("d", tests.d),
-            ("e", tests.e),
-            ("h", tests.h),
-            ("r", tests.r),
-            ("tf", tests.tf),
-            ("tk", tests.tk),
-            ("tm", tests.tm),
-            ("x", tests.x),
+            ("FlextTestsCase", FlextTestsCase),
+            ("d", d),
+            ("e", e),
+            ("h", h),
+            ("r", r),
+            ("tf", tf),
+            ("tk", tk),
+            ("tm", tm),
+            ("x", x),
         ):
-            tests.tm.ok(exported is getattr(flext_tests, name))
+            tm.ok(exported is getattr(flext_tests, name))
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+    @FlextInfraTestRunner.nodes.mark.parametrize(
         ("module_name", "distribution_name"),
         [
             ("docker", "docker"),
@@ -157,15 +161,15 @@ class TestsFlextTestsPublicFacade:
     ) -> None:
         """Test facade runtime imports are direct unconditional dependencies."""
         root = Path(__file__).resolve().parents[2]
-        document = tests.u.read_project_document_cached(root)
-        metadata = tests.u.build_project_metadata(root, document)
+        document = u.read_project_document_cached(root)
+        metadata = u.build_project_metadata(root, document)
         requirements = {
             canonicalize_name(requirement.name): requirement
             for value in metadata.project.dependencies
             for requirement in (Requirement(value),)
         }
         name = canonicalize_name(distribution_name)
-        tests.tm.ok(name in requirements)
-        tests.tm.that(requirements[name].marker, eq=None)
+        tm.ok(name in requirements)
+        tm.that(requirements[name].marker, eq=None)
         import_module(module_name)
-        tests.tm.ok(module_name in sys.modules)
+        tm.ok(module_name in sys.modules)

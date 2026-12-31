@@ -10,8 +10,8 @@ from collections.abc import Sized
 from operator import ge, gt, le, lt
 from typing import TYPE_CHECKING
 
-import flext_tests
-from flext_tests import _utilities
+from flext_tests import c, m
+from flext_tests._utilities import FlextTestsUtilitiesPayload
 
 if TYPE_CHECKING:
     from flext_tests import p
@@ -32,9 +32,7 @@ class FlextTestsUtilitiesMatchersTypeguards:
 
         """
         native: float | str | None = (
-            value.decode(flext_tests.c.DEFAULT_ENCODING)
-            if isinstance(value, bytes)
-            else value
+            value.decode(c.DEFAULT_ENCODING) if isinstance(value, bytes) else value
         )
         if (
             guard.empty is not None
@@ -80,12 +78,10 @@ class FlextTestsUtilitiesMatchersTypeguards:
                 ``not matches``; or if ``not (isinstance(native, Sized))``.
 
         """
-        native = _utilities.FlextTestsUtilitiesPayload.to_match_value(
+        native = FlextTestsUtilitiesPayload.to_match_value(
             payload,
         )
-        message = params.msg or flext_tests.c.Tests.ERR_CONSTRAINTS_FAILED.format(
-            value=native
-        )
+        message = params.msg or c.Tests.ERR_CONSTRAINTS_FAILED.format(value=native)
         if params.none is not None and (native is None) is not params.none:
             raise AssertionError(message)
         scalar_criteria = (
@@ -98,7 +94,7 @@ class FlextTestsUtilitiesMatchersTypeguards:
             params.ends,
         )
         if any(value is not None for value in scalar_criteria):
-            guard = flext_tests.m.GuardCheckSpec(
+            guard = m.GuardCheckSpec(
                 gt=params.gt,
                 gte=params.gte,
                 lt=params.lt,
@@ -120,7 +116,7 @@ class FlextTestsUtilitiesMatchersTypeguards:
         ):
             raise AssertionError(
                 params.msg
-                or flext_tests.c.Tests.ERR_NOT_MATCHES.format(
+                or c.Tests.ERR_NOT_MATCHES.format(
                     text=native,
                     pattern=params.match.pattern,
                 ),
