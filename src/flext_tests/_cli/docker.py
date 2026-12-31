@@ -63,12 +63,17 @@ class FlextTestsCliDocker:
             The resulting ``list[str]``.
 
         Raises:
-            SystemExit: If ``target not in spec.containers``.
+            SystemExit: If ``target not in spec.containers``, with a message
+                naming the declared targets.
 
         """
         if target is None:
             return list(spec.containers)
         if target not in spec.containers:
+            flext_tests.u.Cli.emit_raw(
+                f"Unknown target {target!r}; declared: {sorted(spec.containers)}\n",
+                error=True,
+            )
             raise SystemExit(1)
         return [target]
 
@@ -162,7 +167,7 @@ class FlextTestsCliDocker:
             "Usage: flext-tests docker {ensure,verify,down} --spec <yaml> "
             "[--target <name>]\n"
         )
-        if args[:1] in (["--help"], ["-h"]):
+        if {"--help", "-h"}.intersection(args):
             flext_tests.u.Cli.emit_raw(usage)
             return 0
         minimum_args = 3  # docker <verb> --spec <path>
