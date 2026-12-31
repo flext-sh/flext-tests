@@ -18,7 +18,6 @@ src/flext_tests/
 ├── api.py base.py case.py  # FlextTests facade, FlextTestsServiceBase, FlextTestsCase
 ├── tmatchers.py            # public tm (matchers)
 ├── conftest_plugin.py enforcement_plugin.py  # pytest11 entry points
-├── collection_plugin.py _collection/  # plugin that the flext-infra runner activates
 ├── cli.py _cli_docker.py   # flext-tests console script
 ├── files.py domains.py docker.py _docker_surface.py
 ├── constants.py typings.py protocols.py models.py utilities.py

@@ -126,7 +126,7 @@ class TestsFlextTestsEnforcementPlugin:
     def test_flext_pytest11_entrypoint_load_defers_fixture_imports(
         pytester: t.Tests.Pytester,
     ) -> None:
-        """Cold entry-point discovery does not pre-import measured product code."""
+        """Cold entry-point discovery loads only the slow-budget dispatcher."""
         entries = TestsFlextTestsEnforcementPlugin._declared_pytest_entries()
         selected = tuple((entry.name, entry.value) for entry in entries)
         probe = (
@@ -141,10 +141,16 @@ class TestsFlextTestsEnforcementPlugin:
             "    if entries[name].value != target:\n"
             "        raise RuntimeError(f'entry target drift: {name}')\n"
             "    manager.register(entries[name].load(), name=name)\n"
+            "loaded = {name for name in sys.modules "
+            "if name.startswith('flext_tests._fixtures')}\n"
             "from flext_tests._fixtures._enforcement import (\n"
             "    FlextTestsEnforcementDispatcher as dispatcher,\n"
             ")\n"
             "expected = {'flext_tests._constants.validator', dispatcher.__module__}\n"
+            "eager = loaded - {'flext_tests._fixtures', "
+            "'flext_tests._fixtures._enforcement', dispatcher.__module__}\n"
+            "if eager:\n"
+            "    raise RuntimeError(f'eager fixtures: {eager}')\n"
             "if set(lazy.module_cache) != expected or any(\n"
             "    owner is not sys.modules[name]\n"
             "    for name, owner in lazy.module_cache.items()\n"
