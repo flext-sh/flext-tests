@@ -63,12 +63,17 @@ class FlextTestsCliDocker:
             The resulting ``list[str]``.
 
         Raises:
-            SystemExit: If ``target not in spec.containers``.
+            SystemExit: If ``target not in spec.containers``, with a message
+                naming the declared targets.
 
         """
         if target is None:
             return list(spec.containers)
         if target not in spec.containers:
+            flext_tests.u.Cli.emit_raw(
+                f"Unknown target {target!r}; declared: {sorted(spec.containers)}\n",
+                error=True,
+            )
             raise SystemExit(1)
         return [target]
 
@@ -158,8 +163,16 @@ class FlextTestsCliDocker:
             "verify": FlextTestsCliDocker.run_verify,
             "down": FlextTestsCliDocker.run_down,
         }
+        usage = (
+            "Usage: flext-tests docker {ensure,verify,down} --spec <yaml> "
+            "[--target <name>]\n"
+        )
+        if {"--help", "-h"}.intersection(args):
+            flext_tests.u.Cli.emit_raw(usage)
+            return 0
         minimum_args = 3  # docker <verb> --spec <path>
         if len(args) < minimum_args or args[0] != "docker" or args[1] not in verbs:
+            flext_tests.u.Cli.emit_raw(usage, error=True)
             return 2
         spec_path: Path | None = None
         target: str | None = None
@@ -173,8 +186,10 @@ class FlextTestsCliDocker:
                 target = rest[index + 1]
                 index += 2
             else:
+                flext_tests.u.Cli.emit_raw(usage, error=True)
                 return 2
         if spec_path is None:
+            flext_tests.u.Cli.emit_raw(usage, error=True)
             return 2
         return verbs[args[1]](spec_path, target)
 

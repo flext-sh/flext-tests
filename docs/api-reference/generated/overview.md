@@ -25,7 +25,7 @@
 - Alias exports: `s`, `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `x`
 - Public symbol exports: `FlextTestsVersion`, `FlextTestsConfig`,
   `FlextTestsConfigNamespace`, `config`, `FlextTestsSettings`, `settings`, `FlextTests`,
-  `FlextTestsServiceBase`, `FlextTestsCase`, `FlextTestsCli` (+17 more)
+  `FlextTestsServiceBase`, `FlextTestsCase`, `FlextTestsCli` (+18 more)
 - Exported module shortcuts: `api`
 - Generated module pages: `18`
 
