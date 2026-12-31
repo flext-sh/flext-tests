@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 import pytest
 from flext_infra import FlextInfraTestRunner, config
 
+from flext_tests import FlextTestsCollectionPlugin
 from tests import c, m, t, tm, u
 
 if TYPE_CHECKING:
@@ -126,9 +127,17 @@ class TestsFlextTestsEnforcementPlugin:
     def test_flext_pytest11_entrypoint_load_defers_fixture_imports(
         pytester: t.Tests.Pytester,
     ) -> None:
-        """Cold entry-point discovery loads only the slow-budget dispatcher."""
+        """The fixture entry points load only the slow-budget dispatcher.
+
+        The collection entry is left out: it loads the runner's manifest models,
+        and its own contract is in ``test_collection_plugin``.
+        """
         entries = TestsFlextTestsEnforcementPlugin._declared_pytest_entries()
-        selected = tuple((entry.name, entry.value) for entry in entries)
+        selected = tuple(
+            (entry.name, entry.value)
+            for entry in entries
+            if entry.module != FlextTestsCollectionPlugin.__module__
+        )
         probe = (
             "from importlib.metadata import entry_points\n"
             "import sys\n"

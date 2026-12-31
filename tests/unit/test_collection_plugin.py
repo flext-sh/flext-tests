@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from importlib.metadata import distribution
+
 import pytest
 from flext_infra import c, m
 
@@ -40,6 +42,15 @@ class TestsFlextTestsCollectionPlugin:
                 f"sys.exit(pytest.main({['-v', *options]!r},"
                 " plugins=[FlextTestsCollectionPlugin]))\n"
             )
+
+    @staticmethod
+    def test_this_distribution_declares_the_name_the_runner_activates() -> None:
+        """An install without flext-tests declares no entry it cannot load."""
+        (plugin,) = distribution("flext-tests").entry_points.select(
+            group=c.Infra.PYTEST_PLUGIN_ENTRY_POINT_GROUP,
+            name=c.Infra.PYTEST_COLLECTION_PLUGIN,
+        )
+        tm.that(plugin.load().pytest_addoption.__module__, eq=plugin.module)
 
     @pytest.mark.slow
     def test_requested_manifest_lists_the_collected_items(
