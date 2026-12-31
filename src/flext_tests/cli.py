@@ -6,6 +6,8 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+from typing import Never
+
 from flext_cli import FlextCli
 
 from flext_tests import _cli
@@ -15,14 +17,17 @@ class FlextTestsCli(FlextCli):
     """Flext-tests CLI facade — extends flext-cli CLI."""
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> Never:
     """Entry point: flext-tests docker <verb> --spec <yaml> [--target <name>].
+
+    Args:
+        argv: Arguments after the program name; ``sys.argv[1:]`` when omitted.
 
     Raises:
         SystemExit: Always.
 
     """
-    raise SystemExit(_cli.FlextTestsCliDocker.main())
+    raise SystemExit(_cli.FlextTestsCliDocker.main(argv))
 
 
 __all__: tuple[str, ...] = ("FlextTestsCli",)

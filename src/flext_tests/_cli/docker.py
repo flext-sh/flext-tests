@@ -158,8 +158,16 @@ class FlextTestsCliDocker:
             "verify": FlextTestsCliDocker.run_verify,
             "down": FlextTestsCliDocker.run_down,
         }
+        usage = (
+            "Usage: flext-tests docker {ensure,verify,down} --spec <yaml> "
+            "[--target <name>]\n"
+        )
+        if args[:1] in (["--help"], ["-h"]):
+            flext_tests.u.Cli.emit_raw(usage)
+            return 0
         minimum_args = 3  # docker <verb> --spec <path>
         if len(args) < minimum_args or args[0] != "docker" or args[1] not in verbs:
+            flext_tests.u.Cli.emit_raw(usage, error=True)
             return 2
         spec_path: Path | None = None
         target: str | None = None
@@ -173,8 +181,10 @@ class FlextTestsCliDocker:
                 target = rest[index + 1]
                 index += 2
             else:
+                flext_tests.u.Cli.emit_raw(usage, error=True)
                 return 2
         if spec_path is None:
+            flext_tests.u.Cli.emit_raw(usage, error=True)
             return 2
         return verbs[args[1]](spec_path, target)
 
