@@ -29,7 +29,7 @@ This section is generated from public exports and real docstrings.
 
 - Primary facades: `FlextTestsVersion`, `FlextTestsConfig`, `FlextTestsConfigNamespace`,
   `FlextTestsSettings`, `FlextTestsUtilitiesFixturesDSL`, `FlextTestsUtilitiesMatchers`
-  (+14 more)
-- Generated module pages: `18`
+  (+15 more)
+- Generated module pages: `19`
 
 Back to [project docs](../index.md).

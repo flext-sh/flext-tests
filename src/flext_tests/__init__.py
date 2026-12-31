@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from flext_tests.base import FlextTestsServiceBase, s
     from flext_tests.case import FlextTestsCase
     from flext_tests.cli import FlextTestsCli, main
+    from flext_tests.collection_plugin import FlextTestsCollectionPlugin
     from flext_tests.constants import FlextTestsConstants, c
     from flext_tests.docker import FlextTestsDocker, tk
     from flext_tests.domains import FlextTestsDomains, td
@@ -53,6 +54,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTests": ".api",
     "FlextTestsCase": ".case",
     "FlextTestsCli": ".cli",
+    "FlextTestsCollectionPlugin": ".collection_plugin",
     "FlextTestsConfig": "._config",
     "FlextTestsConfigNamespace": "._config",
     "FlextTestsConstants": ".constants",
@@ -103,6 +105,7 @@ __all__ = (
     "FlextTests",
     "FlextTestsCase",
     "FlextTestsCli",
+    "FlextTestsCollectionPlugin",
     "FlextTestsConfig",
     "FlextTestsConfigNamespace",
     "FlextTestsConstants",

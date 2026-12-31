@@ -12,6 +12,7 @@ These pages are generated from public modules and their docstrings.
 - [flext_tests.base](base.md)
 - [flext_tests.case](case.md)
 - [flext_tests.cli](cli.md)
+- [flext_tests.collection_plugin](collection_plugin.md)
 - [flext_tests.conftest_plugin](conftest_plugin.md)
 - [flext_tests.constants](constants.md)
 - [flext_tests.docker](docker.md)
