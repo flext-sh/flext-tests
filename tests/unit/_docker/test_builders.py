@@ -89,7 +89,7 @@ class TestsFlextTestsDockerBuilders:
             )
         )
         tm.that(output.outcome.raw_return_code, eq=c.Cli.EXIT_CODE_FAILURE)
-        tm.that(output.stderr, eq="")
+        tm.that(output.stderr, has="spec-target")
 
     @staticmethod
     @FlextInfraTestRunner.nodes.mark.parametrize(
