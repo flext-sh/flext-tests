@@ -72,8 +72,10 @@ class TestsFlextTestsCollectionConfigDependencies:
             ("rules/limits.yaml", "alpha: 7\n", "alpha: 8\n"),
             ("limits.toml", "alpha = 7\n", "alpha = 8\n"),
             ("limits.yml", "alpha: 7\n", "alpha: 8\n"),
+            ("limits.pyi", "alpha: int\n", "alpha: str\n"),
+            ("limits.json", '{"alpha": 7}\n', '{"alpha": 8}\n'),
         ],
-        ids=["nested-directory", "toml", "yml"],
+        ids=["nested-directory", "toml", "yml", "pyi", "json"],
     )
     def test_an_edited_config_file_selects_the_test_that_opened_it(
         self,
@@ -144,8 +146,21 @@ class TestsFlextTestsCollectionConfigDependencies:
                     "def alpha() -> int:\n    return config.alpha\n"
                 ),
             ),
+            (
+                (
+                    "import functools\n\n"
+                    "from receipt_sample import config\n\n"
+                    "@functools.lru_cache\n"
+                    "def alpha() -> int:\n    return config.alpha\n"
+                ),
+                (
+                    "from receipt_sample.threshold import alpha as kept\n\n"
+                    "@pytest.fixture\n"
+                    "def alpha() -> int:\n    return kept()\n"
+                ),
+            ),
         ],
-        ids=["cache", "cached-property", "session-fixture"],
+        ids=["cache", "cached-property", "session-fixture", "lru-cache"],
     )
     def test_a_kept_read_selects_every_test_that_used_the_value(
         self, pytester: t.Tests.Pytester, threshold: str, fixture: str
@@ -172,10 +187,6 @@ class TestsFlextTestsCollectionConfigDependencies:
             )
         )
         self._run(pytester).assert_outcomes(passed=2)
-        # Unchanged inputs select nothing: the reselection below is the edit's.
-        unchanged = self._run(pytester)
-        tm.that(unchanged.ret, eq=pytest.ExitCode.OK)
-        unchanged.assert_outcomes()
 
         (package / c.CONFIG_DIR_NAME / "sample.yaml").write_text(
             "alpha: 8\n", encoding=c.DEFAULT_ENCODING
@@ -183,7 +194,39 @@ class TestsFlextTestsCollectionConfigDependencies:
         result = self._run(pytester)
 
         tm.that(result.ret, eq=pytest.ExitCode.OK)
+        # A run without the first run's database would select both for no edit.
+        result.stdout.no_fnmatch_line("*testmon: new DB*")
         result.assert_outcomes(passed=2)
+
+    @pytest.mark.slow
+    def test_a_child_of_a_session_fixture_marks_only_its_first_test(
+        self, pytester: t.Tests.Pytester
+    ) -> None:
+        """One child process does not make every later test depend on all config."""
+        package = self._project(
+            pytester, {f"{c.CONFIG_DIR_NAME}/sample.yaml": "alpha: 7\n"}
+        )
+        pytester.makepyfile(
+            test_sample=(
+                "import subprocess\nimport sys\n\nimport pytest\n\n"
+                "@pytest.fixture(scope='session')\n"
+                "def started() -> None:\n"
+                "    subprocess.run([sys.executable, '-c', ''], check=True)\n\n"
+                "def test_starts_the_child(started: None) -> None:\n"
+                "    assert True\n\n"
+                "def test_uses_nothing() -> None:\n    assert True\n"
+            )
+        )
+        self._run(pytester).assert_outcomes(passed=2)
+
+        (package / c.CONFIG_DIR_NAME / "sample.yaml").write_text(
+            "alpha: 8\n", encoding=c.DEFAULT_ENCODING
+        )
+        result = self._run(pytester)
+
+        tm.that(result.ret, eq=pytest.ExitCode.OK)
+        result.assert_outcomes(passed=1, deselected=1)
+        result.stdout.fnmatch_lines(["*test_starts_the_child PASSED*"])
 
     @pytest.mark.slow
     def test_a_config_file_without_a_suffix_does_not_break_the_run(
@@ -204,3 +247,9 @@ class TestsFlextTestsCollectionConfigDependencies:
 
         tm.that(result.ret, eq=pytest.ExitCode.OK)
         result.assert_outcomes(passed=1)
+
+        (package / c.CONFIG_DIR_NAME / "NOTICE").write_text(
+            "changed\n", encoding=c.DEFAULT_ENCODING
+        )
+        # Testmon drops the whole unchanged module before it collects its test.
+        self._run(pytester).stdout.fnmatch_lines(["*no tests ran*"])

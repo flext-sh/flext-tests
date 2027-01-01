@@ -6,8 +6,9 @@ test again when that file's content changes. This recorder names config in
 that batch, so an edited YAML selects only the tests that consume it instead
 of the whole inventory:
 
-- a file of the project's config trees, at any depth, with any suffix, opened
-  while a test runs is a dependency of that test (the ``open`` audit event);
+- a file of the project's config trees, at any depth, opened while a test runs
+  is a dependency of that test (the ``open`` audit event); ``.py`` and ``.pyc``
+  files and files without a suffix are not recorded;
 - a read whose value the process keeps is also a dependency of every test that
   runs later, which may use it without reading: a fixture wider than function
   scope, and a function decorated with ``functools.cache``, ``lru_cache`` or
@@ -26,6 +27,9 @@ of the whole inventory:
 - a reload of the singleton between tests is no read of a test, unless it fails;
 - a child process outside the declared config-insensitive programs reads
   config Testmon cannot observe, so its test depends on every config file.
+  Only the test that starts it, or the modules importing then: a child that a
+  wide-scoped fixture or a cached function starts is not carried to the later
+  tests that use its result.
 
 A read during module-level code (an import, a class body, a parametrize
 argument) belongs to every module on that import stack: Testmon already ties
@@ -156,12 +160,13 @@ class FlextTestsConfigDependencies:
             package_dir = None if layout is None else layout.package_dir
             for directory in (root, *(() if package_dir is None else (package_dir,))):
                 for source in sorted((directory / c.CONFIG_DIR_NAME).rglob("*")):
-                    # Testmon already follows the Python modules it covers.
-                    # It also cannot fingerprint a path without a suffix.
+                    # Testmon already follows the Python modules it covers, and
+                    # bytecode is rewritten by each compile. It also cannot
+                    # fingerprint a path without a suffix.
                     if (
                         source.is_file()
                         and source.suffix
-                        and not source.suffix.startswith(".py")
+                        and source.suffix not in {".py", ".pyc"}
                     ):
                         self.sources[os.path.realpath(source)] = self.relative(source)
             self.source_suffixes = frozenset(
@@ -592,14 +597,16 @@ class FlextTestsConfigDependencies:
                 self.reloading.update(dependencies)
                 return
             modules, kept = self._stack(
-                seek_kept=not self.common.issuperset(dependencies)
+                seek_kept=not spawn and not self.common.issuperset(dependencies)
             )
             for module in modules:
                 self.by_module.setdefault(module, set()).update(dependencies)
             if self.current is not None:
                 self.by_test.setdefault(self.current, set()).update(dependencies)
-            outside = self.current is None and not modules and not spawn
-            if kept or self.shared_fixture or outside:
+            # A child process names every config file: shared with later tests,
+            # one session fixture that starts one would select the whole suite.
+            outside = self.current is None and not modules
+            if not spawn and (kept or self.shared_fixture or outside):
                 self.common.update(dependencies)
 
         @staticmethod
