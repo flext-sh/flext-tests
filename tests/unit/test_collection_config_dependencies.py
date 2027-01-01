@@ -159,8 +159,31 @@ class TestsFlextTestsCollectionConfigDependencies:
                     "def alpha() -> int:\n    return kept()\n"
                 ),
             ),
+            (
+                (
+                    "import functools\nfrom pathlib import Path\n\n"
+                    "class Threshold:\n"
+                    "    @staticmethod\n"
+                    "    @functools.cache\n"
+                    "    def read(name: str) -> str:\n"
+                    f"        folder = Path(__file__).parent / '{c.CONFIG_DIR_NAME}'\n"
+                    "        return (folder / name).read_text(encoding='utf-8')\n\n"
+                    "    warm = read('other.txt')\n"
+                ),
+                (
+                    "from receipt_sample.threshold import Threshold\n\n"
+                    "@pytest.fixture\n"
+                    "def alpha() -> str:\n    return Threshold.read('sample.yaml')\n"
+                ),
+            ),
         ],
-        ids=["cache", "cached-property", "session-fixture", "lru-cache"],
+        ids=[
+            "cache",
+            "cached-property",
+            "session-fixture",
+            "lru-cache",
+            "first-call-in-the-class-body",
+        ],
     )
     def test_a_kept_read_selects_every_test_that_used_the_value(
         self, pytester: t.Tests.Pytester, threshold: str, fixture: str
@@ -170,6 +193,7 @@ class TestsFlextTestsCollectionConfigDependencies:
             pytester,
             {
                 f"{c.CONFIG_DIR_NAME}/sample.yaml": "alpha: 7\n",
+                f"{c.CONFIG_DIR_NAME}/other.txt": "text\n",
                 c.Infra.INIT_PY: "from receipt_sample.owner import config\n",
                 "owner.py": (
                     "from flext_core import FlextConfig\n\n"

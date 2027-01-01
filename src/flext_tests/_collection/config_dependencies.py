@@ -14,7 +14,8 @@ of the whole inventory:
   scope, and a function decorated with ``functools.cache``, ``lru_cache`` or
   ``cached_property`` that a module or class names. Not seen: a cache built by a
   call, on a nested or lambda function or on a ``__private`` method, one under a
-  further decorator, and a memo written by hand;
+  further decorator, a memo written by hand, and a value a class body warms,
+  which stays with the importing modules;
 - a typed config leaf (``root.namespace.file.section``) read from the project
   package's ``config`` singleton is a dependency on that leaf's receipt, a
   one-line digest of its value that the controller refreshes at session
@@ -658,9 +659,14 @@ class FlextTestsConfigDependencies:
                 if seek_kept and not kept:
                     # Code objects compare equal across files: key by place.
                     place = (code.co_filename, code.co_firstlineno, code.co_qualname)
-                    if place not in self.keeps_result:
+                    # A class body calls its methods before the class has a name:
+                    # memoize only what the module can already resolve.
+                    if (
+                        place not in self.keeps_result
+                        and code.co_qualname.split(".")[0] in frame.f_globals
+                    ):
                         self.keeps_result[place] = self._keeps(code, frame.f_globals)
-                    kept = self.keeps_result[place]
+                    kept = self.keeps_result.get(place, False)
                 frame = frame.f_back
             return tuple(modules), kept
 
