@@ -6,8 +6,15 @@ test again when that file's content changes. This recorder names config in
 that batch, so an edited YAML selects only the tests that consume it instead
 of the whole inventory:
 
-- a project ``config/*.yaml`` file opened while a test runs is a dependency of
-  that test (the ``open`` audit event);
+- a file of the project's config trees, at any depth, opened while a test runs
+  is a dependency of that test (the ``open`` audit event); ``.py`` and ``.pyc``
+  files and files without a suffix are not recorded;
+- a read whose value the process keeps is also a dependency of every test that
+  runs later, which may use it without reading: a fixture wider than function
+  scope, and a function decorated with ``functools.cache``, ``lru_cache`` or
+  ``cached_property`` that a module or class names. Not seen: a cache built by a
+  call, on a nested or lambda function or on a ``__private`` method, one under a
+  further decorator, and a memo written by hand;
 - a typed config leaf (``root.namespace.file.section``) read from the project
   package's ``config`` singleton is a dependency on that leaf's receipt, a
   one-line digest of its value that the controller refreshes at session
@@ -20,6 +27,9 @@ of the whole inventory:
 - a reload of the singleton between tests is no read of a test, unless it fails;
 - a child process outside the declared config-insensitive programs reads
   config Testmon cannot observe, so its test depends on every config file.
+  Only the test that starts it, or the modules importing then: a child that a
+  wide-scoped fixture or a cached function starts is not carried to the later
+  tests that use its result.
 
 A read during module-level code (an import, a class body, a parametrize
 argument) belongs to every module on that import stack: Testmon already ties
@@ -38,11 +48,13 @@ import json
 import os
 import sys
 import sysconfig
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Generator, Mapping, MutableMapping
+from functools import cached_property
 from hashlib import sha256
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
+from types import CodeType
 
 import pytest
 from flext_core import FlextConfig
@@ -116,7 +128,10 @@ class FlextTestsConfigDependencies:
                 if key.endswith("lib")
             )
             self.sources: dict[str, str] = {}
+            self.source_suffixes: frozenset[str] = frozenset()
+            self.keeps_result: dict[tuple[str, int, str], bool] = {}
             self.current: str | None = None
+            self.shared_fixture = False
             self.armed = False
             self.by_test: dict[str, set[str]] = {}
             self.by_module: dict[str, set[str]] = {}
@@ -144,8 +159,19 @@ class FlextTestsConfigDependencies:
             layout = u.Infra.layout(root)
             package_dir = None if layout is None else layout.package_dir
             for directory in (root, *(() if package_dir is None else (package_dir,))):
-                for source in sorted((directory / c.CONFIG_DIR_NAME).glob("*.yaml")):
-                    self.sources[os.path.realpath(source)] = self.relative(source)
+                for source in sorted((directory / c.CONFIG_DIR_NAME).rglob("*")):
+                    # Testmon already follows the Python modules it covers, and
+                    # bytecode is rewritten by each compile. It also cannot
+                    # fingerprint a path without a suffix.
+                    if (
+                        source.is_file()
+                        and source.suffix
+                        and source.suffix not in {".py", ".pyc"}
+                    ):
+                        self.sources[os.path.realpath(source)] = self.relative(source)
+            self.source_suffixes = frozenset(
+                Path(source).suffix for source in self.sources
+            )
             if package_dir is not None and find_spec(package_dir.name) is not None:
                 singleton = getattr(import_module(package_dir.name), "config", None)
                 if isinstance(singleton, type) and issubclass(singleton, FlextConfig):
@@ -570,31 +596,73 @@ class FlextTestsConfigDependencies:
             if self.reloading is not None:
                 self.reloading.update(dependencies)
                 return
-            modules = self.import_stack()
+            modules, kept = self._stack(
+                seek_kept=not spawn and not self.common.issuperset(dependencies)
+            )
             for module in modules:
                 self.by_module.setdefault(module, set()).update(dependencies)
             if self.current is not None:
                 self.by_test.setdefault(self.current, set()).update(dependencies)
-            elif not modules and not spawn:
+            # A child process names every config file: shared with later tests,
+            # one session fixture that starts one would select the whole suite.
+            outside = self.current is None and not modules
+            if not spawn and (kept or self.shared_fixture or outside):
                 self.common.update(dependencies)
 
-        def import_stack(self) -> tuple[str, ...]:
-            """Return the project modules whose top-level code is executing.
+        @staticmethod
+        def _keeps(code: CodeType, namespace: Mapping[str, object]) -> bool:
+            """Whether the object that ``code`` is named by keeps its result.
+
+            The lookup is static: it runs no descriptor and no observer.
 
             Returns:
-                The rootdir-relative files of every executing ``<module>`` frame.
+                True for a cache wrapper or ``cached_property`` of ``code``.
+
+            """
+            head, *names = code.co_qualname.split(".")
+            owner = namespace.get(head)
+            for name in names:
+                owner = inspect.getattr_static(owner, name, None)
+            if isinstance(owner, (classmethod, staticmethod)):
+                owner = owner.__func__
+            elif isinstance(owner, property):
+                owner = owner.fget
+            if isinstance(owner, cached_property):
+                return getattr(owner.func, "__code__", None) is code
+            wrapped = inspect.getattr_static(owner, "__wrapped__", None)
+            return (
+                inspect.getattr_static(owner, "cache_info", None) is not None
+                and getattr(wrapped, "__code__", None) is code
+            )
+
+        def _stack(self, *, seek_kept: bool) -> tuple[tuple[str, ...], bool]:
+            """Walk the executing frames once.
+
+            Args:
+                seek_kept: Also look for a function that keeps its result.
+
+            Returns:
+                The rootdir-relative files of every executing ``<module>``
+                frame of the project, and whether a kept function was found.
 
             """
             frame = inspect.currentframe()
             modules: list[str] = []
+            kept = False
             while frame is not None:
                 code = frame.f_code
                 if code.co_name == "<module>":
                     module = self.module_file(code.co_filename)
                     if module is not None:
                         modules.append(module)
+                if seek_kept and not kept:
+                    # Code objects compare equal across files: key by place.
+                    place = (code.co_filename, code.co_firstlineno, code.co_qualname)
+                    if place not in self.keeps_result:
+                        self.keeps_result[place] = self._keeps(code, frame.f_globals)
+                    kept = self.keeps_result[place]
                 frame = frame.f_back
-            return tuple(modules)
+            return tuple(modules), kept
 
         def module_file(self, filename: str) -> str | None:
             """Return a project source file's Testmon name, or None outside it.
@@ -621,7 +689,7 @@ class FlextTestsConfigDependencies:
                 target = arguments[0]
                 if isinstance(target, (str, bytes, os.PathLike)):
                     name = os.fsdecode(target)
-                    if name.endswith(".yaml"):
+                    if Path(name).suffix in self.source_suffixes:
                         source = self.sources.get(os.path.realpath(name))
                         if source is not None:
                             self.record(frozenset({source}))
@@ -649,6 +717,26 @@ class FlextTestsConfigDependencies:
             if isinstance(executable, (str, bytes, os.PathLike)):
                 return Path(os.fsdecode(executable)).name
             return ""
+
+        @pytest.hookimpl(wrapper=True)
+        def pytest_fixture_setup(
+            self, fixturedef: pytest.FixtureDef[object]
+        ) -> Generator[None, object, object]:
+            """Share what a wider-scoped fixture reads: pytest keeps its value.
+
+            Returns:
+                The fixture value pytest computed.
+
+            Yields:
+                Control to pytest while it computes the fixture.
+
+            """
+            outer = self.shared_fixture
+            self.shared_fixture = outer or fixturedef.scope != "function"
+            try:
+                return (yield)
+            finally:
+                self.shared_fixture = outer
 
         def pytest_runtest_logstart(self, nodeid: str) -> None:
             """Attribute reads from setup through teardown to the running test."""
