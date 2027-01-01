@@ -3,8 +3,8 @@
 The installed ``pytest11`` entry point targets ``FlextTestsConftestPlugin``
 directly and registers its static hooks before configuration. Shared fixtures
 register automatically; projects do not copy plugin wiring.
-The same plugin applies config-owned slow budgets independently of static
-enforcement activation.
+The same plugin applies config-owned slow budgets independently of the
+timing plugin, which consumers may disable by name.
 ``session_runtime`` lazily provisions one
 physical locked consumer per worker, with exclusive, isolated case leases.
 Markdown code blocks are executed by pytest-markdown-docs; there is no local
@@ -88,10 +88,10 @@ class FlextTestsConftestPlugin:
             manager.register(capability(), capability.__module__)
 
 
-# The optional static-enforcement adapter owns its own hooks and options;
-# shared timing belongs to this always-loaded plugin. The plugin class registers
-# each canonical fixture owner instance during ``pytest_configure``. It must not
-# expose ``pytest_plugins``: pytest
+# The optional timing adapter owns the duration and near-limit hooks; the
+# shared slow budget also belongs to this always-loaded plugin. The plugin
+# class registers each canonical fixture owner instance during
+# ``pytest_configure``. It must not expose ``pytest_plugins``: pytest
 # processes that declaration while loading the ``pytest11`` entry point,
 # before pytest-cov starts measuring the product package.
 

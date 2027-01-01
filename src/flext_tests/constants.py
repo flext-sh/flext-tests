@@ -19,6 +19,7 @@ from flext_tests._constants import (
     FlextTestsConstantsFiles,
     FlextTestsConstantsMatcher,
     FlextTestsConstantsNamespace,
+    FlextTestsConstantsPytest,
     FlextTestsConstantsValidator,
 )
 
@@ -40,6 +41,7 @@ class FlextTestsConstants(FlextCliConstants):
         FlextTestsConstantsMatcher,
         FlextTestsConstantsNamespace,
         FlextTestsConstantsValidator,
+        FlextTestsConstantsPytest,
     ):
         """Test-specific constants namespace.
 

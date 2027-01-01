@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 class FlextTestsDockerSurface(ABC):
     """Public Docker verbs and the operations their concrete owner supplies."""
 
+    target_config: p.Tests.ContainerConfig | None
+
     @abstractmethod
     def _compose_path(self, _compose_file: str, /) -> Path:
         """Resolve the declared compose file."""
@@ -51,9 +53,18 @@ class FlextTestsDockerSurface(ABC):
 
         """
         compose_path = self._compose_path(compose_file)
+        # Only the target's own file names the target's project; any other
+        # file names its own, so it never removes the target and its volumes.
+        target = self.target_config
+        if (
+            target is None
+            or target.compose_file is None
+            or target.compose_file.resolve() != compose_path.resolve()
+        ):
+            target = flext_tests.m.Tests.ContainerConfig(compose_file=compose_path)
         return self._compose_down(
             compose_path,
-            flext_tests.u.Tests.docker_compose_project(compose_path),
+            flext_tests.u.Tests.docker_compose_project(target),
         )
 
     def fetch_container_info(

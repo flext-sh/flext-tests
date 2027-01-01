@@ -47,14 +47,6 @@ class FlextTestsModelsDocker:
                 ),
             ),
         ] = None
-        force_recreate: Annotated[
-            bool,
-            m.Field(description="Whether execute should recreate the target stack."),
-        ] = False
-        fingerprint_inputs: Annotated[
-            tuple[Path, ...],
-            m.Field(description="Files hashed with the compose file into the seal."),
-        ] = ()
         startup_timeout: Annotated[
             int,
             m.Field(
@@ -64,7 +56,12 @@ class FlextTestsModelsDocker:
         ] = 30
         project_name: Annotated[
             str | None,
-            m.Field(description="Compose project; the compose file stem when absent."),
+            m.Field(
+                description=(
+                    "Compose project, normalized; when absent, derived from the "
+                    "container, then service, then compose file name."
+                ),
+            ),
         ] = None
         secret_keys: Annotated[
             tuple[str, ...],

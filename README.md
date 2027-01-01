@@ -58,7 +58,7 @@ required validation.
   classes listed under Module Map above.
 - Public extensions exposed by this project: `FlextTestsVersion`, `FlextTestsConfig`,
   `FlextTestsConfigNamespace`, `FlextTestsSettings`, `FlextTests`,
-  `FlextTestsServiceBase` (+13 more).
+  `FlextTestsServiceBase` (+14 more).
 - Library abstraction boundaries: see the project `AGENTS.md` and the referenced parent
   architecture rules.
 
@@ -67,6 +67,7 @@ required validation.
 Consult `make help` for the current command surface. Local agents use `ai-hub run --
 COMMAND`, for example `ai-hub run -- make lints`. Keep bootstrap, internal recipes,
 hooks and CI direct. `make setup` installs the committed frozen locks; only `make upg`
+<<<<<<< HEAD
 resolves updates and writes locks. Ordinary validation uses `make check` (primary by
 default) and incremental `make tests`. Request `make check-full` and `make tests-full`
 on demand or when the active acceptance requires complete evidence. Both check forms
@@ -76,6 +77,17 @@ commit hooks, complete checking adds projection and documentation validation.
 Environment setup delegates tool provisioning to Mise and project/workspace installation
 to native uv declarations and locks. Python runs the installed project; no custom Python
 bootstrap or lock parser precedes installation.
+=======
+resolves updates and writes locks. After source changes, run `make gen` to regenerate
+managed files and lazy exports, then `make lints` and incremental `make tests`. Commit
+hooks and CI own `make check`. Run `make check-full` and `make tests-full` only on
+explicit operator request. Both check forms converge generation, repairs and formatting
+locally before verifying their selected phase. In CI and commit hooks, checking runs
+without repairs or publication. Outside commit hooks, complete checking adds projection
+and documentation validation. Environment setup delegates tool provisioning to Mise and
+project/workspace installation to native uv declarations and locks. Python runs the
+installed project; no custom Python bootstrap or lock parser precedes installation.
+>>>>>>> origin/0.12.0-dev
 
 See [`/flext/AGENTS.md`](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md)
 for the build, test, and Python quality gates.

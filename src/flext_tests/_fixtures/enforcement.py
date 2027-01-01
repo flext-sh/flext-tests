@@ -6,22 +6,10 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from flext_tests._fixtures._enforcement import (
-    FlextTestsEnforcementBuilder,
-    FlextTestsEnforcementDispatcher,
-    FlextTestsEnforcementItem,
-    FlextTestsEnforcementValidators,
-    FlextTestsFixturesEnforcementCollector,
-)
+from flext_tests._fixtures._enforcement import FlextTestsEnforcementDispatcher
 
 
-class FlextTestsFixturesEnforcement(
-    FlextTestsEnforcementBuilder,
-    FlextTestsEnforcementDispatcher,
-    FlextTestsEnforcementItem,
-    FlextTestsEnforcementValidators,
-    FlextTestsFixturesEnforcementCollector,
-):
+class FlextTestsFixturesEnforcement(FlextTestsEnforcementDispatcher):
     """Facade for enforcement."""
 
 

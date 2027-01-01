@@ -157,11 +157,14 @@ class FlextTestsConstantsDocker:
     # ``secret_keys`` are creation variables the compose file declares without
     # a value: the lifecycle generates them once per container and reads them
     # back from it (FlextTestsDocker.fetch_container_environment).
+    # ``project_name`` keeps the project that already owns each container's
+    # named volumes, so existing data stays attached.
     SHARED_CONTAINERS: ClassVar[
         Mapping[str, Mapping[str, int | str | tuple[str, ...]]]
     ] = MappingProxyType({
         "flext-openldap-test": MappingProxyType({
             "compose_file": "docker/docker-compose.openldap.yml",
+            "project_name": "docker-compose-openldap",
             "service": "openldap",
             "port": 389,
             "host": "localhost",
@@ -173,6 +176,7 @@ class FlextTestsConstantsDocker:
         }),
         "flext-oracle-db-test": MappingProxyType({
             "compose_file": "docker/docker-compose.oracle-db.yml",
+            "project_name": "docker-compose-oracle-db",
             "service": "oracle-db",
             "port": 1521,
             "host": "localhost",

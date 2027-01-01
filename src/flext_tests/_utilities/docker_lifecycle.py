@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import os
+import re
 import secrets
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
@@ -26,20 +27,34 @@ class FlextTestsUtilitiesDockerLifecycle:
     """Pure lifecycle rules over what Docker reports and what the host recorded."""
 
     @staticmethod
-    def docker_compose_project(compose_file: Path) -> str:
-        """Derive one compose project per compose file.
+    def docker_compose_project(target: p.Tests.ContainerConfig) -> str:
+        """Derive the compose project of one declared target.
 
-        Compose derives the project from the directory when none is given, so
-        every file under a shared ``docker/`` directory would land in one
-        project, and ``remove_orphans`` would delete a sibling suite's
-        containers. Binding each file to its own project keeps
-        ``remove_orphans`` scoped to the services that file declares.
+        An explicit ``project_name`` wins; otherwise the declared container,
+        then service, names it, and only a target declaring none falls back to
+        its file name. Every source is normalized to Compose's project
+        characters. Compose itself names a project after the directory, and a
+        file-name project puts every consumer's ``docker-compose.yml`` in one
+        project, where ``remove_orphans`` deletes another consumer's container.
+        A project per declared name keeps each consumer apart.
 
         Returns:
-            The resulting ``str``.
+            A valid compose project name.
+
+        Raises:
+            ValueError: If the target declares no usable name.
 
         """
-        return compose_file.stem.replace(".", "-").replace("_", "-")
+        declared = target.project_name or target.container_name or target.service
+        if not declared:
+            if target.compose_file is None:
+                raise ValueError(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+            declared = target.compose_file.stem
+        # Compose accepts only [a-z0-9_-], starting with a letter or digit.
+        normalized = re.sub(r"[^a-z0-9_-]", "-", declared.lower()).lstrip("_-")
+        if not normalized:
+            raise ValueError(c.Tests.ERR_DOCKER_TARGET_NOT_INSPECTABLE)
+        return normalized
 
     @staticmethod
     def resolve_host_port(

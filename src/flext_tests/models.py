@@ -20,7 +20,6 @@ from flext_tests._models import (
     FlextTestsModelsMatchers,
     FlextTestsModelsNamespace,
     FlextTestsModelsSpec,
-    FlextTestsModelsValidator,
 )
 
 
@@ -35,7 +34,6 @@ class FlextTestsModels(FlextCliModels):
         FlextTestsModelsMatchers,
         FlextTestsModelsNamespace,
         FlextTestsModelsSpec,
-        FlextTestsModelsValidator,
     ):
         """Test-specific models namespace."""
 

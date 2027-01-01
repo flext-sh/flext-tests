@@ -12,37 +12,14 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_tests._fixtures._enforcement.build import FlextTestsEnforcementBuilder
-    from flext_tests._fixtures._enforcement.collector import (
-        FlextTestsFixturesEnforcementCollector,
-    )
     from flext_tests._fixtures._enforcement.dispatcher import (
         FlextTestsEnforcementDispatcher,
-    )
-    from flext_tests._fixtures._enforcement.error import (
-        FlextTestsFixturesEnforcementError,
-    )
-    from flext_tests._fixtures._enforcement.items import FlextTestsEnforcementItem
-    from flext_tests._fixtures._enforcement.validators import (
-        FlextTestsEnforcementValidators,
     )
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTestsEnforcementBuilder": ".build",
     "FlextTestsEnforcementDispatcher": ".dispatcher",
-    "FlextTestsEnforcementItem": ".items",
-    "FlextTestsEnforcementValidators": ".validators",
-    "FlextTestsFixturesEnforcementCollector": ".collector",
-    "FlextTestsFixturesEnforcementError": ".error",
 }
-__all__ = (
-    "FlextTestsEnforcementBuilder",
-    "FlextTestsEnforcementDispatcher",
-    "FlextTestsEnforcementItem",
-    "FlextTestsEnforcementValidators",
-    "FlextTestsFixturesEnforcementCollector",
-    "FlextTestsFixturesEnforcementError",
-)
+__all__ = ("FlextTestsEnforcementDispatcher",)
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

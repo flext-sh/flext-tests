@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from flext_tests.models import FlextTestsModels, m
     from flext_tests.protocols import FlextTestsProtocols, p
     from flext_tests.pytest_bootstrap import install_local_packages
+    from flext_tests.singer_target import FlextTestsSingerTargetContract
     from flext_tests.tmatchers import FlextTestsUtilitiesMatchers, tm
     from flext_tests.typings import FlextTestsTypes, t
     from flext_tests.utilities import (
@@ -63,6 +64,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTestsProtocols": ".protocols",
     "FlextTestsServiceBase": ".base",
     "FlextTestsSettings": "._settings",
+    "FlextTestsSingerTargetContract": ".singer_target",
     "FlextTestsTypes": ".typings",
     "FlextTestsUtilities": ".utilities",
     "FlextTestsUtilitiesFixturesDSL": ".utilities",
@@ -111,6 +113,7 @@ __all__ = (
     "FlextTestsProtocols",
     "FlextTestsServiceBase",
     "FlextTestsSettings",
+    "FlextTestsSingerTargetContract",
     "FlextTestsTypes",
     "FlextTestsUtilities",
     "FlextTestsUtilitiesFixturesDSL",
